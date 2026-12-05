@@ -1,21 +1,30 @@
-import { asc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { buildings } from "@/db/schema";
+import { listPublicActiveBuildings } from "@/lib/buyer/queries";
+import {
+  parseCoordinatesQuery,
+  sortBuildingsByDistance,
+} from "@/lib/geo/haversine";
 
-export async function GET() {
+export async function GET(request?: Request) {
+  let coords = null;
+  if (request) {
+    const url = new URL(request.url);
+    const parsedCoords = parseCoordinatesQuery(url.searchParams);
+    if (!parsedCoords.ok) {
+      return NextResponse.json({ error: parsedCoords.error }, { status: 400 });
+    }
+    coords = parsedCoords.coords;
+  }
+
   const db = await getDb();
-  const rows = await db
-    .select({
-      id: buildings.id,
-      name: buildings.name,
-      slug: buildings.slug,
-      address: buildings.address,
-      radiusMeters: buildings.radiusMeters,
-    })
-    .from(buildings)
-    .where(eq(buildings.isActive, true))
-    .orderBy(asc(buildings.name));
+  const rows = await listPublicActiveBuildings(db);
+
+  if (coords) {
+    return NextResponse.json({
+      buildings: sortBuildingsByDistance(rows, coords),
+    });
+  }
 
   return NextResponse.json({ buildings: rows });
 }
