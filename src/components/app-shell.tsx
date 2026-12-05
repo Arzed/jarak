@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   Building2Icon,
+  ClipboardListIcon,
   LogOutIcon,
   MapPinIcon,
   PackageIcon,
@@ -56,6 +57,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Katalog",
     roles: ["SELLER"],
     icon: PackageIcon,
+  },
+  {
+    href: "/seller/orders",
+    label: "Order",
+    roles: ["SELLER"],
+    icon: ClipboardListIcon,
   },
   {
     href: "/courier",

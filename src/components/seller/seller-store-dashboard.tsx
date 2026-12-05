@@ -8,6 +8,7 @@ import {
   AlertCircleIcon,
   Building2Icon,
   CheckCircle2Icon,
+  ClipboardListIcon,
   ClockIcon,
   PackageIcon,
   SaveIcon,
@@ -160,6 +161,12 @@ export function SellerStoreDashboard({
             <Link href="/seller/catalog">
               <PackageIcon data-icon="inline-start" />
               <span>Kelola Katalog</span>
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/seller/orders">
+              <ClipboardListIcon data-icon="inline-start" />
+              <span>Kelola Order</span>
             </Link>
           </Button>
         </div>

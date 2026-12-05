@@ -90,3 +90,13 @@ export function buildWhatsAppOrderUrl(
   const digits = sellerWhatsapp.replace(/\D+/g, "");
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
+
+export function buildBuyerWhatsAppContactUrl(
+  buyerWhatsapp: string,
+  orderCode: string,
+  storeName: string,
+): string {
+  const digits = buyerWhatsapp.replace(/\D+/g, "");
+  const message = `Halo, ini ${storeName} terkait Order ${orderCode} di jarak.id.`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}

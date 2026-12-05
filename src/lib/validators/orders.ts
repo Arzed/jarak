@@ -95,3 +95,25 @@ export const checkoutFormSchema = z.object({
 });
 
 export type CheckoutFormValues = z.infer<typeof checkoutFormSchema>;
+
+export const sellerOrderStatusFilterSchema = z.enum([
+  "ALL",
+  "PENDING",
+  "PREPARING",
+  "READY",
+  "DELIVERING",
+  "COMPLETED",
+  "CANCELLED",
+]);
+
+export const sellerUpdateOrderSchema = z
+  .object({
+    status: z
+      .enum(["PREPARING", "READY", "DELIVERING", "COMPLETED", "CANCELLED"])
+      .optional(),
+    paymentStatus: z.enum(["UNPAID", "PAID"]).optional(),
+  })
+  .refine(
+    (data) => data.status !== undefined || data.paymentStatus !== undefined,
+    "Sertakan minimal status atau status pembayaran Order",
+  );
