@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { Pool } from "@neondatabase/serverless";
+import { neonConfig, Pool } from "@neondatabase/serverless";
 import { drizzle as drizzleNeon } from "drizzle-orm/neon-serverless";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import ws from "ws";
 import * as schema from "./schema";
 
 export type AppDb = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -17,7 +18,7 @@ export function setTestDb(db: AppDb | null): void {
 }
 
 async function createDb(): Promise<AppDb> {
-  const url = process.env.DATABASE_URL;
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!url) {
     throw new Error("DATABASE_URL is not configured");
   }
@@ -43,7 +44,12 @@ async function createDb(): Promise<AppDb> {
     return db;
   }
 
+  neonConfig.webSocketConstructor = ws;
+  neonConfig.poolQueryViaFetch = true;
   const pool = new Pool({ connectionString: url });
+  pool.on("error", (err: Error) => {
+    console.error("Neon pool error:", err);
+  });
   return drizzleNeon(pool, { schema }) as unknown as AppDb;
 }
 
