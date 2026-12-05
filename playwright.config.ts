@@ -26,7 +26,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       DATABASE_URL: "pglite://.local/e2e-test",
-      NEXT_PUBLIC_ENABLE_DEMO_LOCATION: "true",
+      NEXT_PUBLIC_DEMO_MODE: "true",
     },
   },
 });

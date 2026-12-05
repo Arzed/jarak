@@ -29,6 +29,7 @@ import { createTestDb, extractCookieHeader, jsonRequest } from "@/test/db";
 describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integration", () => {
   let db: AppDb;
   let cleanup: () => Promise<void>;
+  const origDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE;
   const origDemoPublic = process.env.NEXT_PUBLIC_ENABLE_DEMO_LOCATION;
   const origDemoServer = process.env.ENABLE_DEMO_LOCATION;
 
@@ -39,6 +40,11 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
   });
 
   afterEach(async () => {
+    if (origDemoMode === undefined) {
+      delete process.env.NEXT_PUBLIC_DEMO_MODE;
+    } else {
+      process.env.NEXT_PUBLIC_DEMO_MODE = origDemoMode;
+    }
     if (origDemoPublic === undefined) {
       delete process.env.NEXT_PUBLIC_ENABLE_DEMO_LOCATION;
     } else {
@@ -373,10 +379,15 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     expect(formatDistanceMeters(150)).toBe("150 m");
     expect(formatDistanceMeters(1450)).toBe("1,5 km");
 
+    delete process.env.NEXT_PUBLIC_DEMO_MODE;
     delete process.env.NEXT_PUBLIC_ENABLE_DEMO_LOCATION;
     delete process.env.ENABLE_DEMO_LOCATION;
     expect(isDemoLocationEnabled()).toBe(false);
 
+    process.env.NEXT_PUBLIC_DEMO_MODE = "true";
+    expect(isDemoLocationEnabled()).toBe(true);
+
+    delete process.env.NEXT_PUBLIC_DEMO_MODE;
     process.env.NEXT_PUBLIC_ENABLE_DEMO_LOCATION = "true";
     expect(isDemoLocationEnabled()).toBe(true);
   });
