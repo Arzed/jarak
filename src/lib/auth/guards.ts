@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb, type AppDb } from "@/db";
 import type { SafeUser } from "@/db/schema";
-import type { UserRole } from "@/lib/auth/roles";
+import { USER_ROLES, type UserRole } from "@/lib/auth/roles";
 import {
   getSessionUser,
   readSessionTokenFromRequest,
@@ -54,6 +54,16 @@ export function requirePlatformOrSuperAdmin(
   request: Request,
 ): Promise<RoleGuardContext> {
   return requireRole(request, ["SUPER_ADMIN", "PLATFORM_ADMIN"]);
+}
+
+export function requireSeller(request: Request): Promise<RoleGuardContext> {
+  return requireRole(request, ["SELLER"]);
+}
+
+export function requireAuthenticated(
+  request: Request,
+): Promise<RoleGuardContext> {
+  return requireRole(request, USER_ROLES);
 }
 
 export function isUniqueViolation(err: unknown): boolean {

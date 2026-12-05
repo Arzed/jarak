@@ -1,0 +1,181 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { AlertCircleIcon, UserPlusIcon } from "lucide-react";
+import {
+  sellerRegisterFormSchema,
+  type SellerRegisterFormValues,
+} from "@/lib/validators/stores";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+
+export function SellerRegisterForm() {
+  const router = useRouter();
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<SellerRegisterFormValues>({
+    resolver: zodResolver(sellerRegisterFormSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+    },
+  });
+
+  async function onSubmit(values: SellerRegisterFormValues) {
+    setServerError(null);
+    try {
+      const response = await fetch("/api/auth/register-seller", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: values.name,
+          email: values.email || undefined,
+          phone: values.phone || undefined,
+          password: values.password,
+        }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        redirectTo?: string;
+      };
+      if (!response.ok) {
+        setServerError(data.error ?? "Gagal mendaftar akun Seller");
+        return;
+      }
+      router.push(data.redirectTo ?? "/seller");
+      router.refresh();
+    } catch {
+      setServerError("Terjadi gangguan jaringan. Silakan coba lagi.");
+    }
+  }
+
+  return (
+    <Card className="w-full">
+      <CardHeader>
+        <CardTitle>Daftar Akun Seller</CardTitle>
+        <CardDescription>
+          Buat akun untuk menyiapkan Store Anda di salah satu Building jarak.id.
+        </CardDescription>
+      </CardHeader>
+
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <CardContent className="flex flex-col gap-4">
+          {serverError && (
+            <Alert variant="destructive">
+              <AlertCircleIcon />
+              <AlertTitle>Gagal Mendaftar</AlertTitle>
+              <AlertDescription>{serverError}</AlertDescription>
+            </Alert>
+          )}
+
+          <FieldGroup>
+            <Field data-invalid={Boolean(errors.name) || undefined}>
+              <FieldLabel htmlFor="seller-name">Nama Lengkap</FieldLabel>
+              <Input
+                id="seller-name"
+                placeholder="Nama pemilik atau penanggung jawab"
+                className="min-h-11"
+                aria-invalid={Boolean(errors.name)}
+                {...register("name")}
+              />
+              <FieldError errors={[errors.name]} />
+            </Field>
+
+            <Field data-invalid={Boolean(errors.email) || undefined}>
+              <FieldLabel htmlFor="seller-email">Email</FieldLabel>
+              <Input
+                id="seller-email"
+                type="email"
+                placeholder="pemilik@warung.id"
+                className="min-h-11"
+                aria-invalid={Boolean(errors.email)}
+                {...register("email")}
+              />
+              <FieldError errors={[errors.email]} />
+            </Field>
+
+            <Field data-invalid={Boolean(errors.phone) || undefined}>
+              <FieldLabel htmlFor="seller-phone">Nomor HP</FieldLabel>
+              <Input
+                id="seller-phone"
+                type="tel"
+                placeholder="081234567890"
+                className="min-h-11"
+                aria-invalid={Boolean(errors.phone)}
+                {...register("phone")}
+              />
+              <FieldDescription>
+                Isi minimal salah satu antara email atau nomor HP.
+              </FieldDescription>
+              <FieldError errors={[errors.phone]} />
+            </Field>
+
+            <Field data-invalid={Boolean(errors.password) || undefined}>
+              <FieldLabel htmlFor="seller-password">Password</FieldLabel>
+              <Input
+                id="seller-password"
+                type="password"
+                placeholder="Minimal 8 karakter"
+                className="min-h-11"
+                aria-invalid={Boolean(errors.password)}
+                {...register("password")}
+              />
+              <FieldError errors={[errors.password]} />
+            </Field>
+          </FieldGroup>
+        </CardContent>
+
+        <CardFooter className="mt-4 flex flex-col gap-3">
+          <Button
+            type="submit"
+            className="min-h-11 w-full"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <UserPlusIcon data-icon="inline-start" />
+            )}
+            <span>{isSubmitting ? "Mendaftar..." : "Daftar & Lanjut Setup Store"}</span>
+          </Button>
+          <p className="text-center text-sm text-muted-foreground">
+            Sudah punya akun?{" "}
+            <Link
+              href="/login"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Masuk di sini
+            </Link>
+          </p>
+        </CardFooter>
+      </form>
+    </Card>
+  );
+}

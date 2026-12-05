@@ -39,6 +39,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: Building2Icon,
   },
   {
+    href: "/admin/stores",
+    label: "Store",
+    roles: ["SUPER_ADMIN", "PLATFORM_ADMIN"],
+    icon: StoreIcon,
+  },
+  {
     href: "/seller",
     label: "Store",
     roles: ["SELLER"],

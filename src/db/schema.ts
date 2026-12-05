@@ -107,3 +107,36 @@ export const buildings = pgTable(
 );
 
 export type BuildingRow = typeof buildings.$inferSelect;
+
+export const stores = pgTable(
+  "stores",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sellerId: uuid("seller_id")
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    buildingId: uuid("building_id")
+      .notNull()
+      .references(() => buildings.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    whatsappNumber: text("whatsapp_number").notNull(),
+    logoUrl: text("logo_url"),
+    deliveryFee: integer("delivery_fee").notNull().default(0),
+    isActive: boolean("is_active").notNull().default(false),
+    isOpen: boolean("is_open").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check("stores_delivery_fee_check", sql`${table.deliveryFee} >= 0`),
+    index("stores_building_id_idx").on(table.buildingId),
+  ],
+);
+
+export type StoreRow = typeof stores.$inferSelect;

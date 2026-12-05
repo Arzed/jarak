@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -114,7 +115,7 @@ export function LoginForm() {
           </FieldGroup>
         </CardContent>
 
-        <CardFooter className="mt-4">
+        <CardFooter className="mt-4 flex flex-col gap-3">
           <Button
             type="submit"
             className="min-h-11 w-full"
@@ -127,6 +128,15 @@ export function LoginForm() {
             )}
             <span>{isSubmitting ? "Memproses..." : "Masuk"}</span>
           </Button>
+          <p className="text-center text-sm text-muted-foreground">
+            Ingin berjualan di Building Anda?{" "}
+            <Link
+              href="/register/seller"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Daftar sebagai Seller
+            </Link>
+          </p>
         </CardFooter>
       </form>
     </Card>

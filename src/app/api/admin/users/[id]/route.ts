@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { safeUserColumns, users } from "@/db/schema";
+import { safeUserColumns, stores, users } from "@/db/schema";
 import { isUniqueViolation, requireSuperAdmin } from "@/lib/auth/guards";
 import { hashPassword } from "@/lib/auth/password";
 import { revokeAllUserSessions } from "@/lib/auth/session";
@@ -89,6 +89,10 @@ export async function PATCH(
 
       if (body.data.isActive === false) {
         await revokeAllUserSessions(tx, id);
+        await tx
+          .update(stores)
+          .set({ isActive: false, updatedAt: new Date() })
+          .where(eq(stores.sellerId, id));
       }
 
       return row;

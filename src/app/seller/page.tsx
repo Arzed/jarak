@@ -1,15 +1,16 @@
+import { asc, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { StoreIcon } from "lucide-react";
+import { getDb } from "@/db";
+import { buildings } from "@/db/schema";
 import { getServerSessionUser } from "@/lib/auth/session";
+import { findSellerStoreWithBuilding } from "@/lib/stores/queries";
 import { AccessDenied } from "@/components/access-denied";
 import { AppShell } from "@/components/app-shell";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  SellerStoreDashboard,
+  type SellerStoreItem,
+} from "@/components/seller/seller-store-dashboard";
+import { StoreSetupForm } from "@/components/seller/store-setup-form";
 
 export const dynamic = "force-dynamic";
 
@@ -22,23 +23,37 @@ export default async function SellerDashboardPage() {
     return <AccessDenied user={user} />;
   }
 
+  const db = await getDb();
+  const existing = await findSellerStoreWithBuilding(db, user.id);
+
+  if (!existing) {
+    const activeBuildings = await db
+      .select({
+        id: buildings.id,
+        name: buildings.name,
+        slug: buildings.slug,
+        address: buildings.address,
+      })
+      .from(buildings)
+      .where(eq(buildings.isActive, true))
+      .orderBy(asc(buildings.name));
+
+    return (
+      <AppShell user={user}>
+        <StoreSetupForm buildings={activeBuildings} />
+      </AppShell>
+    );
+  }
+
+  const serializedStore: SellerStoreItem = {
+    ...existing,
+    createdAt: existing.createdAt.toISOString(),
+    updatedAt: existing.updatedAt.toISOString(),
+  };
+
   return (
     <AppShell user={user}>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <StoreIcon className="size-5 text-primary" />
-            <CardTitle>Dashboard Seller</CardTitle>
-          </div>
-          <CardDescription>
-            Pengaturan Store, katalog Product, dan manajemen Order akan hadir
-            pada tiket berikutnya.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          Selamat datang, {user.name}.
-        </CardContent>
-      </Card>
+      <SellerStoreDashboard initialStore={serializedStore} />
     </AppShell>
   );
 }
