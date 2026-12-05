@@ -120,4 +120,57 @@ describe("Auth API integration", () => {
     );
     expect(inactiveRes.status).toBe(403);
   });
+
+  it("returns role-specific dashboard redirects for all registered roles", async () => {
+    const passwordHash = await hashPassword("secret-password");
+    await db.insert(users).values([
+      {
+        name: "Super User",
+        email: "super-r@jarak.id",
+        passwordHash,
+        role: "SUPER_ADMIN",
+        isActive: true,
+      },
+      {
+        name: "Platform User",
+        email: "platform-r@jarak.id",
+        passwordHash,
+        role: "PLATFORM_ADMIN",
+        isActive: true,
+      },
+      {
+        name: "Seller User",
+        email: "seller-r@jarak.id",
+        passwordHash,
+        role: "SELLER",
+        isActive: true,
+      },
+      {
+        name: "Courier User",
+        email: "courier-r@jarak.id",
+        passwordHash,
+        role: "COURIER",
+        isActive: true,
+      },
+    ]);
+
+    const cases = [
+      ["super-r@jarak.id", "/admin/users"],
+      ["platform-r@jarak.id", "/admin/buildings"],
+      ["seller-r@jarak.id", "/seller"],
+      ["courier-r@jarak.id", "/courier"],
+    ] as const;
+
+    for (const [identifier, expectedRedirect] of cases) {
+      const res = await postLogin(
+        jsonRequest("http://localhost/api/auth/login", {
+          method: "POST",
+          body: { identifier, password: "secret-password" },
+        }),
+      );
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.redirectTo).toBe(expectedRedirect);
+    }
+  });
 });

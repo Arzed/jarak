@@ -4,6 +4,7 @@ import { safeUserColumns, users } from "@/db/schema";
 import { isUniqueViolation, requireSuperAdmin } from "@/lib/auth/guards";
 import { hashPassword } from "@/lib/auth/password";
 import { USER_ROLES, type UserRole } from "@/lib/auth/roles";
+import { parseJsonBody } from "@/lib/http";
 import { createUserSchema } from "@/lib/validators/users";
 
 export async function GET(request: Request) {
@@ -48,36 +49,25 @@ export async function POST(request: Request) {
   const auth = await requireSuperAdmin(request);
   if (!auth.ok) return auth.response;
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Format permintaan tidak valid" },
-      { status: 400 },
-    );
-  }
+  const body = await parseJsonBody(
+    request,
+    createUserSchema,
+    "Data pengguna tidak valid",
+  );
+  if (!body.ok) return body.response;
 
-  const parsed = createUserSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Data pengguna tidak valid" },
-      { status: 400 },
-    );
-  }
-
-  const passwordHash = await hashPassword(parsed.data.password);
+  const passwordHash = await hashPassword(body.data.password);
 
   try {
     const [created] = await auth.db
       .insert(users)
       .values({
-        name: parsed.data.name,
-        email: parsed.data.email ?? null,
-        phone: parsed.data.phone ?? null,
+        name: body.data.name,
+        email: body.data.email ?? null,
+        phone: body.data.phone ?? null,
         passwordHash,
-        role: parsed.data.role,
-        isActive: parsed.data.isActive,
+        role: body.data.role,
+        isActive: body.data.isActive,
       })
       .returning(safeUserColumns);
 

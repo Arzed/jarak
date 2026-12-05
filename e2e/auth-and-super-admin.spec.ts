@@ -83,6 +83,10 @@ test.describe("Auth & Super Admin User Management E2E", () => {
     await opsPage.getByRole("button", { name: "Masuk" }).click();
     await expect(opsPage.getByText("Akun dinonaktifkan")).toBeVisible();
 
+    // 6. Super Admin logs out via UI button -> redirected to /login
+    await superPage.getByRole("button", { name: "Keluar" }).click();
+    await expect(superPage).toHaveURL(/\/login$/);
+
     await superContext.close();
     await opsContext.close();
   });

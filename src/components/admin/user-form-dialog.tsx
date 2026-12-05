@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircleIcon } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { normalizePhone } from "@/lib/auth/normalize";
 import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/lib/auth/roles";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -63,11 +64,7 @@ const userDialogSchema = z
       .trim()
       .refine((val) => {
         if (val === "") return true;
-        const digits = val.replace(/[^\d+]/g, "").replace(/^\+/, "");
-        const normalized = digits.startsWith("0")
-          ? `62${digits.slice(1)}`
-          : digits;
-        return /^\d{9,15}$/.test(normalized);
+        return /^\d{9,15}$/.test(normalizePhone(val));
       }, "Nomor HP harus 9–15 digit angka"),
     password: z.string(),
     role: z.enum(USER_ROLES),

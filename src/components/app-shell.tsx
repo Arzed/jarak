@@ -10,6 +10,7 @@ import {
   StoreIcon,
   TruckIcon,
   UsersIcon,
+  type LucideIcon,
 } from "lucide-react";
 import type { SafeUser } from "@/db/schema";
 import { ROLE_LABELS, type UserRole } from "@/lib/auth/roles";
@@ -21,7 +22,7 @@ interface NavItem {
   href: string;
   label: string;
   roles: UserRole[];
-  icon: "users" | "buildings" | "store" | "courier";
+  icon: LucideIcon;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -29,39 +30,55 @@ const NAV_ITEMS: NavItem[] = [
     href: "/admin/users",
     label: "Pengguna",
     roles: ["SUPER_ADMIN"],
-    icon: "users",
+    icon: UsersIcon,
   },
   {
     href: "/admin/buildings",
     label: "Building",
     roles: ["SUPER_ADMIN", "PLATFORM_ADMIN"],
-    icon: "buildings",
+    icon: Building2Icon,
   },
   {
     href: "/seller",
-    label: "Toko",
+    label: "Store",
     roles: ["SELLER"],
-    icon: "store",
+    icon: StoreIcon,
   },
   {
     href: "/courier",
     label: "Antrean",
     roles: ["COURIER"],
-    icon: "courier",
+    icon: TruckIcon,
   },
 ];
 
-function NavIcon({ name }: { name: NavItem["icon"] }) {
-  switch (name) {
-    case "users":
-      return <UsersIcon data-icon="inline-start" />;
-    case "buildings":
-      return <Building2Icon data-icon="inline-start" />;
-    case "store":
-      return <StoreIcon data-icon="inline-start" />;
-    case "courier":
-      return <TruckIcon data-icon="inline-start" />;
-  }
+function NavLinks({
+  items,
+  pathname,
+  mobile = false,
+}: {
+  items: NavItem[];
+  pathname: string;
+  mobile?: boolean;
+}) {
+  return items.map((item) => {
+    const Icon = item.icon;
+    const active = pathname === item.href;
+    return (
+      <Button
+        key={item.href}
+        asChild
+        variant={active ? "secondary" : "ghost"}
+        size="sm"
+        className={mobile ? "min-h-9 shrink-0" : undefined}
+      >
+        <Link href={item.href}>
+          <Icon data-icon="inline-start" />
+          {item.label}
+        </Link>
+      </Button>
+    );
+  });
 }
 
 export function AppShell({
@@ -107,22 +124,7 @@ export function AppShell({
               aria-label="Navigasi utama"
               className="hidden items-center gap-1 sm:flex"
             >
-              {visibleNav.map((item) => {
-                const active = pathname === item.href;
-                return (
-                  <Button
-                    key={item.href}
-                    asChild
-                    variant={active ? "secondary" : "ghost"}
-                    size="sm"
-                  >
-                    <Link href={item.href}>
-                      <NavIcon name={item.icon} />
-                      {item.label}
-                    </Link>
-                  </Button>
-                );
-              })}
+              <NavLinks items={visibleNav} pathname={pathname} />
             </nav>
           </div>
 
@@ -155,23 +157,7 @@ export function AppShell({
             aria-label="Navigasi seluler"
             className="mx-auto flex w-full max-w-5xl items-center gap-1 overflow-x-auto border-t px-4 py-2 sm:hidden"
           >
-            {visibleNav.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Button
-                  key={item.href}
-                  asChild
-                  variant={active ? "secondary" : "ghost"}
-                  size="sm"
-                  className="min-h-9 shrink-0"
-                >
-                  <Link href={item.href}>
-                    <NavIcon name={item.icon} />
-                    {item.label}
-                  </Link>
-                </Button>
-              );
-            })}
+            <NavLinks items={visibleNav} pathname={pathname} mobile />
           </nav>
         )}
       </header>

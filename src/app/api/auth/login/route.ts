@@ -6,28 +6,18 @@ import { classifyIdentifier } from "@/lib/auth/normalize";
 import { verifyPassword } from "@/lib/auth/password";
 import { ROLE_DASHBOARD_PATH, type UserRole } from "@/lib/auth/roles";
 import { attachSessionCookie, createSession } from "@/lib/auth/session";
+import { parseJsonBody } from "@/lib/http";
 import { loginSchema } from "@/lib/validators/auth";
 
 export async function POST(request: Request) {
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Format permintaan tidak valid" },
-      { status: 400 },
-    );
-  }
+  const body = await parseJsonBody(
+    request,
+    loginSchema,
+    "Data login tidak valid",
+  );
+  if (!body.ok) return body.response;
 
-  const parsed = loginSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Data login tidak valid" },
-      { status: 400 },
-    );
-  }
-
-  const { type, value } = classifyIdentifier(parsed.data.identifier);
+  const { type, value } = classifyIdentifier(body.data.identifier);
   if (type === "phone" && !/^\d{9,15}$/.test(value)) {
     return NextResponse.json(
       { error: "Email/nomor HP atau password salah" },
@@ -50,7 +40,7 @@ export async function POST(request: Request) {
   }
 
   const passwordValid = await verifyPassword(
-    parsed.data.password,
+    body.data.password,
     found.passwordHash,
   );
   if (!passwordValid) {

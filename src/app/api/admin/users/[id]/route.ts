@@ -1,9 +1,11 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { safeUserColumns, sessions, users } from "@/db/schema";
+import { safeUserColumns, users } from "@/db/schema";
 import { isUniqueViolation, requireSuperAdmin } from "@/lib/auth/guards";
 import { hashPassword } from "@/lib/auth/password";
+import { revokeAllUserSessions } from "@/lib/auth/session";
+import { parseJsonBody } from "@/lib/http";
 import { updateUserSchema } from "@/lib/validators/users";
 
 const uuidSchema = z.string().uuid("ID pengguna tidak valid");
@@ -24,32 +26,21 @@ export async function PATCH(
     );
   }
 
-  let rawBody: unknown;
-  try {
-    rawBody = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: "Format permintaan tidak valid" },
-      { status: 400 },
-    );
-  }
-
-  const parsed = updateUserSchema.safeParse(rawBody);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Data pembaruan tidak valid" },
-      { status: 400 },
-    );
-  }
+  const body = await parseJsonBody(
+    request,
+    updateUserSchema,
+    "Data pembaruan tidak valid",
+  );
+  if (!body.ok) return body.response;
 
   if (id === auth.user.id) {
-    if (parsed.data.isActive === false) {
+    if (body.data.isActive === false) {
       return NextResponse.json(
         { error: "Tidak dapat menonaktifkan akun sendiri" },
         { status: 400 },
       );
     }
-    if (parsed.data.role && parsed.data.role !== "SUPER_ADMIN") {
+    if (body.data.role && body.data.role !== "SUPER_ADMIN") {
       return NextResponse.json(
         { error: "Tidak dapat menurunkan role akun sendiri" },
         { status: 400 },
@@ -71,9 +62,9 @@ export async function PATCH(
   }
 
   const nextEmail =
-    parsed.data.email !== undefined ? parsed.data.email : existing.email;
+    body.data.email !== undefined ? body.data.email : existing.email;
   const nextPhone =
-    parsed.data.phone !== undefined ? parsed.data.phone : existing.phone;
+    body.data.phone !== undefined ? body.data.phone : existing.phone;
 
   if (!nextEmail && !nextPhone) {
     return NextResponse.json(
@@ -85,15 +76,15 @@ export async function PATCH(
   const updateFields: Partial<typeof users.$inferInsert> = {
     updatedAt: new Date(),
   };
-  if (parsed.data.name !== undefined) updateFields.name = parsed.data.name;
-  if (parsed.data.email !== undefined) updateFields.email = parsed.data.email;
-  if (parsed.data.phone !== undefined) updateFields.phone = parsed.data.phone;
-  if (parsed.data.role !== undefined) updateFields.role = parsed.data.role;
-  if (parsed.data.isActive !== undefined) {
-    updateFields.isActive = parsed.data.isActive;
+  if (body.data.name !== undefined) updateFields.name = body.data.name;
+  if (body.data.email !== undefined) updateFields.email = body.data.email;
+  if (body.data.phone !== undefined) updateFields.phone = body.data.phone;
+  if (body.data.role !== undefined) updateFields.role = body.data.role;
+  if (body.data.isActive !== undefined) {
+    updateFields.isActive = body.data.isActive;
   }
-  if (parsed.data.password !== undefined) {
-    updateFields.passwordHash = await hashPassword(parsed.data.password);
+  if (body.data.password !== undefined) {
+    updateFields.passwordHash = await hashPassword(body.data.password);
   }
 
   try {
@@ -104,8 +95,8 @@ export async function PATCH(
         .where(eq(users.id, id))
         .returning(safeUserColumns);
 
-      if (parsed.data.isActive === false) {
-        await tx.delete(sessions).where(eq(sessions.userId, id));
+      if (body.data.isActive === false) {
+        await revokeAllUserSessions(tx, id);
       }
 
       return row;

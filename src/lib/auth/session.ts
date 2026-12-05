@@ -69,7 +69,7 @@ export async function revokeSession(
 }
 
 export async function revokeAllUserSessions(
-  db: AppDb,
+  db: Pick<AppDb, "delete">,
   userId: string,
 ): Promise<void> {
   await db.delete(sessions).where(eq(sessions.userId, userId));

@@ -26,7 +26,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import {
   Select,
   SelectContent,
@@ -51,6 +55,35 @@ import {
 
 type RoleFilter = "ALL" | UserRole;
 
+function UserActions({
+  user,
+  isSelf,
+  toggling,
+  onToggle,
+  onEdit,
+}: {
+  user: UserItem;
+  isSelf: boolean;
+  toggling: boolean;
+  onToggle: (checked: boolean) => void;
+  onEdit: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-end gap-3">
+      <Switch
+        aria-label={`Status aktif ${user.name}`}
+        checked={user.isActive}
+        disabled={isSelf || toggling}
+        onCheckedChange={onToggle}
+      />
+      <Button variant="outline" size="sm" onClick={onEdit}>
+        <PencilIcon data-icon="inline-start" />
+        <span>Edit</span>
+      </Button>
+    </div>
+  );
+}
+
 export function UsersManager({
   initialUsers,
   currentUserId,
@@ -70,12 +103,20 @@ export function UsersManager({
     const platformAdminCount = userList.filter(
       (u) => u.role === "PLATFORM_ADMIN",
     ).length;
-    return {
-      total: userList.length,
-      active: activeCount,
-      inactive: userList.length - activeCount,
-      platformAdmins: platformAdminCount,
-    };
+    return [
+      { label: "Total Pengguna", value: userList.length, tone: "text-foreground" },
+      { label: "Aktif", value: activeCount, tone: "text-primary" },
+      {
+        label: "Nonaktif",
+        value: userList.length - activeCount,
+        tone: "text-destructive",
+      },
+      {
+        label: "Platform Admin",
+        value: platformAdminCount,
+        tone: "text-foreground",
+      },
+    ];
   }, [userList]);
 
   const filteredUsers = useMemo(() => {
@@ -162,34 +203,18 @@ export function UsersManager({
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription>Total Pengguna</CardDescription>
-            <CardTitle className="text-2xl">{stats.total}</CardTitle>
-          </CardHeader>
-        </Card>
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription>Aktif</CardDescription>
-            <CardTitle className="text-2xl text-primary">
-              {stats.active}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription>Nonaktif</CardDescription>
-            <CardTitle className="text-2xl text-destructive">
-              {stats.inactive}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card size="sm">
-          <CardHeader>
-            <CardDescription>Platform Admin</CardDescription>
-            <CardTitle className="text-2xl">{stats.platformAdmins}</CardTitle>
-          </CardHeader>
-        </Card>
+        {stats.map((stat) => (
+          <Card key={stat.label} size="sm">
+            <CardHeader>
+              <CardDescription>{stat.label}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <span className={`font-heading text-2xl font-bold ${stat.tone}`}>
+                {stat.value}
+              </span>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       <Card>
@@ -203,17 +228,18 @@ export function UsersManager({
 
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
+            <InputGroup className="h-10 flex-1">
+              <InputGroupAddon align="inline-start">
+                <SearchIcon />
+              </InputGroupAddon>
+              <InputGroupInput
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama, email, atau nomor HP..."
                 aria-label="Cari pengguna"
-                className="min-h-10 pl-9"
               />
-            </div>
+            </InputGroup>
 
             <Select
               value={roleFilter}
@@ -292,24 +318,15 @@ export function UsersManager({
                         <Badge variant="secondary">
                           {ROLE_LABELS[user.role]}
                         </Badge>
-                        <div className="flex items-center gap-3">
-                          <Switch
-                            aria-label={`Status aktif ${user.name}`}
-                            checked={user.isActive}
-                            disabled={isSelf || togglingId === user.id}
-                            onCheckedChange={(checked) =>
-                              handleToggleActive(user, checked)
-                            }
-                          />
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openEditDialog(user)}
-                          >
-                            <PencilIcon data-icon="inline-start" />
-                            <span>Edit</span>
-                          </Button>
-                        </div>
+                        <UserActions
+                          user={user}
+                          isSelf={isSelf}
+                          toggling={togglingId === user.id}
+                          onToggle={(checked) =>
+                            handleToggleActive(user, checked)
+                          }
+                          onEdit={() => openEditDialog(user)}
+                        />
                       </CardContent>
                     </Card>
                   );
@@ -355,33 +372,24 @@ export function UsersManager({
                             </Badge>
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center gap-2">
-                              <Switch
-                                aria-label={`Status aktif ${user.name}`}
-                                checked={user.isActive}
-                                disabled={isSelf || togglingId === user.id}
-                                onCheckedChange={(checked) =>
-                                  handleToggleActive(user, checked)
-                                }
-                              />
-                              <Badge
-                                variant={
-                                  user.isActive ? "default" : "destructive"
-                                }
-                              >
-                                {user.isActive ? "Aktif" : "Nonaktif"}
-                              </Badge>
-                            </div>
+                            <Badge
+                              variant={
+                                user.isActive ? "default" : "destructive"
+                              }
+                            >
+                              {user.isActive ? "Aktif" : "Nonaktif"}
+                            </Badge>
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openEditDialog(user)}
-                            >
-                              <PencilIcon data-icon="inline-start" />
-                              <span>Edit</span>
-                            </Button>
+                            <UserActions
+                              user={user}
+                              isSelf={isSelf}
+                              toggling={togglingId === user.id}
+                              onToggle={(checked) =>
+                                handleToggleActive(user, checked)
+                              }
+                              onEdit={() => openEditDialog(user)}
+                            />
                           </TableCell>
                         </TableRow>
                       );
