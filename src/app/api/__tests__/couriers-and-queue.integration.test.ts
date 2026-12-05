@@ -78,7 +78,7 @@ describe("Store-Owned Courier Accounts, Seller Cascade, & Courier Delivery Queue
         body: {
           name: "Menara T8",
           slug: "menara-t8",
-          address: "Jl. Kurir No. 8",
+          address: "Jl. Pengantaran No. 8",
           latitude: -6.22,
           longitude: 106.82,
           radiusMeters: 200,

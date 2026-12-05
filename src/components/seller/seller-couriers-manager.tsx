@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { PencilIcon, PlusIcon, TruckIcon } from "lucide-react";
 import { toast } from "sonner";
-import type { SafeUser } from "@/db/schema";
-import { CourierFormDialog } from "@/components/seller/courier-form-dialog";
+import {
+  CourierFormDialog,
+  type SellerCourierItem,
+} from "@/components/seller/courier-form-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,37 +29,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 
-export interface SerializedCourierItem {
-  id: string;
-  name: string;
-  email: string | null;
-  phone: string | null;
-  role: "COURIER";
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-function toSafeUser(item: SerializedCourierItem): SafeUser {
-  return {
-    ...item,
-    createdAt: new Date(item.createdAt),
-    updatedAt: new Date(item.updatedAt),
-  };
-}
-
-function toSerializedCourier(user: SafeUser): SerializedCourierItem {
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
-    role: "COURIER",
-    isActive: user.isActive,
-    createdAt: new Date(user.createdAt).toISOString(),
-    updatedAt: new Date(user.updatedAt).toISOString(),
-  };
-}
+export type SerializedCourierItem = SellerCourierItem;
 
 export function SellerCouriersManager({
   storeName,
@@ -69,17 +41,17 @@ export function SellerCouriersManager({
   const [couriers, setCouriers] =
     useState<SerializedCourierItem[]>(initialCouriers);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingCourier, setEditingCourier] = useState<SafeUser | null>(null);
+  const [editingCourier, setEditingCourier] =
+    useState<SellerCourierItem | null>(null);
   const [togglingCourierId, setTogglingCourierId] = useState<string | null>(
     null,
   );
 
-  function handleSaved(saved: SafeUser, mode: "create" | "edit") {
-    const serialized = toSerializedCourier(saved);
+  function handleSaved(saved: SellerCourierItem, mode: "create" | "edit") {
     setCouriers((prev) =>
       mode === "create"
-        ? [...prev, serialized].sort((a, b) => a.name.localeCompare(b.name))
-        : prev.map((c) => (c.id === serialized.id ? serialized : c)),
+        ? [...prev, saved].sort((a, b) => a.name.localeCompare(b.name))
+        : prev.map((c) => (c.id === saved.id ? saved : c)),
     );
   }
 
@@ -95,7 +67,7 @@ export function SellerCouriersManager({
         body: JSON.stringify({ isActive: checked }),
       });
       const data = (await response.json()) as {
-        courier?: SafeUser;
+        courier?: SellerCourierItem;
         error?: string;
       };
       if (!response.ok || !data.courier) {
@@ -103,9 +75,9 @@ export function SellerCouriersManager({
         return;
       }
 
-      const serialized = toSerializedCourier(data.courier);
+      const updated = data.courier;
       setCouriers((prev) =>
-        prev.map((c) => (c.id === serialized.id ? serialized : c)),
+        prev.map((c) => (c.id === updated.id ? updated : c)),
       );
       toast.success(
         checked
@@ -215,7 +187,7 @@ export function SellerCouriersManager({
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    setEditingCourier(toSafeUser(courier));
+                    setEditingCourier(courier);
                     setDialogOpen(true);
                   }}
                 >

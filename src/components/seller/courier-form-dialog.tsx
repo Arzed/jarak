@@ -11,7 +11,6 @@ import {
   type CourierCreateFormValues,
   type CourierEditFormValues,
 } from "@/lib/validators/couriers";
-import type { SafeUser } from "@/db/schema";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,14 +31,25 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 
+export interface SellerCourierItem {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: "COURIER";
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 function CourierFormBody({
   courier,
   onOpenChange,
   onSaved,
 }: {
-  courier: SafeUser | null;
+  courier: SellerCourierItem | null;
   onOpenChange: (open: boolean) => void;
-  onSaved: (saved: SafeUser, mode: "create" | "edit") => void;
+  onSaved: (saved: SellerCourierItem, mode: "create" | "edit") => void;
 }) {
   const isEditing = Boolean(courier);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -89,7 +99,7 @@ function CourierFormBody({
       );
 
       const data = (await response.json()) as {
-        courier?: SafeUser;
+        courier?: SellerCourierItem;
         error?: string;
       };
       if (!response.ok || !data.courier) {
@@ -227,9 +237,9 @@ export function CourierFormDialog({
   onSaved,
 }: {
   open: boolean;
-  courier: SafeUser | null;
+  courier: SellerCourierItem | null;
   onOpenChange: (open: boolean) => void;
-  onSaved: (saved: SafeUser, mode: "create" | "edit") => void;
+  onSaved: (saved: SellerCourierItem, mode: "create" | "edit") => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, type SQL } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import {
   buildings,
@@ -9,21 +9,33 @@ import {
   type SafeUser,
 } from "@/db/schema";
 
-export async function listStoreCouriers(
+async function queryStoreCouriers(
   db: AppDb,
-  storeId: string,
+  whereClause: SQL,
+  limit?: number,
 ): Promise<SafeUser[]> {
-  const rows = await db
+  const baseQuery = db
     .select({ user: safeUserColumns })
     .from(storeCouriers)
     .innerJoin(users, eq(storeCouriers.userId, users.id))
-    .where(and(eq(storeCouriers.storeId, storeId), eq(users.role, "COURIER")))
+    .where(whereClause)
     .orderBy(asc(users.name));
 
+  const rows = limit ? await baseQuery.limit(limit) : await baseQuery;
   return rows.map((row) => ({
     ...row.user,
     role: "COURIER",
   }));
+}
+
+export async function listStoreCouriers(
+  db: AppDb,
+  storeId: string,
+): Promise<SafeUser[]> {
+  return queryStoreCouriers(
+    db,
+    and(eq(storeCouriers.storeId, storeId), eq(users.role, "COURIER"))!,
+  );
 }
 
 export async function findStoreCourierByUserId(
@@ -31,24 +43,16 @@ export async function findStoreCourierByUserId(
   storeId: string,
   courierUserId: string,
 ): Promise<SafeUser | null> {
-  const [row] = await db
-    .select({ user: safeUserColumns })
-    .from(storeCouriers)
-    .innerJoin(users, eq(storeCouriers.userId, users.id))
-    .where(
-      and(
-        eq(storeCouriers.storeId, storeId),
-        eq(storeCouriers.userId, courierUserId),
-        eq(users.role, "COURIER"),
-      ),
-    )
-    .limit(1);
-
-  if (!row) return null;
-  return {
-    ...row.user,
-    role: "COURIER",
-  };
+  const [courier] = await queryStoreCouriers(
+    db,
+    and(
+      eq(storeCouriers.storeId, storeId),
+      eq(storeCouriers.userId, courierUserId),
+      eq(users.role, "COURIER"),
+    )!,
+    1,
+  );
+  return courier ?? null;
 }
 
 export async function findCourierStoreWithBuilding(

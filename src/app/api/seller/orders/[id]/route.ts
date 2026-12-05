@@ -97,6 +97,16 @@ export async function PATCH(
   if (validation.setSelfDelivered) {
     whereConditions.push(isNull(orders.courierId));
   }
+  if (validation.clearDeliveryAssignment) {
+    if (current.courierId !== null) {
+      whereConditions.push(eq(orders.courierId, current.courierId));
+    } else {
+      whereConditions.push(
+        isNull(orders.courierId),
+        eq(orders.isSelfDelivered, current.isSelfDelivered),
+      );
+    }
+  }
 
   const [updated] = await auth.db
     .update(orders)

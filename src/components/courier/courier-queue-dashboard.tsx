@@ -16,7 +16,7 @@ import {
   ORDER_STATUS_LABELS,
   PAYMENT_STATUS_LABELS,
 } from "@/lib/orders/constants";
-import type { SellerOrderRecord } from "@/lib/orders/queries";
+import type { OrderLineRecord, SellerOrderRecord } from "@/lib/orders/queries";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,6 +49,12 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+
+function formatOrderLineLabel(line: OrderLineRecord): string {
+  return line.variantNameSnapshot
+    ? `${line.productNameSnapshot} (${line.variantNameSnapshot}) × ${line.quantity}`
+    : `${line.productNameSnapshot} × ${line.quantity}`;
+}
 
 export function CourierQueueDashboard({
   courierName,
@@ -277,11 +283,7 @@ export function CourierQueueDashboard({
                         >
                           <div className="flex flex-col">
                             <span className="font-medium text-foreground">
-                              {line.productNameSnapshot}
-                              {line.variantNameSnapshot
-                                ? ` (${line.variantNameSnapshot})`
-                                : ""}{" "}
-                              × {line.quantity}
+                              {formatOrderLineLabel(line)}
                             </span>
                             {line.notes && (
                               <span className="text-muted-foreground">
@@ -296,8 +298,12 @@ export function CourierQueueDashboard({
                       ))}
                     </div>
 
-                    <div className="flex items-center justify-between border-t pt-2 font-medium text-foreground">
-                      <span>Total Tagihan ({PAYMENT_STATUS_LABELS[order.paymentStatus]})</span>
+                    <Separator />
+                    <div className="flex items-center justify-between font-medium text-foreground">
+                      <span>
+                        Total Tagihan (
+                        {PAYMENT_STATUS_LABELS[order.paymentStatus]})
+                      </span>
                       <span className="tabular-nums">
                         {formatRupiah(order.total)}
                       </span>
@@ -396,11 +402,7 @@ export function CourierQueueDashboard({
                     <div className="flex flex-wrap gap-1.5">
                       {order.lines.map((line) => (
                         <Badge key={line.id} variant="outline">
-                          {line.productNameSnapshot}
-                          {line.variantNameSnapshot
-                            ? ` (${line.variantNameSnapshot})`
-                            : ""}{" "}
-                          × {line.quantity}
+                          {formatOrderLineLabel(line)}
                         </Badge>
                       ))}
                     </div>
@@ -472,7 +474,10 @@ export function CourierQueueDashboard({
               disabled={Boolean(busyOrderId)}
               onClick={handleConfirmComplete}
             >
-              {busyOrderId ? "Menyelesaikan..." : "Konfirmasi Selesai"}
+              {busyOrderId && <Spinner data-icon="inline-start" />}
+              <span>
+                {busyOrderId ? "Menyelesaikan..." : "Konfirmasi Selesai"}
+              </span>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
