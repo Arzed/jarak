@@ -17,6 +17,7 @@ import {
   PAYMENT_STATUS_LABELS,
 } from "@/lib/orders/constants";
 import type { OrderLineRecord, SellerOrderRecord } from "@/lib/orders/queries";
+import { OrderListSkeleton } from "@/components/skeletons/page-skeletons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -216,7 +217,9 @@ export function CourierQueueDashboard({
           Tugas Aktif Anda ({activeDeliveries.length})
         </h2>
 
-        {activeDeliveries.length === 0 ? (
+        {refreshing ? (
+          <OrderListSkeleton count={2} />
+        ) : activeDeliveries.length === 0 ? (
           <Empty className="border bg-card py-8">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -361,7 +364,9 @@ export function CourierQueueDashboard({
           Siap Diantar ({readyQueue.length})
         </h2>
 
-        {readyQueue.length === 0 ? (
+        {refreshing ? (
+          <OrderListSkeleton count={2} />
+        ) : readyQueue.length === 0 ? (
           <Empty className="border bg-card py-8">
             <EmptyHeader>
               <EmptyMedia variant="icon">

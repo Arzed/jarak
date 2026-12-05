@@ -34,6 +34,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
 export function OrderTracker({
@@ -163,23 +164,36 @@ export function OrderTracker({
             </CardDescription>
           </div>
           <CardAction>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={isCancelled ? "destructive" : "secondary"}>
-                {ORDER_STATUS_LABELS[order.status]}
-              </Badge>
-              <Badge
-                variant={
-                  order.paymentStatus === "PAID" ? "default" : "outline"
-                }
-              >
-                {PAYMENT_STATUS_LABELS[order.paymentStatus]}
-              </Badge>
-            </div>
+            {refreshing ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Skeleton className="h-5 w-20 rounded-full" />
+                <Skeleton className="h-5 w-24 rounded-full" />
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant={isCancelled ? "destructive" : "secondary"}>
+                  {ORDER_STATUS_LABELS[order.status]}
+                </Badge>
+                <Badge
+                  variant={
+                    order.paymentStatus === "PAID" ? "default" : "outline"
+                  }
+                >
+                  {PAYMENT_STATUS_LABELS[order.paymentStatus]}
+                </Badge>
+              </div>
+            )}
           </CardAction>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-4">
-          {isCancelled ? (
+          {refreshing && !isCancelled ? (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
+              {ORDER_STATUS_STEPS.map((step) => (
+                <Skeleton key={step} className="h-10 w-full rounded-lg" />
+              ))}
+            </div>
+          ) : isCancelled ? (
             <Alert variant="destructive">
               <XCircleIcon />
               <AlertTitle>Order Dibatalkan</AlertTitle>

@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircleIcon, LogInIcon } from "lucide-react";
+import { ROLE_LABELS, type UserRole } from "@/lib/auth/roles";
 import { loginSchema, type LoginInput } from "@/lib/validators/auth";
+import { AuthRedirectLoading } from "@/components/auth/auth-redirect-loading";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +31,22 @@ import { Spinner } from "@/components/ui/spinner";
 export function LoginForm() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [redirectState, setRedirectState] = useState<{
+    redirectTo: string;
+    userName?: string;
+    role?: UserRole;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!redirectState) return;
+    const timer = window.setTimeout(() => {
+      router.push(redirectState.redirectTo);
+      router.refresh();
+    }, 450);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [redirectState, router]);
 
   const {
     register,
@@ -53,16 +71,38 @@ export function LoginForm() {
       const data = (await response.json()) as {
         error?: string;
         redirectTo?: string;
+        user?: { name?: string; role?: UserRole };
       };
       if (!response.ok) {
         setServerError(data.error ?? "Gagal masuk ke sistem");
         return;
       }
-      router.push(data.redirectTo ?? "/");
-      router.refresh();
+      setRedirectState({
+        redirectTo: data.redirectTo ?? "/",
+        userName: data.user?.name,
+        role: data.user?.role,
+      });
     } catch {
       setServerError("Terjadi gangguan jaringan. Silakan coba lagi.");
     }
+  }
+
+  if (redirectState) {
+    const roleLabel = redirectState.role
+      ? ROLE_LABELS[redirectState.role]
+      : undefined;
+    const subtitle =
+      redirectState.userName && roleLabel
+        ? `Halo ${redirectState.userName}, memuat dashboard ${roleLabel}...`
+        : "Mengambil data terbaru sebelum membuka dashboard...";
+
+    return (
+      <AuthRedirectLoading
+        badgeLabel="Login berhasil"
+        title="Menyiapkan Dashboard Anda..."
+        subtitle={subtitle}
+      />
+    );
   }
 
   return (

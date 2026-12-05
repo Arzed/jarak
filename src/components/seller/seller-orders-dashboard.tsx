@@ -22,6 +22,7 @@ import {
   SellerOrderNextActionButton,
 } from "@/components/seller/seller-order-actions";
 import { SellerOrderDetailDialog } from "@/components/seller/seller-order-detail-dialog";
+import { OrderListSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -302,7 +303,9 @@ export function SellerOrdersDashboard({
         })}
       </ToggleGroup>
 
-      {orders.length === 0 ? (
+      {refreshing ? (
+        <OrderListSkeleton count={3} />
+      ) : orders.length === 0 ? (
         <Empty className="border bg-card py-10">
           <EmptyHeader>
             <EmptyMedia variant="icon">

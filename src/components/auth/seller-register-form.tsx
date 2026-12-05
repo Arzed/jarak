@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircleIcon, UserPlusIcon } from "lucide-react";
@@ -10,6 +10,7 @@ import {
   sellerRegisterFormSchema,
   type SellerRegisterFormValues,
 } from "@/lib/validators/auth";
+import { AuthRedirectLoading } from "@/components/auth/auth-redirect-loading";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,21 @@ import { Spinner } from "@/components/ui/spinner";
 export function SellerRegisterForm() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [redirectState, setRedirectState] = useState<{
+    redirectTo: string;
+    userName?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!redirectState) return;
+    const timer = window.setTimeout(() => {
+      router.push(redirectState.redirectTo);
+      router.refresh();
+    }, 450);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [redirectState, router]);
 
   const {
     register,
@@ -64,16 +80,33 @@ export function SellerRegisterForm() {
       const data = (await response.json()) as {
         error?: string;
         redirectTo?: string;
+        user?: { name?: string };
       };
       if (!response.ok) {
         setServerError(data.error ?? "Gagal mendaftar akun Seller");
         return;
       }
-      router.push(data.redirectTo ?? "/seller");
-      router.refresh();
+      setRedirectState({
+        redirectTo: data.redirectTo ?? "/seller",
+        userName: data.user?.name,
+      });
     } catch {
       setServerError("Terjadi gangguan jaringan. Silakan coba lagi.");
     }
+  }
+
+  if (redirectState) {
+    const subtitle = redirectState.userName
+      ? `Halo ${redirectState.userName}, menyiapkan halaman setup Store Anda...`
+      : "Mengambil data terbaru sebelum membuka halaman Store...";
+
+    return (
+      <AuthRedirectLoading
+        badgeLabel="Pendaftaran berhasil"
+        title="Menyiapkan Halaman Store..."
+        subtitle={subtitle}
+      />
+    );
   }
 
   return (

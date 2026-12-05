@@ -19,6 +19,7 @@ import type {
 } from "@/components/buyer/buyer-types";
 import { CartBar } from "@/components/buyer/cart-bar";
 import { GeofenceBanner } from "@/components/buyer/geofence-banner";
+import { StoreCardSkeletonGrid } from "@/components/skeletons/page-skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -139,7 +140,9 @@ export function BuildingStoreBrowser({
         />
       </InputGroup>
 
-      {stores.length === 0 ? (
+      {searching ? (
+        <StoreCardSkeletonGrid count={4} />
+      ) : stores.length === 0 ? (
         <Empty className="border bg-card py-10">
           <EmptyHeader>
             <EmptyMedia variant="icon">
