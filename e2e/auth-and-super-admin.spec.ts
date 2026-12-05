@@ -54,7 +54,9 @@ test.describe("Auth & Super Admin User Management E2E", () => {
     await opsPage.getByLabel("Password").fill("platform123");
     await opsPage.getByRole("button", { name: "Masuk" }).click();
     await expect(opsPage).toHaveURL(/\/admin\/buildings$/);
-    await expect(opsPage.getByText("Kelola Building")).toBeVisible();
+    await expect(
+      opsPage.getByRole("heading", { name: "Manajemen Building" }),
+    ).toBeVisible();
 
     // Platform Admin visiting /admin/users sees Akses Ditolak (403)
     await opsPage.goto("/admin/users");

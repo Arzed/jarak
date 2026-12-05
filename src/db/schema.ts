@@ -2,7 +2,9 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  doublePrecision,
   index,
+  integer,
   pgEnum,
   pgTable,
   text,
@@ -72,3 +74,36 @@ export const safeUserColumns = {
   createdAt: users.createdAt,
   updatedAt: users.updatedAt,
 } as const;
+
+export const buildings = pgTable(
+  "buildings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    address: text("address").notNull(),
+    latitude: doublePrecision("latitude").notNull(),
+    longitude: doublePrecision("longitude").notNull(),
+    radiusMeters: integer("radius_meters").notNull().default(200),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check(
+      "buildings_latitude_check",
+      sql`${table.latitude} >= -90 AND ${table.latitude} <= 90`,
+    ),
+    check(
+      "buildings_longitude_check",
+      sql`${table.longitude} >= -180 AND ${table.longitude} <= 180`,
+    ),
+    check("buildings_radius_check", sql`${table.radiusMeters} > 0`),
+  ],
+);
+
+export type BuildingRow = typeof buildings.$inferSelect;

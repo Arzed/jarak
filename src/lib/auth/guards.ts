@@ -1,18 +1,22 @@
 import { NextResponse } from "next/server";
 import { getDb, type AppDb } from "@/db";
 import type { SafeUser } from "@/db/schema";
+import type { UserRole } from "@/lib/auth/roles";
 import {
   getSessionUser,
   readSessionTokenFromRequest,
 } from "@/lib/auth/session";
 
-export type SuperAdminContext =
+export type RoleGuardContext =
   | { ok: true; user: SafeUser; db: AppDb }
   | { ok: false; response: NextResponse };
 
-export async function requireSuperAdmin(
+export type SuperAdminContext = RoleGuardContext;
+
+export async function requireRole(
   request: Request,
-): Promise<SuperAdminContext> {
+  allowedRoles: readonly UserRole[],
+): Promise<RoleGuardContext> {
   const token = readSessionTokenFromRequest(request);
   if (!token) {
     return {
@@ -30,7 +34,7 @@ export async function requireSuperAdmin(
     };
   }
 
-  if (user.role !== "SUPER_ADMIN") {
+  if (!allowedRoles.includes(user.role)) {
     return {
       ok: false,
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
@@ -38,6 +42,18 @@ export async function requireSuperAdmin(
   }
 
   return { ok: true, user, db };
+}
+
+export function requireSuperAdmin(
+  request: Request,
+): Promise<RoleGuardContext> {
+  return requireRole(request, ["SUPER_ADMIN"]);
+}
+
+export function requirePlatformOrSuperAdmin(
+  request: Request,
+): Promise<RoleGuardContext> {
+  return requireRole(request, ["SUPER_ADMIN", "PLATFORM_ADMIN"]);
 }
 
 export function isUniqueViolation(err: unknown): boolean {

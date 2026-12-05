@@ -1,15 +1,12 @@
+import { desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { Building2Icon } from "lucide-react";
+import { getDb } from "@/db";
+import { buildings } from "@/db/schema";
 import { getServerSessionUser } from "@/lib/auth/session";
 import { AccessDenied } from "@/components/access-denied";
 import { AppShell } from "@/components/app-shell";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import type { BuildingItem } from "@/components/admin/building-form-dialog";
+import { BuildingsManager } from "@/components/admin/buildings-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -22,24 +19,21 @@ export default async function AdminBuildingsPage() {
     return <AccessDenied user={user} />;
   }
 
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(buildings)
+    .orderBy(desc(buildings.createdAt));
+
+  const initialBuildings: BuildingItem[] = rows.map((row) => ({
+    ...row,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  }));
+
   return (
     <AppShell user={user}>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Building2Icon className="size-5 text-primary" />
-            <CardTitle>Kelola Building &amp; QR Code</CardTitle>
-          </div>
-          <CardDescription>
-            Halaman pengelolaan Building, radius GPS, dan QR Code siap cetak
-            akan hadir pada tiket T2.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          Anda masuk sebagai {user.name}. Fitur CRUD Building dan moderasi Store
-          sedang disiapkan.
-        </CardContent>
-      </Card>
+      <BuildingsManager initialBuildings={initialBuildings} />
     </AppShell>
   );
 }
