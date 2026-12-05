@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { buildings, stores } from "@/db/schema";
 import { requirePlatformOrSuperAdmin } from "@/lib/auth/guards";
@@ -24,16 +24,36 @@ export async function PATCH(
   );
   if (!body.ok) return body.response;
 
+  const existing = await getStoreWithDetailsById(auth.db, id);
+  if (!existing) {
+    return NextResponse.json(
+      { error: "Store tidak ditemukan" },
+      { status: 404 },
+    );
+  }
+
+  if (body.data.isActive === true && !existing.seller.isActive) {
+    return NextResponse.json(
+      { error: "Akun Seller sedang nonaktif; aktifkan Seller terlebih dahulu" },
+      { status: 400 },
+    );
+  }
+
   if (body.data.buildingId !== undefined) {
     const [targetBuilding] = await auth.db
       .select({ id: buildings.id })
       .from(buildings)
-      .where(eq(buildings.id, body.data.buildingId))
+      .where(
+        and(
+          eq(buildings.id, body.data.buildingId),
+          eq(buildings.isActive, true),
+        ),
+      )
       .limit(1);
 
     if (!targetBuilding) {
       return NextResponse.json(
-        { error: "Building tujuan tidak ditemukan" },
+        { error: "Building tujuan tidak ditemukan atau sedang nonaktif" },
         { status: 400 },
       );
     }
@@ -49,19 +69,8 @@ export async function PATCH(
     updateFields.buildingId = body.data.buildingId;
   }
 
-  const [updated] = await auth.db
-    .update(stores)
-    .set(updateFields)
-    .where(eq(stores.id, id))
-    .returning({ id: stores.id });
+  await auth.db.update(stores).set(updateFields).where(eq(stores.id, id));
 
-  if (!updated) {
-    return NextResponse.json(
-      { error: "Store tidak ditemukan" },
-      { status: 404 },
-    );
-  }
-
-  const store = await getStoreWithDetailsById(auth.db, updated.id);
+  const store = await getStoreWithDetailsById(auth.db, id);
   return NextResponse.json({ store });
 }

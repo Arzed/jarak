@@ -6,7 +6,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { ROLE_DASHBOARD_PATH } from "@/lib/auth/roles";
 import { attachSessionCookie, createSession } from "@/lib/auth/session";
 import { parseJsonBody } from "@/lib/http";
-import { sellerRegisterSchema } from "@/lib/validators/stores";
+import { sellerRegisterSchema } from "@/lib/validators/auth";
 
 export async function POST(request: Request) {
   const body = await parseJsonBody(

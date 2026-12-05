@@ -175,7 +175,7 @@ export function StoresManager({
         </h1>
         <p className="text-sm text-muted-foreground">
           Aktifkan, nonaktifkan, atau pindahkan Building operasional Store
-          lintas gedung.
+          lintas Building.
         </p>
       </div>
 

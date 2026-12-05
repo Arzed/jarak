@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertCircleIcon,
@@ -15,7 +15,7 @@ import {
   storeEditFormSchema,
   type StoreEditFormValues,
 } from "@/lib/validators/stores";
-import { StoreLogoField } from "@/components/seller/store-logo-field";
+import { StoreProfileFields } from "@/components/seller/store-profile-fields";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,17 +27,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 
 export interface SellerStoreItem {
   id: string;
@@ -256,77 +248,13 @@ export function SellerStoreDashboard({
             )}
 
             <FieldGroup>
-              <Field data-invalid={Boolean(errors.name) || undefined}>
-                <FieldLabel htmlFor="edit-store-name">Nama Store</FieldLabel>
-                <Input
-                  id="edit-store-name"
-                  className="min-h-10"
-                  aria-invalid={Boolean(errors.name)}
-                  {...register("name")}
-                />
-                <FieldError errors={[errors.name]} />
-              </Field>
-
-              <Field data-invalid={Boolean(errors.description) || undefined}>
-                <FieldLabel htmlFor="edit-store-desc">Deskripsi</FieldLabel>
-                <Textarea
-                  id="edit-store-desc"
-                  aria-invalid={Boolean(errors.description)}
-                  {...register("description")}
-                />
-                <FieldError errors={[errors.description]} />
-              </Field>
-
-              <FieldGroup className="grid grid-cols-1 sm:grid-cols-2">
-                <Field
-                  data-invalid={Boolean(errors.whatsappNumber) || undefined}
-                >
-                  <FieldLabel htmlFor="edit-store-wa">
-                    Nomor WhatsApp
-                  </FieldLabel>
-                  <Input
-                    id="edit-store-wa"
-                    type="tel"
-                    className="min-h-10"
-                    aria-invalid={Boolean(errors.whatsappNumber)}
-                    {...register("whatsappNumber")}
-                  />
-                  <FieldDescription>
-                    Nomor tujuan pesan Order dari Buyer (format 62...).
-                  </FieldDescription>
-                  <FieldError errors={[errors.whatsappNumber]} />
-                </Field>
-
-                <Field data-invalid={Boolean(errors.deliveryFee) || undefined}>
-                  <FieldLabel htmlFor="edit-store-fee">
-                    Delivery Fee (Rp)
-                  </FieldLabel>
-                  <Input
-                    id="edit-store-fee"
-                    type="number"
-                    min="0"
-                    step="1"
-                    className="min-h-10"
-                    aria-invalid={Boolean(errors.deliveryFee)}
-                    {...register("deliveryFee")}
-                  />
-                  <FieldDescription>
-                    Biaya pengantaran tetap per Order.
-                  </FieldDescription>
-                  <FieldError errors={[errors.deliveryFee]} />
-                </Field>
-              </FieldGroup>
-
-              <Controller
-                name="logoUrl"
+              <StoreProfileFields
+                register={register}
                 control={control}
-                render={({ field }) => (
-                  <StoreLogoField
-                    value={field.value}
-                    onChange={field.onChange}
-                    error={errors.logoUrl}
-                  />
-                )}
+                errors={errors}
+                idPrefix="edit"
+                whatsappDescription="Nomor tujuan pesan Order dari Buyer (format 62...)."
+                deliveryFeeDescription="Biaya pengantaran tetap per Order."
               />
             </FieldGroup>
           </CardContent>

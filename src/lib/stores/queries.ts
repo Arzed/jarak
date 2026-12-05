@@ -31,6 +31,31 @@ export async function findSellerStoreWithBuilding(
   };
 }
 
+async function queryStoresWithDetails(
+  db: AppDb,
+  whereClause: SQL | undefined,
+  limit?: number,
+) {
+  const baseQuery = db
+    .select({
+      store: stores,
+      building: buildingSummaryColumns,
+      seller: safeUserColumns,
+    })
+    .from(stores)
+    .innerJoin(buildings, eq(stores.buildingId, buildings.id))
+    .innerJoin(users, eq(stores.sellerId, users.id))
+    .where(whereClause)
+    .orderBy(desc(stores.createdAt));
+
+  const rows = limit ? await baseQuery.limit(limit) : await baseQuery;
+  return rows.map((row) => ({
+    ...row.store,
+    building: row.building,
+    seller: row.seller,
+  }));
+}
+
 export async function listStoresWithDetails(
   db: AppDb,
   filters: {
@@ -58,42 +83,13 @@ export async function listStoresWithDetails(
     if (searchCond) conditions.push(searchCond);
   }
 
-  const rows = await db
-    .select({
-      store: stores,
-      building: buildingSummaryColumns,
-      seller: safeUserColumns,
-    })
-    .from(stores)
-    .innerJoin(buildings, eq(stores.buildingId, buildings.id))
-    .innerJoin(users, eq(stores.sellerId, users.id))
-    .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(desc(stores.createdAt));
-
-  return rows.map((row) => ({
-    ...row.store,
-    building: row.building,
-    seller: row.seller,
-  }));
+  return queryStoresWithDetails(
+    db,
+    conditions.length > 0 ? and(...conditions) : undefined,
+  );
 }
 
 export async function getStoreWithDetailsById(db: AppDb, storeId: string) {
-  const [row] = await db
-    .select({
-      store: stores,
-      building: buildingSummaryColumns,
-      seller: safeUserColumns,
-    })
-    .from(stores)
-    .innerJoin(buildings, eq(stores.buildingId, buildings.id))
-    .innerJoin(users, eq(stores.sellerId, users.id))
-    .where(eq(stores.id, storeId))
-    .limit(1);
-
-  if (!row) return null;
-  return {
-    ...row.store,
-    building: row.building,
-    seller: row.seller,
-  };
+  const [store] = await queryStoresWithDetails(db, eq(stores.id, storeId), 1);
+  return store ?? null;
 }

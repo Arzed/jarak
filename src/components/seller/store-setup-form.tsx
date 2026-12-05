@@ -14,7 +14,7 @@ import {
   storeSetupFormSchema,
   type StoreSetupFormValues,
 } from "@/lib/validators/stores";
-import { StoreLogoField } from "@/components/seller/store-logo-field";
+import { StoreProfileFields } from "@/components/seller/store-profile-fields";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +39,6 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -49,7 +48,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 
 export interface ActiveBuildingOption {
   id: string;
@@ -197,79 +195,13 @@ export function StoreSetupForm({
               <FieldError errors={[errors.buildingId]} />
             </Field>
 
-            <Field data-invalid={Boolean(errors.name) || undefined}>
-              <FieldLabel htmlFor="setup-store-name">Nama Store</FieldLabel>
-              <Input
-                id="setup-store-name"
-                placeholder="Kopi Lantai 3"
-                className="min-h-10"
-                aria-invalid={Boolean(errors.name)}
-                {...register("name")}
-              />
-              <FieldError errors={[errors.name]} />
-            </Field>
-
-            <Field data-invalid={Boolean(errors.description) || undefined}>
-              <FieldLabel htmlFor="setup-store-desc">
-                Deskripsi Store (Opsional)
-              </FieldLabel>
-              <Textarea
-                id="setup-store-desc"
-                placeholder="Kopi susu, roti panggang, dan camilan hangat"
-                aria-invalid={Boolean(errors.description)}
-                {...register("description")}
-              />
-              <FieldError errors={[errors.description]} />
-            </Field>
-
-            <FieldGroup className="grid grid-cols-1 sm:grid-cols-2">
-              <Field data-invalid={Boolean(errors.whatsappNumber) || undefined}>
-                <FieldLabel htmlFor="setup-store-wa">Nomor WhatsApp</FieldLabel>
-                <Input
-                  id="setup-store-wa"
-                  type="tel"
-                  placeholder="081234567890"
-                  className="min-h-10"
-                  aria-invalid={Boolean(errors.whatsappNumber)}
-                  {...register("whatsappNumber")}
-                />
-                <FieldDescription>
-                  Otomatis diformat ke 62... untuk tautan checkout Buyer.
-                </FieldDescription>
-                <FieldError errors={[errors.whatsappNumber]} />
-              </Field>
-
-              <Field data-invalid={Boolean(errors.deliveryFee) || undefined}>
-                <FieldLabel htmlFor="setup-store-fee">
-                  Delivery Fee (Rp)
-                </FieldLabel>
-                <Input
-                  id="setup-store-fee"
-                  type="number"
-                  min="0"
-                  step="1"
-                  placeholder="0"
-                  className="min-h-10"
-                  aria-invalid={Boolean(errors.deliveryFee)}
-                  {...register("deliveryFee")}
-                />
-                <FieldDescription>
-                  Biaya antar flat per Order (default Rp0).
-                </FieldDescription>
-                <FieldError errors={[errors.deliveryFee]} />
-              </Field>
-            </FieldGroup>
-
-            <Controller
-              name="logoUrl"
+            <StoreProfileFields
+              register={register}
               control={control}
-              render={({ field }) => (
-                <StoreLogoField
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={errors.logoUrl}
-                />
-              )}
+              errors={errors}
+              idPrefix="setup"
+              whatsappDescription="Otomatis diformat ke 62... untuk tautan checkout Buyer."
+              deliveryFeeDescription="Biaya antar flat per Order (default Rp0)."
             />
           </FieldGroup>
         </CardContent>

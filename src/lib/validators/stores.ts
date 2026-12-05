@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { normalizeEmail, normalizePhone } from "@/lib/auth/normalize";
+import { normalizePhone } from "@/lib/auth/normalize";
 
 const WHATSAPP_ERROR =
   "Nomor WhatsApp harus format Indonesia yang valid (misal 62812... atau 0812...)";
-const LOGO_URL_ERROR = "URL foto harus diawali https://, http://, atau gambar upload";
+const LOGO_URL_ERROR =
+  "URL foto harus diawali https://, http://, atau gambar upload";
 const DELIVERY_FEE_ERROR =
   "Delivery Fee harus berupa bilangan bulat non-negatif (minimal Rp0)";
 const STORE_NAME_ERROR = "Nama Store minimal 2 karakter";
@@ -28,66 +29,6 @@ export function isValidLogoUrl(raw: string): boolean {
 export function isValidDeliveryFee(n: number): boolean {
   return Number.isInteger(n) && n >= 0;
 }
-
-function isValidOptionalEmail(val: string): boolean {
-  return val === "" || z.string().email().safeParse(normalizeEmail(val)).success;
-}
-
-function isValidOptionalPhone(val: string): boolean {
-  return val === "" || /^\d{9,15}$/.test(normalizePhone(val));
-}
-
-export const sellerRegisterFormSchema = z
-  .object({
-    name: z.string().trim().min(2, "Nama minimal 2 karakter").max(120),
-    email: z
-      .string()
-      .trim()
-      .refine(isValidOptionalEmail, "Format email tidak valid"),
-    phone: z
-      .string()
-      .trim()
-      .refine(isValidOptionalPhone, "Nomor HP harus 9–15 digit angka"),
-    password: z.string().min(8, "Password minimal 8 karakter"),
-  })
-  .refine((data) => data.email !== "" || data.phone !== "", {
-    message: "Isi minimal salah satu: email atau nomor HP",
-    path: ["email"],
-  });
-
-export type SellerRegisterFormValues = z.infer<typeof sellerRegisterFormSchema>;
-
-export const sellerRegisterSchema = z
-  .object({
-    name: z.string().trim().min(2, "Nama minimal 2 karakter").max(120),
-    email: z
-      .string()
-      .trim()
-      .optional()
-      .transform((val) =>
-        val && val.length > 0 ? normalizeEmail(val) : undefined,
-      )
-      .refine(
-        (val) => val === undefined || z.string().email().safeParse(val).success,
-        "Format email tidak valid",
-      ),
-    phone: z
-      .string()
-      .trim()
-      .optional()
-      .transform((val) =>
-        val && val.length > 0 ? normalizePhone(val) : undefined,
-      )
-      .refine(
-        (val) => val === undefined || /^\d{9,15}$/.test(val),
-        "Nomor HP harus 9–15 digit angka",
-      ),
-    password: z.string().min(8, "Password minimal 8 karakter"),
-  })
-  .refine((data) => Boolean(data.email || data.phone), {
-    message: "Isi minimal salah satu: email atau nomor HP",
-    path: ["email"],
-  });
 
 const storeNameSchema = z
   .string()

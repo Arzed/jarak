@@ -1,4 +1,4 @@
-import { del, put } from "@vercel/blob";
+import { put } from "@vercel/blob";
 
 export const ALLOWED_IMAGE_MIME_TYPES = [
   "image/jpeg",
@@ -16,7 +16,6 @@ export interface MediaUploadInput {
 
 export interface MediaStorage {
   upload(input: MediaUploadInput): Promise<{ url: string }>;
-  delete(url: string): Promise<void>;
 }
 
 const vercelBlobStorage: MediaStorage = {
@@ -28,11 +27,6 @@ const vercelBlobStorage: MediaStorage = {
     });
     return { url: result.url };
   },
-  async delete(url) {
-    if (url.startsWith("https://")) {
-      await del(url);
-    }
-  },
 };
 
 const dataUrlFallbackStorage: MediaStorage = {
@@ -40,14 +34,15 @@ const dataUrlFallbackStorage: MediaStorage = {
     const base64 = body.toString("base64");
     return { url: `data:${contentType};base64,${base64}` };
   },
-  async delete() {
-    // Inline data URLs require no remote deletion.
-  },
 };
 
 export function createInMemoryMediaStorage(): MediaStorage & {
-  uploaded: Array<{ pathname: string; contentType: string; size: number; url: string }>;
-  deleted: string[];
+  uploaded: Array<{
+    pathname: string;
+    contentType: string;
+    size: number;
+    url: string;
+  }>;
 } {
   const uploaded: Array<{
     pathname: string;
@@ -55,18 +50,13 @@ export function createInMemoryMediaStorage(): MediaStorage & {
     size: number;
     url: string;
   }> = [];
-  const deleted: string[] = [];
 
   return {
     uploaded,
-    deleted,
     async upload({ pathname, body, contentType }) {
       const url = `https://stub.blob.local/${pathname}`;
       uploaded.push({ pathname, contentType, size: body.length, url });
       return { url };
-    },
-    async delete(url) {
-      deleted.push(url);
     },
   };
 }

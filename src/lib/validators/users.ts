@@ -1,26 +1,10 @@
 import { z } from "zod";
 import { normalizeEmail, normalizePhone } from "@/lib/auth/normalize";
 import { USER_ROLES } from "@/lib/auth/roles";
-
-const optionalEmailSchema = z
-  .string()
-  .trim()
-  .optional()
-  .transform((val) => (val && val.length > 0 ? normalizeEmail(val) : undefined))
-  .refine(
-    (val) => val === undefined || z.string().email().safeParse(val).success,
-    "Format email tidak valid",
-  );
-
-const optionalPhoneSchema = z
-  .string()
-  .trim()
-  .optional()
-  .transform((val) => (val && val.length > 0 ? normalizePhone(val) : undefined))
-  .refine(
-    (val) => val === undefined || /^\d{9,15}$/.test(val),
-    "Nomor HP harus 9–15 digit angka",
-  );
+import {
+  optionalEmailSchema,
+  optionalPhoneSchema,
+} from "@/lib/validators/auth";
 
 export const createUserSchema = z
   .object({

@@ -9,7 +9,7 @@ import { AlertCircleIcon, UserPlusIcon } from "lucide-react";
 import {
   sellerRegisterFormSchema,
   type SellerRegisterFormValues,
-} from "@/lib/validators/stores";
+} from "@/lib/validators/auth";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {

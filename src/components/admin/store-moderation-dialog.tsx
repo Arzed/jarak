@@ -183,12 +183,18 @@ function StoreModerationDialogBody({
                     </SelectTrigger>
                     <SelectContent position="popper">
                       <SelectGroup>
-                        {buildings.map((building) => (
-                          <SelectItem key={building.id} value={building.id}>
-                            {building.name}
-                            {building.isActive ? "" : " (Nonaktif)"}
-                          </SelectItem>
-                        ))}
+                        {buildings
+                          .filter(
+                            (building) =>
+                              building.isActive ||
+                              building.id === store.buildingId,
+                          )
+                          .map((building) => (
+                            <SelectItem key={building.id} value={building.id}>
+                              {building.name}
+                              {building.isActive ? "" : " (Nonaktif)"}
+                            </SelectItem>
+                          ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>

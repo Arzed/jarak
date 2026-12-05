@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { requireAuthenticated } from "@/lib/auth/guards";
+import { requireRole } from "@/lib/auth/guards";
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   getMediaStorage,
@@ -14,7 +14,11 @@ const MIME_TO_EXT: Record<(typeof ALLOWED_IMAGE_MIME_TYPES)[number], string> = {
 };
 
 export async function POST(request: Request) {
-  const auth = await requireAuthenticated(request);
+  const auth = await requireRole(request, [
+    "SELLER",
+    "PLATFORM_ADMIN",
+    "SUPER_ADMIN",
+  ]);
   if (!auth.ok) return auth.response;
 
   let formData: FormData;

@@ -355,8 +355,13 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
   });
 
   it("supports admin Store moderation & Building reassignment, enforces RBAC, and cascades Seller deactivation to Store", async () => {
-    const { superCookie, platformCookie, activeBuilding1, activeBuilding2 } =
-      await setupAdminAndBuildings();
+    const {
+      superCookie,
+      platformCookie,
+      activeBuilding1,
+      activeBuilding2,
+      inactiveBuilding,
+    } = await setupAdminAndBuildings();
 
     const regRes = await postRegisterSeller(
       jsonRequest("http://localhost/api/auth/register-seller", {
@@ -447,6 +452,26 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
       ).toBe(403);
     }
 
+    // Courier cannot upload Store/Product images (403)
+    const courierUploadForm = new FormData();
+    courierUploadForm.append(
+      "file",
+      new File([Uint8Array.from([0x89, 0x50, 0x4e, 0x47])], "logo.png", {
+        type: "image/png",
+      }),
+    );
+    expect(
+      (
+        await postUpload(
+          new Request("http://localhost/api/uploads", {
+            method: "POST",
+            headers: { cookie: courierCookie },
+            body: courierUploadForm,
+          }),
+        )
+      ).status,
+    ).toBe(403);
+
     // Platform Admin lists all Stores, activates Snack Citra, and moves Building to Tower Beta
     const listRes = await getAdminStores(
       jsonRequest("http://localhost/api/admin/stores", {
@@ -476,7 +501,7 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
     expect(moderatedStore.isActive).toBe(true);
     expect(moderatedStore.building.id).toBe(activeBuilding2.id);
 
-    // Moving to unknown Building returns 400; unknown Store returns 404
+    // Moving to unknown or Inactive Building returns 400; unknown Store returns 404
     const missingUuid = "00000000-0000-4000-8000-000000000000";
     expect(
       (
@@ -485,6 +510,18 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
             method: "PATCH",
             cookie: superCookie,
             body: { buildingId: missingUuid },
+          }),
+          { params: Promise.resolve({ id: store.id }) },
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await patchAdminStore(
+          jsonRequest(`http://localhost/api/admin/stores/${store.id}`, {
+            method: "PATCH",
+            cookie: platformCookie,
+            body: { buildingId: inactiveBuilding.id },
           }),
           { params: Promise.resolve({ id: store.id }) },
         )
@@ -513,6 +550,20 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
       { params: Promise.resolve({ id: sellerUser.id }) },
     );
     expect(deactivateSellerRes.status).toBe(200);
+
+    // Platform Admin cannot re-activate a Store while its Seller is deactivated (400)
+    expect(
+      (
+        await patchAdminStore(
+          jsonRequest(`http://localhost/api/admin/stores/${store.id}`, {
+            method: "PATCH",
+            cookie: platformCookie,
+            body: { isActive: true },
+          }),
+          { params: Promise.resolve({ id: store.id }) },
+        )
+      ).status,
+    ).toBe(400);
 
     // Seller session immediately invalid
     expect(
