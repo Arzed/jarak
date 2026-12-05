@@ -53,7 +53,10 @@ export default async function SellerDashboardPage() {
 
   return (
     <AppShell user={user}>
-      <SellerStoreDashboard initialStore={serializedStore} />
+      <SellerStoreDashboard
+        key={`${serializedStore.id}-${serializedStore.isActive}`}
+        initialStore={serializedStore}
+      />
     </AppShell>
   );
 }

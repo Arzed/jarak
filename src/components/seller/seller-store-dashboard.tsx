@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -11,6 +11,7 @@ import {
   ClipboardListIcon,
   ClockIcon,
   PackageIcon,
+  RefreshCwIcon,
   SaveIcon,
   TruckIcon,
 } from "lucide-react";
@@ -32,6 +33,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 
@@ -64,7 +66,83 @@ export function SellerStoreDashboard({
 }) {
   const [store, setStore] = useState<SellerStoreItem>(initialStore);
   const [togglingOpen, setTogglingOpen] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const storeRef = useRef(store);
+
+  useEffect(() => {
+    storeRef.current = store;
+  }, [store]);
+
+  const fetchLatestStore = useCallback(
+    async (isCancelled?: () => boolean): Promise<SellerStoreItem | null> => {
+      const response = await fetch("/api/seller/store", { cache: "no-store" });
+      if (!response.ok || isCancelled?.()) return null;
+      const data = (await response.json()) as {
+        store?: SellerStoreItem | null;
+      };
+      if (isCancelled?.() || !data.store) return null;
+      const wasActive = storeRef.current.isActive;
+      setStore(data.store);
+      if (!wasActive && data.store.isActive) {
+        toast.success("Store Anda telah diaktifkan oleh Platform Admin");
+      }
+      return data.store;
+    },
+    [],
+  );
+
+  async function handleCheckStatus() {
+    setCheckingStatus(true);
+    const wasActive = store.isActive;
+    try {
+      const latest = await fetchLatestStore();
+      if (!latest) return;
+      if (wasActive || !latest.isActive) {
+        if (!latest.isActive) {
+          toast.info("Store masih menunggu aktivasi Platform Admin");
+        } else {
+          toast.success("Status Store diperbarui");
+        }
+      }
+    } catch {
+      toast.error("Gagal memeriksa status Store");
+    } finally {
+      setCheckingStatus(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const syncNow = () => {
+      void fetchLatestStore(() => cancelled).catch(() => {
+        // Ignore transient background refresh failures
+      });
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        syncNow();
+      }
+    };
+
+    window.addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    const intervalId = !store.isActive
+      ? window.setInterval(syncNow, 5000)
+      : null;
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+      }
+    };
+  }, [fetchLatestStore, store.isActive]);
 
   const {
     register,
@@ -152,12 +230,30 @@ export function SellerStoreDashboard({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={store.isActive ? "default" : "destructive"}>
-            {store.isActive ? "Active" : "Inactive"}
-          </Badge>
+          {checkingStatus ? (
+            <Skeleton className="h-5 w-16 rounded-full" />
+          ) : (
+            <Badge variant={store.isActive ? "default" : "destructive"}>
+              {store.isActive ? "Active" : "Inactive"}
+            </Badge>
+          )}
           <Badge variant={store.isOpen ? "secondary" : "outline"}>
             {store.isOpen ? "Open" : "Closed"}
           </Badge>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={checkingStatus}
+            onClick={() => void handleCheckStatus()}
+          >
+            {checkingStatus ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <RefreshCwIcon data-icon="inline-start" />
+            )}
+            <span>Perbarui</span>
+          </Button>
           <Button asChild variant="outline" size="sm">
             <Link href="/seller/catalog">
               <PackageIcon data-icon="inline-start" />
@@ -179,7 +275,9 @@ export function SellerStoreDashboard({
         </div>
       </div>
 
-      {store.isActive ? (
+      {checkingStatus ? (
+        <Skeleton className="h-20 w-full rounded-xl" />
+      ) : store.isActive ? (
         <Alert>
           <CheckCircle2Icon />
           <AlertTitle>Store Aktif</AlertTitle>
@@ -192,10 +290,22 @@ export function SellerStoreDashboard({
         <Alert variant="destructive">
           <ClockIcon />
           <AlertTitle>Menunggu Aktivasi Platform Admin</AlertTitle>
-          <AlertDescription>
-            Store masih berstatus Inactive sehingga belum muncul di halaman
-            Buyer. Anda tetap dapat melengkapi profil Store sambil menunggu
-            persetujuan.
+          <AlertDescription className="flex flex-col items-start gap-2">
+            <span>
+              Store masih berstatus Inactive sehingga belum muncul di halaman
+              Buyer. Anda tetap dapat melengkapi profil Store sambil menunggu
+              persetujuan.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={checkingStatus}
+              onClick={() => void handleCheckStatus()}
+            >
+              <RefreshCwIcon data-icon="inline-start" />
+              <span>Cek Status</span>
+            </Button>
           </AlertDescription>
         </Alert>
       )}
