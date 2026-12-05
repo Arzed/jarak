@@ -1,6 +1,7 @@
+import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb, type AppDb } from "@/db";
-import type { SafeUser } from "@/db/schema";
+import { stores, type SafeUser, type StoreRow } from "@/db/schema";
 import { USER_ROLES, type UserRole } from "@/lib/auth/roles";
 import {
   getSessionUser,
@@ -58,6 +59,35 @@ export function requirePlatformOrSuperAdmin(
 
 export function requireSeller(request: Request): Promise<RoleGuardContext> {
   return requireRole(request, ["SELLER"]);
+}
+
+export type SellerStoreGuardContext =
+  | { ok: true; user: SafeUser; store: StoreRow; db: AppDb }
+  | { ok: false; response: NextResponse };
+
+export async function requireSellerStore(
+  request: Request,
+): Promise<SellerStoreGuardContext> {
+  const auth = await requireSeller(request);
+  if (!auth.ok) return auth;
+
+  const [store] = await auth.db
+    .select()
+    .from(stores)
+    .where(eq(stores.sellerId, auth.user.id))
+    .limit(1);
+
+  if (!store) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Buat profil Store terlebih dahulu sebelum mengelola katalog" },
+        { status: 404 },
+      ),
+    };
+  }
+
+  return { ok: true, user: auth.user, store, db: auth.db };
 }
 
 export function requireAuthenticated(

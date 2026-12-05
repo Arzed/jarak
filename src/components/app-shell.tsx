@@ -7,6 +7,7 @@ import {
   Building2Icon,
   LogOutIcon,
   MapPinIcon,
+  PackageIcon,
   StoreIcon,
   TruckIcon,
   UsersIcon,
@@ -49,6 +50,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Store",
     roles: ["SELLER"],
     icon: StoreIcon,
+  },
+  {
+    href: "/seller/catalog",
+    label: "Katalog",
+    roles: ["SELLER"],
+    icon: PackageIcon,
   },
   {
     href: "/courier",

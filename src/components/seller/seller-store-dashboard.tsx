@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,6 +9,7 @@ import {
   Building2Icon,
   CheckCircle2Icon,
   ClockIcon,
+  PackageIcon,
   SaveIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -147,13 +149,19 @@ export function SellerStoreDashboard({
             Kelola profil Store, Delivery Fee, dan status buka-tutup harian.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant={store.isActive ? "default" : "destructive"}>
             {store.isActive ? "Active" : "Inactive"}
           </Badge>
           <Badge variant={store.isOpen ? "secondary" : "outline"}>
             {store.isOpen ? "Open" : "Closed"}
           </Badge>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/seller/catalog">
+              <PackageIcon data-icon="inline-start" />
+              <span>Kelola Katalog</span>
+            </Link>
+          </Button>
         </div>
       </div>
 

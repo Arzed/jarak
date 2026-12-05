@@ -9,6 +9,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import type { UserRole } from "@/lib/auth/roles";
@@ -140,3 +141,96 @@ export const stores = pgTable(
 );
 
 export type StoreRow = typeof stores.$inferSelect;
+
+export const productCategories = pgTable(
+  "product_categories",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("product_categories_store_name_unique").on(
+      table.storeId,
+      table.name,
+    ),
+    index("product_categories_store_sort_idx").on(
+      table.storeId,
+      table.sortOrder,
+    ),
+    check("product_categories_sort_order_check", sql`${table.sortOrder} >= 0`),
+  ],
+);
+
+export type ProductCategoryRow = typeof productCategories.$inferSelect;
+
+export const products = pgTable(
+  "products",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    categoryId: uuid("category_id").references(() => productCategories.id, {
+      onDelete: "set null",
+    }),
+    name: text("name").notNull(),
+    description: text("description"),
+    imageUrl: text("image_url"),
+    basePrice: integer("base_price").notNull(),
+    isAvailable: boolean("is_available").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check("products_base_price_check", sql`${table.basePrice} >= 0`),
+    index("products_store_id_idx").on(table.storeId),
+    index("products_category_id_idx").on(table.categoryId),
+  ],
+);
+
+export type ProductRow = typeof products.$inferSelect;
+
+export const productVariants = pgTable(
+  "product_variants",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    price: integer("price").notNull(),
+    isAvailable: boolean("is_available").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check("product_variants_price_check", sql`${table.price} >= 0`),
+    check("product_variants_sort_order_check", sql`${table.sortOrder} >= 0`),
+    index("product_variants_product_id_idx").on(table.productId),
+    uniqueIndex("product_variants_product_name_unique").on(
+      table.productId,
+      table.name,
+    ),
+  ],
+);
+
+export type ProductVariantRow = typeof productVariants.$inferSelect;
