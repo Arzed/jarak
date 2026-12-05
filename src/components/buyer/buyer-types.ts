@@ -1,37 +1,9 @@
-export interface PublicBuildingItem {
-  id: string;
-  name: string;
-  slug: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  radiusMeters: number;
-  activeStoreCount: number;
-}
-
-export interface PublicMatchedProductItem {
-  id: string;
-  name: string;
-  basePrice: number;
-  isAvailable: boolean;
-  variantCount: number;
-  minVariantPrice: number | null;
-}
-
-export interface PublicStoreHeader {
-  id: string;
-  buildingId: string;
-  name: string;
-  description: string | null;
-  logoUrl: string | null;
-  deliveryFee: number;
-  isOpen: boolean;
-}
-
-export interface PublicStoreItem extends PublicStoreHeader {
-  productCount: number;
-  matchedProducts: PublicMatchedProductItem[];
-}
+export type {
+  PublicBuildingRecord as PublicBuildingItem,
+  PublicMatchedProductRecord as PublicMatchedProductItem,
+  PublicStoreHeader,
+  PublicStoreRecord as PublicStoreItem,
+} from "@/lib/buyer/queries";
 
 export interface PublicCategoryItem {
   id: string;

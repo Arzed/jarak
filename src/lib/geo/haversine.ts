@@ -85,15 +85,18 @@ export function parseCoordinatesQuery(
     return { ok: true, coords: null };
   }
 
-  if (rawLat === null || rawLng === null || rawLat === "" || rawLng === "") {
+  const trimmedLat = rawLat?.trim() ?? "";
+  const trimmedLng = rawLng?.trim() ?? "";
+
+  if (!trimmedLat || !trimmedLng) {
     return {
       ok: false,
       error: "Parameter lat dan lng harus diisi berpasangan",
     };
   }
 
-  const latitude = Number(rawLat);
-  const longitude = Number(rawLng);
+  const latitude = Number(trimmedLat);
+  const longitude = Number(trimmedLng);
 
   if (
     !Number.isFinite(latitude) ||

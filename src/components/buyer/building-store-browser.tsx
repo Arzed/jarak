@@ -128,7 +128,7 @@ export function BuildingStoreBrowser({
           {searching ? <Spinner /> : <SearchIcon />}
         </InputGroupAddon>
         <InputGroupInput
-          placeholder="Cari nama Store atau Product di gedung ini..."
+          placeholder="Cari nama Store atau Product di Building ini..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -148,7 +148,7 @@ export function BuildingStoreBrowser({
             <EmptyDescription>
               {initialStores.length === 0
                 ? "Belum ada Store yang disetujui beroperasi di Building ini."
-                : "Coba kata kunci lain untuk mencari Store atau menu Product."}
+                : "Coba kata kunci lain untuk mencari Store atau Product."}
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

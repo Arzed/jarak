@@ -406,6 +406,11 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     );
     expect(badRes.status).toBe(400);
 
+    const blankRes = await getActiveBuildings(
+      new Request("http://localhost/api/buildings/active?lat=%20&lng=%20"),
+    );
+    expect(blankRes.status).toBe(400);
+
     const gpsRes = await getActiveBuildings(
       new Request("http://localhost/api/buildings/active?lat=-6.2205&lng=106.82"),
     );

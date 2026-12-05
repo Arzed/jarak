@@ -85,8 +85,8 @@ export function BuildingDiscovery({
           Pilih Building Terdekat
         </h1>
         <p className="text-sm text-muted-foreground">
-          Pesan dari Store di gedung Anda dengan pengantaran cepat oleh Courier
-          internal Store, atau pindai QR Code gedung secara langsung.
+          Pesan dari Store di Building Anda dengan pengantaran cepat oleh
+          Courier internal Store, atau pindai QR Code Building secara langsung.
         </p>
       </section>
 

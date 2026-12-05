@@ -188,13 +188,13 @@ test.describe("Buyer QR/GPS Discovery, Geofence, & Read-Only Browsing E2E", () =
     await expect(nearHome.getByText("Kios T5 Inactive")).toHaveCount(0);
 
     await nearHome
-      .getByPlaceholder("Cari nama Store atau Product di gedung ini...")
+      .getByPlaceholder("Cari nama Store atau Product di Building ini...")
       .fill("Es Kopi T5");
     await expect(nearHome.getByText("Kopi T5 Buka")).toBeVisible();
     await expect(nearHome.getByText("Warung T5 Tutup")).toHaveCount(0);
 
     await nearHome
-      .getByPlaceholder("Cari nama Store atau Product di gedung ini...")
+      .getByPlaceholder("Cari nama Store atau Product di Building ini...")
       .fill("Menu Rahasia T5");
     await expect(
       nearHome.getByText("Store atau Product Tidak Ditemukan"),

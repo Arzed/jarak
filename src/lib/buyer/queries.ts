@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import { buildings, products, productVariants, stores } from "@/db/schema";
+import { filterCatalogProducts } from "@/lib/buyer/filters";
 import {
   listStoreCategories,
   listStoreProductsWithVariants,
@@ -26,7 +27,7 @@ export interface PublicMatchedProductRecord {
   minVariantPrice: number | null;
 }
 
-export interface PublicStoreRecord {
+export interface PublicStoreHeader {
   id: string;
   buildingId: string;
   name: string;
@@ -34,6 +35,9 @@ export interface PublicStoreRecord {
   logoUrl: string | null;
   deliveryFee: number;
   isOpen: boolean;
+}
+
+export interface PublicStoreRecord extends PublicStoreHeader {
   productCount: number;
   matchedProducts: PublicMatchedProductRecord[];
 }
@@ -272,26 +276,7 @@ export async function getPublicStoreCatalog(
     listStoreProductsWithVariants(db, store.id),
   ]);
 
-  const needle = options.q?.trim().toLowerCase() ?? "";
-  const categoryFilter = options.categoryId?.trim() ?? "";
-
-  const filteredProducts = allProducts.filter((product) => {
-    if (categoryFilter === "uncategorized" && product.categoryId !== null) {
-      return false;
-    }
-    if (
-      categoryFilter &&
-      categoryFilter !== "uncategorized" &&
-      product.categoryId !== categoryFilter
-    ) {
-      return false;
-    }
-    if (!needle) return true;
-    return (
-      product.name.toLowerCase().includes(needle) ||
-      (product.description ?? "").toLowerCase().includes(needle)
-    );
-  });
+  const filteredProducts = filterCatalogProducts(allProducts, options);
 
   return {
     building,

@@ -39,12 +39,14 @@ export function GeofenceBanner({
   building,
   locationState,
   demoEnabled,
+  storeClosed = false,
   onRefreshGps,
   onSimulateBuildingLocation,
 }: {
   building: PublicBuildingItem;
   locationState: BuyerLocationState;
   demoEnabled: boolean;
+  storeClosed?: boolean;
   onRefreshGps: () => void;
   onSimulateBuildingLocation: () => void;
 }) {
@@ -97,8 +99,10 @@ export function GeofenceBanner({
           <span>
             Jarak Anda{" "}
             {formatDistanceMeters(geofence.distanceMeters)} (maksimal{" "}
-            {formatDistanceMeters(building.radiusMeters)}). Anda dapat memilih
-            Product untuk membuat Order.
+            {formatDistanceMeters(building.radiusMeters)}).{" "}
+            {storeClosed
+              ? "Saat ini Store berstatus Tutup sehingga katalog dalam mode baca."
+              : "Anda dapat memilih Product untuk membuat Order."}
           </span>
           <div className="flex flex-wrap gap-2">
             <Button

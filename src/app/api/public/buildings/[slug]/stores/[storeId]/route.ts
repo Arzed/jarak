@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
+import { UNCATEGORIZED_CATEGORY_FILTER } from "@/lib/buyer/filters";
 import { getPublicStoreCatalog } from "@/lib/buyer/queries";
 import { parseUuidParam } from "@/lib/http";
 
@@ -13,7 +14,7 @@ export async function GET(
 
   const url = new URL(request.url);
   const rawCategoryId = url.searchParams.get("categoryId")?.trim() ?? undefined;
-  if (rawCategoryId && rawCategoryId !== "uncategorized") {
+  if (rawCategoryId && rawCategoryId !== UNCATEGORIZED_CATEGORY_FILTER) {
     const parsedCat = parseUuidParam(
       rawCategoryId,
       "ID Product Category tidak valid",

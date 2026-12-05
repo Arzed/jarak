@@ -25,6 +25,7 @@ const SERVER_SNAPSHOT: BuyerLocationState = { status: "idle", location: null };
 
 let currentState: BuyerLocationState = SERVER_SNAPSHOT;
 let hasInitialized = false;
+let activeRequestId = 0;
 const listeners = new Set<() => void>();
 
 function emitState(next: BuyerLocationState) {
@@ -157,10 +158,14 @@ function requestBrowserCoordinates(): Promise<
 
 export async function refreshBuyerGpsLocation(): Promise<void> {
   hasInitialized = true;
+  const requestId = ++activeRequestId;
   clearSavedBuyerLocation();
   emitState({ status: "checking", location: null });
 
   const result = await requestBrowserCoordinates();
+  if (requestId !== activeRequestId) {
+    return;
+  }
   if (result.ok) {
     saveBuyerLocation(result.location);
     emitState({ status: "ready", location: result.location });
@@ -179,6 +184,7 @@ export function simulateBuyerDemoLocation(
   longitude: number,
 ): void {
   hasInitialized = true;
+  activeRequestId += 1;
   const demoLocation: BuyerLocation = {
     latitude,
     longitude,

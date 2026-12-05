@@ -2,12 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import {
-  AlertCircleIcon,
-  CheckIcon,
-  ImageIcon,
-  ShoppingBagIcon,
-} from "lucide-react";
+import { AlertCircleIcon, ImageIcon, ShoppingBagIcon } from "lucide-react";
 import { toast } from "sonner";
 import { formatRupiah } from "@/lib/format";
 import type { PublicProductItem } from "@/components/buyer/buyer-types";
@@ -22,6 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 
 function ProductDetailBody({
@@ -85,7 +82,7 @@ function ProductDetailBody({
           </Badge>
         </div>
         <DialogDescription>
-          {product.description ?? `Menu dari ${storeName}`}
+          {product.description ?? `Product dari ${storeName}`}
         </DialogDescription>
       </DialogHeader>
 
@@ -121,27 +118,28 @@ function ProductDetailBody({
               <span className="text-sm font-medium text-foreground">
                 Pilih Product Variant
               </span>
-              <div
-                role="radiogroup"
+              <RadioGroup
+                value={selectedVariantId ?? undefined}
+                onValueChange={setSelectedVariantId}
                 aria-label="Pilih Product Variant"
-                className="flex flex-col gap-2"
               >
-                {product.variants.map((variant) => {
-                  const selected = variant.id === selectedVariantId;
-                  return (
-                    <Button
-                      key={variant.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      variant={selected ? "default" : "outline"}
+                {product.variants.map((variant) => (
+                  <Field
+                    key={variant.id}
+                    orientation="horizontal"
+                    data-disabled={!variant.isAvailable || undefined}
+                  >
+                    <RadioGroupItem
+                      id={`variant-option-${variant.id}`}
+                      value={variant.id}
                       disabled={!variant.isAvailable}
-                      onClick={() => setSelectedVariantId(variant.id)}
-                      className="h-auto min-h-11 justify-between px-3 py-2 text-left"
+                    />
+                    <FieldLabel
+                      htmlFor={`variant-option-${variant.id}`}
+                      className="flex flex-1 cursor-pointer items-center justify-between gap-2 rounded-lg border p-3"
                     >
-                      <span className="flex items-center gap-2">
-                        {selected && <CheckIcon data-icon="inline-start" />}
-                        <span className="font-medium">{variant.name}</span>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span>{variant.name}</span>
                         {!variant.isAvailable && (
                           <Badge variant="destructive">Habis</Badge>
                         )}
@@ -149,10 +147,10 @@ function ProductDetailBody({
                       <span className="font-semibold tabular-nums">
                         {formatRupiah(variant.price)}
                       </span>
-                    </Button>
-                  );
-                })}
-              </div>
+                    </FieldLabel>
+                  </Field>
+                ))}
+              </RadioGroup>
             </div>
           </>
         )}

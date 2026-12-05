@@ -9,6 +9,11 @@ import {
   SearchIcon,
   StoreIcon,
 } from "lucide-react";
+import {
+  ALL_CATEGORIES_FILTER,
+  filterCatalogProducts,
+  UNCATEGORIZED_CATEGORY_FILTER,
+} from "@/lib/buyer/filters";
 import { formatRupiah } from "@/lib/format";
 import { useBuyerLocation } from "@/lib/geo/client-location";
 import type {
@@ -82,7 +87,9 @@ export function StoreCatalogBrowser({
     state,
   );
 
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>("ALL");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>(
+    ALL_CATEGORIES_FILTER,
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [detailProduct, setDetailProduct] = useState<PublicProductItem | null>(
     null,
@@ -98,26 +105,14 @@ export function StoreCatalogBrowser({
     [categories],
   );
 
-  const filteredProducts = useMemo(() => {
-    const needle = searchQuery.trim().toLowerCase();
-    return products.filter((product) => {
-      if (selectedCategoryId === "uncategorized" && product.categoryId !== null) {
-        return false;
-      }
-      if (
-        selectedCategoryId !== "ALL" &&
-        selectedCategoryId !== "uncategorized" &&
-        product.categoryId !== selectedCategoryId
-      ) {
-        return false;
-      }
-      if (!needle) return true;
-      return (
-        product.name.toLowerCase().includes(needle) ||
-        (product.description ?? "").toLowerCase().includes(needle)
-      );
-    });
-  }, [products, selectedCategoryId, searchQuery]);
+  const filteredProducts = useMemo(
+    () =>
+      filterCatalogProducts(products, {
+        categoryId: selectedCategoryId,
+        q: searchQuery,
+      }),
+    [products, selectedCategoryId, searchQuery],
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -125,6 +120,7 @@ export function StoreCatalogBrowser({
         building={building}
         locationState={state}
         demoEnabled={demoEnabled}
+        storeClosed={!store.isOpen}
         onRefreshGps={refreshGps}
         onSimulateBuildingLocation={() =>
           simulateLocation(building.latitude, building.longitude)
@@ -207,8 +203,12 @@ export function StoreCatalogBrowser({
             <Button
               type="button"
               size="sm"
-              variant={selectedCategoryId === "ALL" ? "default" : "outline"}
-              onClick={() => setSelectedCategoryId("ALL")}
+              variant={
+                selectedCategoryId === ALL_CATEGORIES_FILTER
+                  ? "default"
+                  : "outline"
+              }
+              onClick={() => setSelectedCategoryId(ALL_CATEGORIES_FILTER)}
             >
               Semua
             </Button>
@@ -230,9 +230,13 @@ export function StoreCatalogBrowser({
                 type="button"
                 size="sm"
                 variant={
-                  selectedCategoryId === "uncategorized" ? "default" : "outline"
+                  selectedCategoryId === UNCATEGORIZED_CATEGORY_FILTER
+                    ? "default"
+                    : "outline"
                 }
-                onClick={() => setSelectedCategoryId("uncategorized")}
+                onClick={() =>
+                  setSelectedCategoryId(UNCATEGORIZED_CATEGORY_FILTER)
+                }
               >
                 Tanpa Kategori
               </Button>
@@ -254,7 +258,7 @@ export function StoreCatalogBrowser({
             </EmptyTitle>
             <EmptyDescription>
               {products.length === 0
-                ? "Seller belum menambahkan menu Product ke katalog Store ini."
+                ? "Seller belum menambahkan Product ke katalog Store ini."
                 : "Coba pilih Product Category lain atau ubah kata kunci pencarian."}
             </EmptyDescription>
           </EmptyHeader>
