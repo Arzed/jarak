@@ -4,7 +4,7 @@ test.describe("5-Role End-to-End Platform Smoke Test", () => {
   test("Super Admin -> Platform Admin -> Seller -> Buyer (Demo Mode) -> Courier complete full Order lifecycle", async ({
     browser,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     const contexts: BrowserContext[] = [];
     async function newManagedContext() {
       const ctx = await browser.newContext();

@@ -28,9 +28,9 @@ import type { UserRole } from "@/lib/auth/roles";
 
 export const DEMO_ACCOUNTS = {
   superAdmin: {
-    name: "Super Admin Jarak",
-    email: "admin@jarak.id",
-    phone: "628110000001",
+    name: process.env.SEED_SUPER_ADMIN_NAME ?? "Super Admin Jarak",
+    email: process.env.SEED_SUPER_ADMIN_EMAIL ?? "admin@jarak.id",
+    phone: process.env.SEED_SUPER_ADMIN_PHONE ?? "628110000001",
     password: process.env.SEED_SUPER_ADMIN_PASSWORD ?? "admin12345",
   },
   platformAdmin: {
@@ -342,7 +342,12 @@ async function ensureOrderWithLines(
   const [existing] = await db
     .select()
     .from(orders)
-    .where(eq(orders.orderCode, input.orderCode))
+    .where(
+      or(
+        eq(orders.orderCode, input.orderCode),
+        eq(orders.trackingToken, input.trackingToken),
+      ),
+    )
     .limit(1);
 
   if (existing) {
@@ -398,8 +403,10 @@ async function ensureOrderWithLines(
  * Seeds a realistic, idempotent demo dataset across all five jarak.id roles.
  * Safe to invoke repeatedly against Neon PostgreSQL or local PGlite.
  */
-export async function seedDemoData(db: AppDb): Promise<DemoSeedSummary> {
-  const superAdmin = await seedSuperAdmin(db);
+export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
+  return outerDb.transaction(async (tx) => {
+    const db = tx as unknown as AppDb;
+    const superAdmin = await seedSuperAdmin(db);
   const platformAdmin = await ensureUser(db, {
     ...DEMO_ACCOUNTS.platformAdmin,
     role: "PLATFORM_ADMIN",
@@ -855,18 +862,19 @@ export async function seedDemoData(db: AppDb): Promise<DemoSeedSummary> {
     ],
   });
 
-  return {
-    superAdminId: superAdmin.id,
-    platformAdminId: platformAdmin.id,
-    buildingSlugs: [
-      menaraSudirman.slug,
-      apartemenKuningan.slug,
-      wismaSatrio.slug,
-    ],
-    storeIds: [storeKopi.id, storeDapur.id, storeRoti.id, storeMatcha.id],
-    courierCount: 3,
-    orderCodes,
-  };
+    return {
+      superAdminId: superAdmin.id,
+      platformAdminId: platformAdmin.id,
+      buildingSlugs: [
+        menaraSudirman.slug,
+        apartemenKuningan.slug,
+        wismaSatrio.slug,
+      ],
+      storeIds: [storeKopi.id, storeDapur.id, storeRoti.id, storeMatcha.id],
+      courierCount: 3,
+      orderCodes,
+    };
+  });
 }
 
 async function runCli() {
