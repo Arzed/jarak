@@ -8,6 +8,11 @@ Issues are tracked in GitHub Issues for `Arzed/jarak` via `gh`. See `docs/agents
 
 Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root). See `docs/agents/domain.md`.
 
+## UI Assets & Icons
+
+- **Demo images from internet**: Menggunakan gambar publik dari internet (misalnya Unsplash/Pexels) diperbolehkan untuk kebutuhan demo (seed/placeholder **Store**, **Product**, dan UI terkait). Konfigurasikan `images.remotePatterns` di `next.config.ts` bila menggunakan `next/image`.
+- **Icons**: Seluruh ikon antarmuka wajib menggunakan **Lucide Icons** (`lucide-react`); jangan gunakan emoji atau library ikon lain.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
