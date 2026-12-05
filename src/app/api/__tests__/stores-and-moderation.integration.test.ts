@@ -586,5 +586,55 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
     );
     expect(afterCascadeRes.status).toBe(200);
     expect((await afterCascadeRes.json()).stores[0].isActive).toBe(false);
+
+    // Super Admin reactivates Seller -> Seller can log in again, Store stays Inactive until moderated
+    const reactivateSellerRes = await patchAdminUserById(
+      jsonRequest(`http://localhost/api/admin/users/${sellerUser.id}`, {
+        method: "PATCH",
+        cookie: superCookie,
+        body: { isActive: true },
+      }),
+      { params: Promise.resolve({ id: sellerUser.id }) },
+    );
+    expect(reactivateSellerRes.status).toBe(200);
+    expect((await reactivateSellerRes.json()).user.isActive).toBe(true);
+
+    const reactivatedSellerCookie = await loginAs(
+      "citra@snack.id",
+      "password123",
+    );
+    const storeAfterSellerReactivateRes = await getSellerStore(
+      jsonRequest("http://localhost/api/seller/store", {
+        method: "GET",
+        cookie: reactivatedSellerCookie,
+      }),
+    );
+    expect(storeAfterSellerReactivateRes.status).toBe(200);
+    expect((await storeAfterSellerReactivateRes.json()).store.isActive).toBe(
+      false,
+    );
+
+    // Platform Admin can now re-activate the Store
+    const reactivateStoreRes = await patchAdminStore(
+      jsonRequest(`http://localhost/api/admin/stores/${store.id}`, {
+        method: "PATCH",
+        cookie: platformCookie,
+        body: { isActive: true },
+      }),
+      { params: Promise.resolve({ id: store.id }) },
+    );
+    expect(reactivateStoreRes.status).toBe(200);
+    expect((await reactivateStoreRes.json()).store.isActive).toBe(true);
+
+    const storeAfterStoreReactivateRes = await getSellerStore(
+      jsonRequest("http://localhost/api/seller/store", {
+        method: "GET",
+        cookie: reactivatedSellerCookie,
+      }),
+    );
+    expect(storeAfterStoreReactivateRes.status).toBe(200);
+    expect((await storeAfterStoreReactivateRes.json()).store.isActive).toBe(
+      true,
+    );
   });
 });
