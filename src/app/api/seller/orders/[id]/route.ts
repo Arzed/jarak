@@ -83,6 +83,10 @@ export async function PATCH(
   if (validation.setSelfDelivered) {
     updateFields.isSelfDelivered = true;
   }
+  if (validation.clearDeliveryAssignment) {
+    updateFields.courierId = null;
+    updateFields.isSelfDelivered = false;
+  }
 
   const whereConditions = [
     eq(orders.id, current.id),

@@ -12,6 +12,7 @@ import {
   ClockIcon,
   PackageIcon,
   SaveIcon,
+  TruckIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -167,6 +168,12 @@ export function SellerStoreDashboard({
             <Link href="/seller/orders">
               <ClipboardListIcon data-icon="inline-start" />
               <span>Kelola Order</span>
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/seller/couriers">
+              <TruckIcon data-icon="inline-start" />
+              <span>Kelola Courier</span>
             </Link>
           </Button>
         </div>

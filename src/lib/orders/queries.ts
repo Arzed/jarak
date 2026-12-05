@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import {
   buildings,
@@ -321,4 +321,30 @@ export async function countSellerStoreOrdersByStatus(
   }
 
   return counts;
+}
+
+export async function listCourierQueueOrders(
+  db: AppDb,
+  storeId: string,
+  courierUserId: string,
+): Promise<SellerOrderRecord[]> {
+  const condition = and(
+    eq(orders.storeId, storeId),
+    or(
+      and(eq(orders.status, "READY"), isNull(orders.courierId)),
+      and(
+        eq(orders.status, "DELIVERING"),
+        eq(orders.courierId, courierUserId),
+      ),
+    ),
+  );
+
+  const matched = await querySellerOrders(db, condition);
+  // Active delivering tasks first, then READY tasks oldest-first (FIFO)
+  return matched.sort((a, b) => {
+    if (a.status !== b.status) {
+      return a.status === "DELIVERING" ? -1 : 1;
+    }
+    return a.createdAt.localeCompare(b.createdAt);
+  });
 }

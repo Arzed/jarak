@@ -1,15 +1,19 @@
 import { redirect } from "next/navigation";
-import { TruckIcon } from "lucide-react";
+import { StoreIcon } from "lucide-react";
+import { getDb } from "@/db";
 import { getServerSessionUser } from "@/lib/auth/session";
+import { findCourierStoreWithBuilding } from "@/lib/couriers/queries";
+import { listCourierQueueOrders } from "@/lib/orders/queries";
 import { AccessDenied } from "@/components/access-denied";
 import { AppShell } from "@/components/app-shell";
+import { CourierQueueDashboard } from "@/components/courier/courier-queue-dashboard";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 
 export const dynamic = "force-dynamic";
 
@@ -22,23 +26,42 @@ export default async function CourierDashboardPage() {
     return <AccessDenied user={user} />;
   }
 
+  const db = await getDb();
+  const assignment = await findCourierStoreWithBuilding(db, user.id);
+
+  if (!assignment) {
+    return (
+      <AppShell user={user}>
+        <Empty className="border bg-card py-10">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <StoreIcon />
+            </EmptyMedia>
+            <EmptyTitle>Store Tidak Ditemukan</EmptyTitle>
+            <EmptyDescription>
+              Akun Courier Anda belum terhubung ke Store operasional. Hubungi
+              Seller pemilik Store Anda.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </AppShell>
+    );
+  }
+
+  const initialOrders = await listCourierQueueOrders(
+    db,
+    assignment.store.id,
+    user.id,
+  );
+
   return (
     <AppShell user={user}>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <TruckIcon className="size-5 text-primary" />
-            <CardTitle>Antrean Courier</CardTitle>
-          </div>
-          <CardDescription>
-            Daftar Order siap antar milik Store Anda akan hadir pada tiket
-            berikutnya.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">
-          Selamat bertugas, {user.name}.
-        </CardContent>
-      </Card>
+      <CourierQueueDashboard
+        courierName={user.name}
+        storeName={assignment.store.name}
+        buildingName={assignment.building.name}
+        initialOrders={initialOrders}
+      />
     </AppShell>
   );
 }

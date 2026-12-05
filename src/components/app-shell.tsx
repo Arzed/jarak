@@ -65,6 +65,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: ClipboardListIcon,
   },
   {
+    href: "/seller/couriers",
+    label: "Courier",
+    roles: ["SELLER"],
+    icon: TruckIcon,
+  },
+  {
     href: "/courier",
     label: "Antrean",
     roles: ["COURIER"],

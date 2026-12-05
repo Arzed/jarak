@@ -1,6 +1,12 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { safeUserColumns, stores, users } from "@/db/schema";
+import {
+  safeUserColumns,
+  sessions,
+  storeCouriers,
+  stores,
+  users,
+} from "@/db/schema";
 import { isUniqueViolation, requireSuperAdmin } from "@/lib/auth/guards";
 import { hashPassword } from "@/lib/auth/password";
 import { revokeAllUserSessions } from "@/lib/auth/session";
@@ -89,10 +95,30 @@ export async function PATCH(
 
       if (body.data.isActive === false) {
         await revokeAllUserSessions(tx, id);
-        await tx
+        const deactivatedStores = await tx
           .update(stores)
           .set({ isActive: false, updatedAt: new Date() })
-          .where(eq(stores.sellerId, id));
+          .where(eq(stores.sellerId, id))
+          .returning({ id: stores.id });
+
+        if (deactivatedStores.length > 0) {
+          const storeIds = deactivatedStores.map((s) => s.id);
+          const courierLinks = await tx
+            .select({ userId: storeCouriers.userId })
+            .from(storeCouriers)
+            .where(inArray(storeCouriers.storeId, storeIds));
+
+          if (courierLinks.length > 0) {
+            const courierUserIds = courierLinks.map((c) => c.userId);
+            await tx
+              .update(users)
+              .set({ isActive: false, updatedAt: new Date() })
+              .where(inArray(users.id, courierUserIds));
+            await tx
+              .delete(sessions)
+              .where(inArray(sessions.userId, courierUserIds));
+          }
+        }
       }
 
       return row;

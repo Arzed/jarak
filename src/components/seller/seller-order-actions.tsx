@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2Icon, TruckIcon } from "lucide-react";
+import { CheckCircle2Icon, TruckIcon, Undo2Icon } from "lucide-react";
 import type { OrderStatus } from "@/db/schema";
 import {
   ORDER_STATUS_LABELS,
@@ -87,6 +87,21 @@ export function SellerOrderNextActionButton({
       >
         <CheckCircle2Icon data-icon="inline-start" />
         <span>Selesaikan Antar</span>
+      </Button>
+    );
+  }
+
+  if (order.status === "DELIVERING" && order.courierId !== null) {
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={() => onAdvance(order.id, "READY")}
+      >
+        <Undo2Icon data-icon="inline-start" />
+        <span>Lepas Courier</span>
       </Button>
     );
   }

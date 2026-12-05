@@ -7,7 +7,7 @@ export const SELLER_ALLOWED_TRANSITIONS: Record<
   PENDING: ["PREPARING", "CANCELLED"],
   PREPARING: ["READY", "CANCELLED"],
   READY: ["DELIVERING", "CANCELLED"],
-  DELIVERING: ["COMPLETED", "CANCELLED"],
+  DELIVERING: ["READY", "COMPLETED", "CANCELLED"],
   COMPLETED: [],
   CANCELLED: [],
 };
@@ -33,11 +33,13 @@ export function validateSellerOrderUpdate(
       nextStatus: OrderStatus;
       nextPaymentStatus: PaymentStatus;
       setSelfDelivered: boolean;
+      clearDeliveryAssignment: boolean;
     }
   | { ok: false; error: string } {
   const nextStatus = patch.status ?? current.status;
   const nextPaymentStatus = patch.paymentStatus ?? current.paymentStatus;
   let setSelfDelivered = false;
+  let clearDeliveryAssignment = false;
 
   if (patch.status !== undefined && patch.status !== current.status) {
     const allowed = SELLER_ALLOWED_TRANSITIONS[current.status];
@@ -56,6 +58,10 @@ export function validateSellerOrderUpdate(
         };
       }
       setSelfDelivered = true;
+    }
+
+    if (current.status === "DELIVERING" && patch.status === "READY") {
+      clearDeliveryAssignment = true;
     }
 
     if (
@@ -86,5 +92,6 @@ export function validateSellerOrderUpdate(
     nextStatus,
     nextPaymentStatus,
     setSelfDelivered,
+    clearDeliveryAssignment,
   };
 }

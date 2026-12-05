@@ -332,3 +332,23 @@ export const orderItems = pgTable(
 );
 
 export type OrderItemRow = typeof orderItems.$inferSelect;
+
+export const storeCouriers = pgTable(
+  "store_couriers",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("store_couriers_store_id_idx").on(table.storeId)],
+);
+
+export type StoreCourierRow = typeof storeCouriers.$inferSelect;
