@@ -1,4 +1,6 @@
+import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { buildings } from "@/db/schema";
 import { requireSellerStore } from "@/lib/auth/guards";
 import {
   countSellerStoreOrdersByStatus,
@@ -23,13 +25,20 @@ export async function GET(request: Request) {
   const statusFilter =
     parsedStatus.data === "ALL" ? undefined : parsedStatus.data;
 
-  const [storeOrders, counts] = await Promise.all([
+  const [storeOrders, counts, buildingRows] = await Promise.all([
     listSellerStoreOrders(auth.db, auth.store.id, { status: statusFilter }),
     countSellerStoreOrdersByStatus(auth.db, auth.store.id),
+    auth.db
+      .select({ isActive: buildings.isActive })
+      .from(buildings)
+      .where(eq(buildings.id, auth.store.buildingId))
+      .limit(1),
   ]);
 
   return NextResponse.json({
     orders: storeOrders,
     counts,
+    storeIsActive: auth.store.isActive,
+    buildingIsActive: buildingRows[0]?.isActive ?? false,
   });
 }

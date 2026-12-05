@@ -2,20 +2,17 @@
 
 import Link from "next/link";
 import {
-  CheckCircle2Icon,
   ExternalLinkIcon,
   MapPinIcon,
   MessageCircleIcon,
-  TruckIcon,
 } from "lucide-react";
 import type { OrderStatus, PaymentStatus } from "@/db/schema";
 import { formatRupiah } from "@/lib/format";
-import {
-  ORDER_STATUS_LABELS,
-  PAYMENT_STATUS_LABELS,
-} from "@/lib/orders/constants";
 import type { SellerOrderRecord } from "@/lib/orders/queries";
-import { Badge } from "@/components/ui/badge";
+import {
+  SellerOrderBadges,
+  SellerOrderNextActionButton,
+} from "@/components/seller/seller-order-actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -55,19 +52,9 @@ export function SellerOrderDetailDialog({
     <Dialog open={Boolean(order)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <DialogTitle>Order {order.orderCode}</DialogTitle>
-            <Badge variant={isCancelled ? "destructive" : "secondary"}>
-              {ORDER_STATUS_LABELS[order.status]}
-            </Badge>
-            <Badge
-              variant={order.paymentStatus === "PAID" ? "default" : "outline"}
-            >
-              {PAYMENT_STATUS_LABELS[order.paymentStatus]}
-            </Badge>
-            {order.isSelfDelivered && (
-              <Badge variant="outline">Diantar Sendiri</Badge>
-            )}
+            <SellerOrderBadges order={order} />
           </div>
           <DialogDescription>
             {order.storeName} · {order.buildingName}
@@ -201,48 +188,11 @@ export function SellerOrderDetailDialog({
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            {order.status === "PENDING" && (
-              <Button
-                type="button"
-                size="sm"
-                disabled={busy}
-                onClick={() => onUpdateStatus(order.id, "PREPARING")}
-              >
-                Terima & Siapkan
-              </Button>
-            )}
-            {order.status === "PREPARING" && (
-              <Button
-                type="button"
-                size="sm"
-                disabled={busy}
-                onClick={() => onUpdateStatus(order.id, "READY")}
-              >
-                Tandai Siap Diantar
-              </Button>
-            )}
-            {order.status === "READY" && (
-              <Button
-                type="button"
-                size="sm"
-                disabled={busy}
-                onClick={() => onUpdateStatus(order.id, "DELIVERING")}
-              >
-                <TruckIcon data-icon="inline-start" />
-                <span>Antar Sendiri</span>
-              </Button>
-            )}
-            {order.status === "DELIVERING" && order.isSelfDelivered && (
-              <Button
-                type="button"
-                size="sm"
-                disabled={busy}
-                onClick={() => onUpdateStatus(order.id, "COMPLETED")}
-              >
-                <CheckCircle2Icon data-icon="inline-start" />
-                <span>Selesaikan Antar</span>
-              </Button>
-            )}
+            <SellerOrderNextActionButton
+              order={order}
+              busy={busy}
+              onAdvance={onUpdateStatus}
+            />
             <Button
               type="button"
               variant="outline"

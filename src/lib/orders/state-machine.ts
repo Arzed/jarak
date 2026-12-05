@@ -71,7 +71,10 @@ export function validateSellerOrderUpdate(
     }
   }
 
-  if (nextStatus === "CANCELLED" && nextPaymentStatus === "PAID") {
+  if (
+    patch.paymentStatus === "PAID" &&
+    (current.status === "CANCELLED" || nextStatus === "CANCELLED")
+  ) {
     return {
       ok: false,
       error: "Order yang dibatalkan tidak dapat ditandai Paid",

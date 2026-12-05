@@ -183,14 +183,16 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
     ).toBeVisible();
 
     // Verify public tracking reflects Selesai & Paid
-    const guestCtx = await browser.newContext();
-    const trackPage = await guestCtx.newPage();
-    await trackPage.goto(`/track/${order1.trackingToken}`);
-    await expect(trackPage.getByText("Paid", { exact: true })).toBeVisible();
+    const publicBuyerCtx = await browser.newContext();
+    const publicBuyerPage = await publicBuyerCtx.newPage();
+    await publicBuyerPage.goto(`/track/${order1.trackingToken}`);
     await expect(
-      trackPage.locator('[data-slot="badge"]', { hasText: "Selesai" }),
+      publicBuyerPage.getByText("Paid", { exact: true }),
     ).toBeVisible();
-    await guestCtx.close();
+    await expect(
+      publicBuyerPage.locator('[data-slot="badge"]', { hasText: "Selesai" }),
+    ).toBeVisible();
+    await publicBuyerCtx.close();
 
     // 4. Cancel ghost Order 2 via AlertDialog
     const order2Card = page.locator('[data-slot="card"]', {

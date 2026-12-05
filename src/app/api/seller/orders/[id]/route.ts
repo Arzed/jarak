@@ -88,6 +88,7 @@ export async function PATCH(
     eq(orders.id, current.id),
     eq(orders.storeId, auth.store.id),
     eq(orders.status, current.status),
+    eq(orders.paymentStatus, current.paymentStatus),
   ];
   if (validation.setSelfDelivered) {
     whereConditions.push(isNull(orders.courierId));

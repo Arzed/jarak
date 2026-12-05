@@ -3,13 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangleIcon,
-  CheckCircle2Icon,
   ClipboardListIcon,
   EyeIcon,
   MapPinIcon,
   MessageCircleIcon,
   RefreshCwIcon,
-  TruckIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { OrderStatus, PaymentStatus } from "@/db/schema";
@@ -19,6 +17,10 @@ import {
   PAYMENT_STATUS_LABELS,
 } from "@/lib/orders/constants";
 import type { SellerOrderRecord } from "@/lib/orders/queries";
+import {
+  SellerOrderBadges,
+  SellerOrderNextActionButton,
+} from "@/components/seller/seller-order-actions";
 import { SellerOrderDetailDialog } from "@/components/seller/seller-order-detail-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -52,6 +54,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type FilterValue = "ALL" | OrderStatus;
 
@@ -80,6 +83,9 @@ export function SellerOrdersDashboard({
 }) {
   const [orders, setOrders] = useState<SellerOrderRecord[]>(initialOrders);
   const [counts, setCounts] = useState<Record<OrderStatus, number>>(initialCounts);
+  const [liveStoreIsActive, setLiveStoreIsActive] = useState(storeIsActive);
+  const [liveBuildingIsActive, setLiveBuildingIsActive] =
+    useState(buildingIsActive);
   const [statusFilter, setStatusFilter] = useState<FilterValue>("ALL");
   const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<SellerOrderRecord | null>(
@@ -103,31 +109,36 @@ export function SellerOrdersDashboard({
       const data = (await response.json()) as {
         orders?: SellerOrderRecord[];
         counts?: Record<OrderStatus, number>;
+        storeIsActive?: boolean;
+        buildingIsActive?: boolean;
       };
       if (isCancelled?.()) return;
       if (data.orders) setOrders(data.orders);
       if (data.counts) setCounts(data.counts);
+      if (typeof data.storeIsActive === "boolean") {
+        setLiveStoreIsActive(data.storeIsActive);
+      }
+      if (typeof data.buildingIsActive === "boolean") {
+        setLiveBuildingIsActive(data.buildingIsActive);
+      }
     },
     [],
   );
 
-  async function handleManualRefresh() {
+  async function runFetchWithSpinner(filter: FilterValue) {
     setRefreshing(true);
     try {
-      await fetchOrders(statusFilter);
+      await fetchOrders(filter);
     } finally {
       setRefreshing(false);
     }
   }
 
-  async function handleSelectFilter(nextFilter: FilterValue) {
-    setStatusFilter(nextFilter);
-    setRefreshing(true);
-    try {
-      await fetchOrders(nextFilter);
-    } finally {
-      setRefreshing(false);
-    }
+  async function handleSelectFilter(nextFilter: string) {
+    if (!nextFilter) return;
+    const typed = nextFilter as FilterValue;
+    setStatusFilter(typed);
+    await runFetchWithSpinner(typed);
   }
 
   useEffect(() => {
@@ -220,7 +231,7 @@ export function SellerOrdersDashboard({
     [orders, detailOrderId],
   );
 
-  const deactivationPaused = !storeIsActive || !buildingIsActive;
+  const deactivationPaused = !liveStoreIsActive || !liveBuildingIsActive;
 
   return (
     <div className="flex flex-col gap-6">
@@ -242,7 +253,7 @@ export function SellerOrdersDashboard({
             variant="outline"
             size="sm"
             disabled={refreshing}
-            onClick={() => void handleManualRefresh()}
+            onClick={() => void runFetchWithSpinner(statusFilter)}
           >
             {refreshing ? (
               <Spinner data-icon="inline-start" />
@@ -258,7 +269,9 @@ export function SellerOrdersDashboard({
         <Alert variant="destructive">
           <AlertTriangleIcon />
           <AlertTitle>
-            {!storeIsActive ? "Store Berstatus Inactive" : "Building Nonaktif"}
+            {!liveStoreIsActive
+              ? "Store Berstatus Inactive"
+              : "Building Nonaktif"}
           </AlertTitle>
           <AlertDescription>
             Order baru dari Buyer sementara dihentikan oleh moderasi platform,
@@ -268,29 +281,26 @@ export function SellerOrdersDashboard({
         </Alert>
       )}
 
-      <div
-        role="group"
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
         aria-label="Filter status Order"
-        className="flex flex-wrap gap-2"
+        value={statusFilter}
+        onValueChange={(value) => void handleSelectFilter(value)}
+        className="flex-wrap"
       >
         {STATUS_FILTER_OPTIONS.map((option) => {
           const count =
             option.value === "ALL" ? totalCount : counts[option.value];
-          const active = statusFilter === option.value;
           return (
-            <Button
-              key={option.value}
-              type="button"
-              size="sm"
-              variant={active ? "default" : "outline"}
-              onClick={() => void handleSelectFilter(option.value)}
-            >
+            <ToggleGroupItem key={option.value} value={option.value}>
               <span>{option.label}</span>
-              <Badge variant={active ? "secondary" : "outline"}>{count}</Badge>
-            </Button>
+              <Badge variant="outline">{count}</Badge>
+            </ToggleGroupItem>
           );
         })}
-      </div>
+      </ToggleGroup>
 
       {orders.length === 0 ? (
         <Empty className="border bg-card py-10">
@@ -305,7 +315,7 @@ export function SellerOrdersDashboard({
             </EmptyTitle>
             <EmptyDescription>
               Daftar Order akan diperbarui otomatis setiap 5 detik saat Buyer
-              membuat pesanan baru.
+              membuat Order baru.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -326,21 +336,7 @@ export function SellerOrdersDashboard({
                     </CardDescription>
                   </div>
                   <CardAction>
-                    <div className="flex flex-wrap items-center justify-end gap-2">
-                      <Badge variant={isCancelled ? "destructive" : "secondary"}>
-                        {ORDER_STATUS_LABELS[order.status]}
-                      </Badge>
-                      <Badge
-                        variant={
-                          order.paymentStatus === "PAID" ? "default" : "outline"
-                        }
-                      >
-                        {PAYMENT_STATUS_LABELS[order.paymentStatus]}
-                      </Badge>
-                      {order.isSelfDelivered && (
-                        <Badge variant="outline">Diantar Sendiri</Badge>
-                      )}
-                    </div>
+                    <SellerOrderBadges order={order} />
                   </CardAction>
                 </CardHeader>
 
@@ -435,56 +431,13 @@ export function SellerOrdersDashboard({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {order.status === "PENDING" && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() =>
-                          void handleUpdateStatus(order.id, "PREPARING")
-                        }
-                      >
-                        Terima & Siapkan
-                      </Button>
-                    )}
-                    {order.status === "PREPARING" && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() =>
-                          void handleUpdateStatus(order.id, "READY")
-                        }
-                      >
-                        Tandai Siap Diantar
-                      </Button>
-                    )}
-                    {order.status === "READY" && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() =>
-                          void handleUpdateStatus(order.id, "DELIVERING")
-                        }
-                      >
-                        <TruckIcon data-icon="inline-start" />
-                        <span>Antar Sendiri</span>
-                      </Button>
-                    )}
-                    {order.status === "DELIVERING" && order.isSelfDelivered && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() =>
-                          void handleUpdateStatus(order.id, "COMPLETED")
-                        }
-                      >
-                        <CheckCircle2Icon data-icon="inline-start" />
-                        <span>Selesaikan Antar</span>
-                      </Button>
-                    )}
+                    <SellerOrderNextActionButton
+                      order={order}
+                      busy={busy}
+                      onAdvance={(id, nextStatus) =>
+                        void handleUpdateStatus(id, nextStatus)
+                      }
+                    />
                   </div>
                 </CardFooter>
               </Card>

@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { POST as postAdminBuilding } from "@/app/api/admin/buildings/route";
 import { PATCH as patchAdminBuilding } from "@/app/api/admin/buildings/[id]/route";
@@ -16,6 +17,7 @@ import { POST as postProduct } from "@/app/api/seller/products/route";
 import { POST as postVariant } from "@/app/api/seller/products/[id]/variants/route";
 import { POST as postSellerStore } from "@/app/api/seller/store/route";
 import type { AppDb } from "@/db";
+import { orders, users } from "@/db/schema";
 import { seedSuperAdmin } from "@/db/seed-super-admin";
 import { createTestDb, extractCookieHeader, jsonRequest } from "@/test/db";
 
@@ -669,5 +671,90 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
     expect(finalOrder.order.status).toBe("COMPLETED");
     expect(finalOrder.order.paymentStatus).toBe("PAID");
     expect(finalOrder.order.isSelfDelivered).toBe(true);
+  });
+
+  it("Slice 5: cancels already-PAID active Order cleanly and enforces Courier ownership guards against self-delivery overrides", async () => {
+    const { building, sellerACookie, storeA, prodKopi, varLarge } =
+      await setupOrderActors();
+
+    // Paid active Order can be cancelled without toggling back to Unpaid first
+    const paidOrder = await placeOrder({
+      buildingSlug: building.slug,
+      storeId: storeA.id,
+      productId: prodKopi.id,
+      variantId: varLarge.id,
+      buyerName: "Paid Then Cancel",
+    });
+    const markPaid = await patchSellerOrderById(
+      jsonRequest(`http://localhost/api/seller/orders/${paidOrder.id}`, {
+        method: "PATCH",
+        cookie: sellerACookie,
+        body: { paymentStatus: "PAID" },
+      }),
+      { params: Promise.resolve({ id: paidOrder.id }) },
+    );
+    expect(markPaid.status).toBe(200);
+
+    const cancelPaid = await patchSellerOrderById(
+      jsonRequest(`http://localhost/api/seller/orders/${paidOrder.id}`, {
+        method: "PATCH",
+        cookie: sellerACookie,
+        body: { status: "CANCELLED" },
+      }),
+      { params: Promise.resolve({ id: paidOrder.id }) },
+    );
+    expect(cancelPaid.status).toBe(200);
+    expect((await cancelPaid.json()).order.status).toBe("CANCELLED");
+
+    // Courier-claimed Orders block Seller self-delivery READY->DELIVERING and DELIVERING->COMPLETED
+    const [courierRow] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, "courier@jarak.id"))
+      .limit(1);
+    expect(courierRow).toBeDefined();
+
+    const courierOrder = await placeOrder({
+      buildingSlug: building.slug,
+      storeId: storeA.id,
+      productId: prodKopi.id,
+      variantId: varLarge.id,
+      buyerName: "Courier Assigned Buyer",
+    });
+    await db
+      .update(orders)
+      .set({ status: "READY", courierId: courierRow.id })
+      .where(eq(orders.id, courierOrder.id));
+
+    expect(
+      (
+        await patchSellerOrderById(
+          jsonRequest(`http://localhost/api/seller/orders/${courierOrder.id}`, {
+            method: "PATCH",
+            cookie: sellerACookie,
+            body: { status: "DELIVERING" },
+          }),
+          { params: Promise.resolve({ id: courierOrder.id }) },
+        )
+      ).status,
+    ).toBe(409);
+
+    await db
+      .update(orders)
+      .set({ status: "DELIVERING", isSelfDelivered: false })
+      .where(eq(orders.id, courierOrder.id));
+
+    expect(
+      (
+        await patchSellerOrderById(
+          jsonRequest(`http://localhost/api/seller/orders/${courierOrder.id}`, {
+            method: "PATCH",
+            cookie: sellerACookie,
+            body: { status: "COMPLETED" },
+          }),
+          { params: Promise.resolve({ id: courierOrder.id }) },
+        )
+      ).status,
+    ).toBe(409);
   });
 });
