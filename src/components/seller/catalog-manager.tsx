@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatRupiah } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import { CATEGORY_NONE_VALUE } from "@/lib/validators/catalog";
 import type {
   CatalogCategoryItem,
@@ -40,8 +39,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -304,7 +305,7 @@ export function SellerCatalogManager({
       }
       setDeleteTarget(null);
     } catch {
-      toast.error("Terjadi gangguan jaringan saat menghapus item");
+      toast.error("Terjadi gangguan jaringan saat menghapus data");
     } finally {
       setDeleting(false);
     }
@@ -393,41 +394,37 @@ export function SellerCatalogManager({
           </div>
 
           {filteredProducts.length === 0 ? (
-            <Card>
-              <CardContent className="py-10">
-                <Empty>
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <PackageIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>
-                      {products.length === 0
-                        ? "Belum Ada Product"
-                        : "Tidak Ada Product yang Cocok"}
-                    </EmptyTitle>
-                    <EmptyDescription>
-                      {products.length === 0
-                        ? "Tambahkan Product pertama agar Buyer dapat melihat katalog Store Anda."
-                        : "Ubah kata kunci pencarian atau filter kategori untuk melihat Product lain."}
-                    </EmptyDescription>
-                  </EmptyHeader>
-                  {products.length === 0 && (
-                    <EmptyContent>
-                      <Button
-                        type="button"
-                        onClick={() => {
-                          setEditingProduct(null);
-                          setProductDialogOpen(true);
-                        }}
-                      >
-                        <PlusIcon data-icon="inline-start" />
-                        <span>Tambah Product</span>
-                      </Button>
-                    </EmptyContent>
-                  )}
-                </Empty>
-              </CardContent>
-            </Card>
+            <Empty className="border bg-card py-10">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <PackageIcon />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {products.length === 0
+                    ? "Belum Ada Product"
+                    : "Tidak Ada Product yang Cocok"}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {products.length === 0
+                    ? "Tambahkan Product pertama agar Buyer dapat melihat katalog Store Anda."
+                    : "Ubah kata kunci pencarian atau filter kategori untuk melihat Product lain."}
+                </EmptyDescription>
+              </EmptyHeader>
+              {products.length === 0 && (
+                <EmptyContent>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setEditingProduct(null);
+                      setProductDialogOpen(true);
+                    }}
+                  >
+                    <PlusIcon data-icon="inline-start" />
+                    <span>Tambah Product</span>
+                  </Button>
+                </EmptyContent>
+              )}
+            </Empty>
           ) : (
             <div className="flex flex-col gap-3">
               {filteredProducts.map((product) => {
@@ -437,8 +434,8 @@ export function SellerCatalogManager({
 
                 return (
                   <Card key={product.id}>
-                    <CardContent className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <CardHeader>
+                      <div className="flex min-w-0 items-start gap-3">
                         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
                           {product.imageUrl ? (
                             <Image
@@ -455,10 +452,8 @@ export function SellerCatalogManager({
                         </div>
 
                         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                          <CardTitle>{product.name}</CardTitle>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-heading text-base font-semibold text-foreground">
-                              {product.name}
-                            </span>
                             <Badge variant="outline">
                               {categoryName ?? "Tanpa Kategori"}
                             </Badge>
@@ -472,44 +467,10 @@ export function SellerCatalogManager({
                                 : "Unavailable"}
                             </Badge>
                           </div>
-
-                          {product.description && (
-                            <p className="line-clamp-2 text-sm text-muted-foreground">
-                              {product.description}
-                            </p>
-                          )}
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold tabular-nums text-foreground">
-                              {formatProductPriceSummary(product)}
-                            </span>
-                            {product.variants.length > 0 && (
-                              <span className="text-xs text-muted-foreground">
-                                ({product.variants.length} varian)
-                              </span>
-                            )}
-                          </div>
-
-                          {product.variants.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pt-0.5">
-                              {product.variants.map((variant) => (
-                                <Badge
-                                  key={variant.id}
-                                  variant="outline"
-                                  className={cn(
-                                    !variant.isAvailable &&
-                                      "line-through opacity-60",
-                                  )}
-                                >
-                                  {variant.name}: {formatRupiah(variant.price)}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-end gap-2">
+                      <CardAction>
                         <Switch
                           aria-label={`Ketersediaan ${product.name}`}
                           checked={product.isAvailable}
@@ -518,40 +479,77 @@ export function SellerCatalogManager({
                             handleToggleProductAvailable(product, checked)
                           }
                         />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setVariantProductId(product.id)}
-                        >
-                          <LayersIcon data-icon="inline-start" />
-                          <span>Varian ({product.variants.length})</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setEditingProduct(product);
-                            setProductDialogOpen(true);
-                          }}
-                        >
-                          <PencilIcon data-icon="inline-start" />
-                          <span>Edit</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Hapus ${product.name}`}
-                          onClick={() =>
-                            setDeleteTarget({ kind: "product", item: product })
-                          }
-                        >
-                          <Trash2Icon />
-                        </Button>
+                      </CardAction>
+                    </CardHeader>
+
+                    <CardContent className="flex flex-col gap-2">
+                      {product.description && (
+                        <p className="line-clamp-2 text-sm text-muted-foreground">
+                          {product.description}
+                        </p>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold tabular-nums text-foreground">
+                          {formatProductPriceSummary(product)}
+                        </span>
+                        {product.variants.length > 0 && (
+                          <span className="text-xs text-muted-foreground">
+                            ({product.variants.length} varian)
+                          </span>
+                        )}
                       </div>
+
+                      {product.variants.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {product.variants.map((variant) => (
+                            <Badge
+                              key={variant.id}
+                              variant={
+                                variant.isAvailable ? "outline" : "destructive"
+                              }
+                            >
+                              {variant.name}: {formatRupiah(variant.price)}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
                     </CardContent>
+
+                    <CardFooter className="flex-wrap justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setVariantProductId(product.id)}
+                      >
+                        <LayersIcon data-icon="inline-start" />
+                        <span>Varian ({product.variants.length})</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEditingProduct(product);
+                          setProductDialogOpen(true);
+                        }}
+                      >
+                        <PencilIcon data-icon="inline-start" />
+                        <span>Edit</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Hapus ${product.name}`}
+                        onClick={() =>
+                          setDeleteTarget({ kind: "product", item: product })
+                        }
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </CardFooter>
                   </Card>
                 );
               })}
@@ -723,7 +721,10 @@ export function SellerCatalogManager({
             <AlertDialogAction
               variant="destructive"
               disabled={deleting}
-              onClick={handleConfirmDelete}
+              onClick={(event) => {
+                event.preventDefault();
+                void handleConfirmDelete();
+              }}
             >
               {deleting ? "Menghapus..." : "Hapus"}
             </AlertDialogAction>

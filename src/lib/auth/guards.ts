@@ -1,12 +1,19 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb, type AppDb } from "@/db";
-import { stores, type SafeUser, type StoreRow } from "@/db/schema";
+import {
+  products,
+  stores,
+  type ProductRow,
+  type SafeUser,
+  type StoreRow,
+} from "@/db/schema";
 import { USER_ROLES, type UserRole } from "@/lib/auth/roles";
 import {
   getSessionUser,
   readSessionTokenFromRequest,
 } from "@/lib/auth/session";
+import { parseUuidParam } from "@/lib/http";
 
 export type RoleGuardContext =
   | { ok: true; user: SafeUser; db: AppDb }
@@ -88,6 +95,56 @@ export async function requireSellerStore(
   }
 
   return { ok: true, user: auth.user, store, db: auth.db };
+}
+
+export type SellerStoreProductGuardContext =
+  | {
+      ok: true;
+      user: SafeUser;
+      store: StoreRow;
+      product: ProductRow;
+      db: AppDb;
+    }
+  | { ok: false; response: NextResponse };
+
+export async function requireSellerStoreProduct(
+  request: Request,
+  rawProductId: string,
+): Promise<SellerStoreProductGuardContext> {
+  const auth = await requireSellerStore(request);
+  if (!auth.ok) return auth;
+
+  const parsedProductId = parseUuidParam(rawProductId, "ID Product tidak valid");
+  if (!parsedProductId.ok) return parsedProductId;
+
+  const [product] = await auth.db
+    .select()
+    .from(products)
+    .where(
+      and(
+        eq(products.id, parsedProductId.id),
+        eq(products.storeId, auth.store.id),
+      ),
+    )
+    .limit(1);
+
+  if (!product) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Product tidak ditemukan" },
+        { status: 404 },
+      ),
+    };
+  }
+
+  return {
+    ok: true,
+    user: auth.user,
+    store: auth.store,
+    product,
+    db: auth.db,
+  };
 }
 
 export function requireAuthenticated(

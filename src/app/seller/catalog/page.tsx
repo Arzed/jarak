@@ -13,7 +13,6 @@ import type {
   CatalogProductItem,
 } from "@/components/seller/catalog-types";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Empty,
   EmptyContent,
@@ -40,27 +39,23 @@ export default async function SellerCatalogPage() {
   if (!store) {
     return (
       <AppShell user={user}>
-        <Card>
-          <CardContent className="py-10">
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <StoreIcon />
-                </EmptyMedia>
-                <EmptyTitle>Buat Profil Store Terlebih Dahulu</EmptyTitle>
-                <EmptyDescription>
-                  Anda perlu menyiapkan Store di Building operasional sebelum
-                  menambahkan Product Category dan Product.
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button asChild>
-                  <Link href="/seller">Siapkan Store</Link>
-                </Button>
-              </EmptyContent>
-            </Empty>
-          </CardContent>
-        </Card>
+        <Empty className="border bg-card py-10">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <StoreIcon />
+            </EmptyMedia>
+            <EmptyTitle>Buat Profil Store Terlebih Dahulu</EmptyTitle>
+            <EmptyDescription>
+              Anda perlu menyiapkan Store di Building operasional sebelum
+              menambahkan Product Category dan Product.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button asChild>
+              <Link href="/seller">Siapkan Store</Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
       </AppShell>
     );
   }

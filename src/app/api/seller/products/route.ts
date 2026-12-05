@@ -12,8 +12,11 @@ export async function GET(request: Request) {
   const auth = await requireSellerStore(request);
   if (!auth.ok) return auth.response;
 
-  const items = await listStoreProductsWithVariants(auth.db, auth.store.id);
-  return NextResponse.json({ products: items });
+  const storeProducts = await listStoreProductsWithVariants(
+    auth.db,
+    auth.store.id,
+  );
+  return NextResponse.json({ products: storeProducts });
 }
 
 export async function POST(request: Request) {

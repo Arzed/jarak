@@ -171,6 +171,7 @@ function ProductFormDialogBody({
                     <SelectTrigger
                       id="product-category"
                       className="min-h-11 w-full"
+                      aria-invalid={Boolean(errors.categoryId)}
                     >
                       <SelectValue placeholder="Pilih kategori (opsional)" />
                     </SelectTrigger>

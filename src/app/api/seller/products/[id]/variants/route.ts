@@ -1,21 +1,20 @@
 import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { productVariants } from "@/db/schema";
-import { isUniqueViolation, requireSellerStore } from "@/lib/auth/guards";
-import { findStoreProductById } from "@/lib/catalog/queries";
-import { parseJsonBody, parseUuidParam } from "@/lib/http";
+import {
+  isUniqueViolation,
+  requireSellerStoreProduct,
+} from "@/lib/auth/guards";
+import { parseJsonBody } from "@/lib/http";
 import { createVariantSchema } from "@/lib/validators/catalog";
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
-  const auth = await requireSellerStore(request);
-  if (!auth.ok) return auth.response;
-
   const { id: rawProductId } = await context.params;
-  const parsedProductId = parseUuidParam(rawProductId, "ID Product tidak valid");
-  if (!parsedProductId.ok) return parsedProductId.response;
+  const auth = await requireSellerStoreProduct(request, rawProductId);
+  if (!auth.ok) return auth.response;
 
   const body = await parseJsonBody(
     request,
@@ -24,24 +23,12 @@ export async function POST(
   );
   if (!body.ok) return body.response;
 
-  const ownedProduct = await findStoreProductById(
-    auth.db,
-    auth.store.id,
-    parsedProductId.id,
-  );
-  if (!ownedProduct) {
-    return NextResponse.json(
-      { error: "Product tidak ditemukan" },
-      { status: 404 },
-    );
-  }
-
   let nextSortOrder = body.data.sortOrder;
   if (nextSortOrder === undefined) {
     const [last] = await auth.db
       .select({ sortOrder: productVariants.sortOrder })
       .from(productVariants)
-      .where(eq(productVariants.productId, ownedProduct.id))
+      .where(eq(productVariants.productId, auth.product.id))
       .orderBy(desc(productVariants.sortOrder))
       .limit(1);
     nextSortOrder = last ? last.sortOrder + 1 : 0;
@@ -51,7 +38,7 @@ export async function POST(
     const [created] = await auth.db
       .insert(productVariants)
       .values({
-        productId: ownedProduct.id,
+        productId: auth.product.id,
         name: body.data.name,
         price: body.data.price,
         isAvailable: body.data.isAvailable ?? true,

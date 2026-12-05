@@ -163,7 +163,7 @@ function VariantForm({
       )}
 
       <FieldGroup>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <FieldGroup className="grid grid-cols-1 sm:grid-cols-2">
           <Field data-invalid={Boolean(errors.name) || undefined}>
             <FieldLabel htmlFor="variant-name">Nama Varian</FieldLabel>
             <Input
@@ -192,7 +192,7 @@ function VariantForm({
             </InputGroup>
             <FieldError errors={[errors.price]} />
           </Field>
-        </div>
+        </FieldGroup>
 
         <Field orientation="horizontal">
           <FieldLabel htmlFor="variant-available" className="flex-1">
@@ -246,7 +246,7 @@ function VariantManagerBody({
 }) {
   const [editingVariant, setEditingVariant] =
     useState<CatalogProductVariantItem | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyVariantId, setBusyVariantId] = useState<string | null>(null);
 
   function handleSaved(
     saved: CatalogProductVariantItem,
@@ -264,7 +264,7 @@ function VariantManagerBody({
     variant: CatalogProductVariantItem,
     checked: boolean,
   ) {
-    setBusyId(variant.id);
+    setBusyVariantId(variant.id);
     try {
       const response = await fetch(
         `/api/seller/products/${product.id}/variants/${variant.id}`,
@@ -294,12 +294,12 @@ function VariantManagerBody({
     } catch {
       toast.error("Terjadi gangguan jaringan saat mengubah status varian");
     } finally {
-      setBusyId(null);
+      setBusyVariantId(null);
     }
   }
 
   async function handleDeleteVariant(variant: CatalogProductVariantItem) {
-    setBusyId(variant.id);
+    setBusyVariantId(variant.id);
     try {
       const response = await fetch(
         `/api/seller/products/${product.id}/variants/${variant.id}`,
@@ -319,7 +319,7 @@ function VariantManagerBody({
     } catch {
       toast.error("Terjadi gangguan jaringan saat menghapus varian");
     } finally {
-      setBusyId(null);
+      setBusyVariantId(null);
     }
   }
 
@@ -374,7 +374,7 @@ function VariantManagerBody({
                   <Switch
                     aria-label={`Ketersediaan varian ${variant.name}`}
                     checked={variant.isAvailable}
-                    disabled={busyId === variant.id}
+                    disabled={busyVariantId === variant.id}
                     onCheckedChange={(checked) =>
                       handleToggleAvailable(variant, checked)
                     }
@@ -383,7 +383,7 @@ function VariantManagerBody({
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={busyId === variant.id}
+                    disabled={busyVariantId === variant.id}
                     onClick={() => setEditingVariant(variant)}
                   >
                     <PencilIcon data-icon="inline-start" />
@@ -393,7 +393,7 @@ function VariantManagerBody({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    disabled={busyId === variant.id}
+                    disabled={busyVariantId === variant.id}
                     aria-label={`Hapus varian ${variant.name}`}
                     onClick={() => handleDeleteVariant(variant)}
                   >
