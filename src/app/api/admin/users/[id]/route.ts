@@ -1,14 +1,11 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { safeUserColumns, users } from "@/db/schema";
 import { isUniqueViolation, requireSuperAdmin } from "@/lib/auth/guards";
 import { hashPassword } from "@/lib/auth/password";
 import { revokeAllUserSessions } from "@/lib/auth/session";
-import { parseJsonBody } from "@/lib/http";
+import { parseJsonBody, parseUuidParam } from "@/lib/http";
 import { updateUserSchema } from "@/lib/validators/users";
-
-const uuidSchema = z.string().uuid("ID pengguna tidak valid");
 
 export async function PATCH(
   request: Request,
@@ -18,13 +15,8 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const idParsed = uuidSchema.safeParse(id);
-  if (!idParsed.success) {
-    return NextResponse.json(
-      { error: "ID pengguna tidak valid" },
-      { status: 400 },
-    );
-  }
+  const idParsed = parseUuidParam(id, "ID pengguna tidak valid");
+  if (!idParsed.ok) return idParsed.response;
 
   const body = await parseJsonBody(
     request,

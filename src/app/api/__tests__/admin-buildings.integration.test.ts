@@ -9,6 +9,7 @@ import { GET as getMe } from "@/app/api/auth/me/route";
 import { POST as postAdminUser } from "@/app/api/admin/users/route";
 import { POST as postLogin } from "@/app/api/auth/login/route";
 import { seedSuperAdmin } from "@/db/seed-super-admin";
+import { buildBuildingPublicUrl, generateBuildingQrSvg } from "@/lib/qr";
 import { createTestDb, extractCookieHeader, jsonRequest } from "@/test/db";
 import type { AppDb } from "@/db";
 
@@ -218,7 +219,24 @@ describe("Admin Buildings & QR API integration", () => {
     );
     expect(dupPatchRes.status).toBe(409);
 
-    // Invalid coordinates & radius -> 400
+    // Any positive integer radius (e.g. 5 m) is accepted
+    const smallRadiusRes = await postAdminBuilding(
+      jsonRequest("http://localhost/api/admin/buildings", {
+        method: "POST",
+        cookie: platformCookie,
+        body: {
+          name: "Kiosk Lobby",
+          address: "Jl. Gatot Subroto No. 5",
+          latitude: -6.24,
+          longitude: 106.85,
+          radiusMeters: 5,
+        },
+      }),
+    );
+    expect(smallRadiusRes.status).toBe(201);
+    expect((await smallRadiusRes.json()).building.radiusMeters).toBe(5);
+
+    // Invalid coordinates & non-positive radius -> 400
     const invalidPayloads = [
       {
         name: "Bad Lat High",
@@ -410,7 +428,9 @@ describe("Admin Buildings & QR API integration", () => {
       'attachment; filename="jarak-qr-menara-qr.svg"',
     );
     const svgText = await svgRes.text();
-    expect(svgText).toContain("<svg");
+    const expectedQrUrl = buildBuildingPublicUrl("menara-qr", "http://localhost");
+    expect(expectedQrUrl).toBe("http://localhost/b/menara-qr");
+    expect(svgText).toBe(await generateBuildingQrSvg(expectedQrUrl));
 
     // Inline SVG preview
     const inlineSvgRes = await getBuildingQr(

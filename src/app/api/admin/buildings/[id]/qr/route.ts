@@ -3,13 +3,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buildings } from "@/db/schema";
 import { requirePlatformOrSuperAdmin } from "@/lib/auth/guards";
+import { parseUuidParam } from "@/lib/http";
 import {
   buildBuildingPublicUrl,
   generateBuildingQrPng,
   generateBuildingQrSvg,
 } from "@/lib/qr";
 
-const uuidSchema = z.string().uuid("ID Building tidak valid");
 const formatSchema = z.enum(["png", "svg"]).default("png");
 
 export async function GET(
@@ -20,12 +20,8 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  if (!uuidSchema.safeParse(id).success) {
-    return NextResponse.json(
-      { error: "ID Building tidak valid" },
-      { status: 400 },
-    );
-  }
+  const idParsed = parseUuidParam(id, "ID Building tidak valid");
+  if (!idParsed.ok) return idParsed.response;
 
   const url = new URL(request.url);
   const rawFormat = url.searchParams.get("format") ?? undefined;

@@ -10,6 +10,7 @@ import {
   SearchIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -217,7 +218,7 @@ export function BuildingsManager({
               <CardDescription>{stat.label}</CardDescription>
             </CardHeader>
             <CardContent>
-              <span className={`font-heading text-2xl font-bold ${stat.tone}`}>
+              <span className={cn("font-heading text-2xl font-bold", stat.tone)}>
                 {stat.value}
               </span>
             </CardContent>
@@ -299,7 +300,7 @@ export function BuildingsManager({
                           <CardTitle className="truncate">
                             {building.name}
                           </CardTitle>
-                          <CardDescription className="truncate font-mono text-xs">
+                          <CardDescription className="truncate">
                             /b/{building.slug}
                           </CardDescription>
                         </div>

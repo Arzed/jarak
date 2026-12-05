@@ -1,12 +1,9 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { z } from "zod";
 import { buildings } from "@/db/schema";
 import { isUniqueViolation, requirePlatformOrSuperAdmin } from "@/lib/auth/guards";
-import { parseJsonBody } from "@/lib/http";
+import { parseJsonBody, parseUuidParam } from "@/lib/http";
 import { updateBuildingSchema } from "@/lib/validators/buildings";
-
-const uuidSchema = z.string().uuid("ID Building tidak valid");
 
 export async function PATCH(
   request: Request,
@@ -16,13 +13,8 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const idParsed = uuidSchema.safeParse(id);
-  if (!idParsed.success) {
-    return NextResponse.json(
-      { error: "ID Building tidak valid" },
-      { status: 400 },
-    );
-  }
+  const idParsed = parseUuidParam(id, "ID Building tidak valid");
+  if (!idParsed.ok) return idParsed.response;
 
   const body = await parseJsonBody(
     request,

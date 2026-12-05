@@ -1,5 +1,20 @@
 import { NextResponse } from "next/server";
-import type { z } from "zod";
+import { z } from "zod";
+
+const uuidSchema = z.string().uuid();
+
+export function parseUuidParam(
+  id: string,
+  errorMessage = "ID tidak valid",
+): { ok: true; id: string } | { ok: false; response: NextResponse } {
+  if (!uuidSchema.safeParse(id).success) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: errorMessage }, { status: 400 }),
+    };
+  }
+  return { ok: true, id };
+}
 
 export async function parseJsonBody<TSchema extends z.ZodTypeAny>(
   request: Request,

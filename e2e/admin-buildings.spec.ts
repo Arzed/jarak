@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 test.describe("Building Management & QR Code E2E", () => {
@@ -103,21 +104,37 @@ test.describe("Building Management & QR Code E2E", () => {
     await row.getByRole("button", { name: "QR Code" }).click();
     const qrDialog = opsPage.getByRole("dialog", { name: "QR Code Building" });
     await expect(qrDialog).toBeVisible();
-    await expect(
-      qrDialog.getByRole("img", { name: "QR Code Menara Sudirman" }),
-    ).toBeVisible();
+    const qrImg = qrDialog.getByRole("img", {
+      name: "QR Code Menara Sudirman",
+    });
+    await expect(qrImg).toBeVisible();
+    await expect
+      .poll(() =>
+        qrImg.evaluate(
+          (el: HTMLImageElement) => el.complete && el.naturalWidth > 0,
+        ),
+      )
+      .toBe(true);
 
     const [pngDownload] = await Promise.all([
       opsPage.waitForEvent("download"),
       qrDialog.getByRole("link", { name: "Unduh PNG" }).click(),
     ]);
     expect(pngDownload.suggestedFilename()).toBe("jarak-qr-menara-sudirman.png");
+    const pngPath = await pngDownload.path();
+    expect(pngPath).toBeTruthy();
+    const pngBytes = await fs.readFile(pngPath!);
+    expect(Array.from(pngBytes.subarray(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
 
     const [svgDownload] = await Promise.all([
       opsPage.waitForEvent("download"),
       qrDialog.getByRole("link", { name: "Unduh SVG" }).click(),
     ]);
     expect(svgDownload.suggestedFilename()).toBe("jarak-qr-menara-sudirman.svg");
+    const svgPath = await svgDownload.path();
+    expect(svgPath).toBeTruthy();
+    const svgContent = await fs.readFile(svgPath!, "utf8");
+    expect(svgContent).toContain("<svg");
 
     await opsContext.close();
   });

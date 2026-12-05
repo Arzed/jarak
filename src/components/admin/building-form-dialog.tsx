@@ -237,7 +237,7 @@ function BuildingFormDialogBody({
               <FieldError errors={[errors.address]} />
             </Field>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FieldGroup className="grid grid-cols-1 sm:grid-cols-2">
               <Field data-invalid={Boolean(errors.latitude) || undefined}>
                 <FieldLabel htmlFor="building-latitude">Latitude</FieldLabel>
                 <Input
@@ -265,7 +265,7 @@ function BuildingFormDialogBody({
                 />
                 <FieldError errors={[errors.longitude]} />
               </Field>
-            </div>
+            </FieldGroup>
 
             <Field data-invalid={Boolean(errors.radiusMeters) || undefined}>
               <FieldLabel htmlFor="building-radius">
@@ -275,8 +275,7 @@ function BuildingFormDialogBody({
                 id="building-radius"
                 type="number"
                 step="1"
-                min="10"
-                max="10000"
+                min="1"
                 placeholder="200"
                 className="min-h-10"
                 aria-invalid={Boolean(errors.radiusMeters)}
