@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { getServerSessionUser } from "@/lib/auth/session";
@@ -14,14 +15,19 @@ export default async function PublicOrderTrackingPage({
   params: Promise<{ token: string }>;
   searchParams: Promise<{ created?: string }>;
 }) {
-  const [{ token }, query, db, user] = await Promise.all([
+  const [{ token }, query, headerList, db, user] = await Promise.all([
     params,
     searchParams,
+    headers(),
     getDb(),
     getServerSessionUser(),
   ]);
 
-  const tracked = await getPublicOrderByTrackingToken(db, token);
+  const proto = headerList.get("x-forwarded-proto") ?? "http";
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
+  const origin = host ? `${proto}://${host}` : undefined;
+
+  const tracked = await getPublicOrderByTrackingToken(db, token, origin);
   if (!tracked) {
     notFound();
   }

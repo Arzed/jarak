@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2Icon,
   ClockIcon,
@@ -34,6 +34,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 
 export function OrderTracker({
   initialOrder,
@@ -47,33 +48,36 @@ export function OrderTracker({
   justCreated: boolean;
 }) {
   const [order, setOrder] = useState<PublicTrackedOrder>(initialOrder);
+  const [currentTrackingUrl, setCurrentTrackingUrl] = useState(trackingUrl);
   const [currentWhatsAppUrl, setCurrentWhatsAppUrl] = useState(whatsappUrl);
   const [refreshing, setRefreshing] = useState(false);
 
-  async function refreshStatus(manual = false) {
-    if (manual) {
-      setRefreshing(true);
-    }
-    try {
+  const fetchLatestOrder = useCallback(
+    async (isCancelled?: () => boolean) => {
       const response = await fetch(
         `/api/public/orders/${encodeURIComponent(order.trackingToken)}`,
         { cache: "no-store" },
       );
-      if (!response.ok) return;
+      if (!response.ok || isCancelled?.()) return;
       const data = (await response.json()) as {
         order?: PublicTrackedOrder;
+        trackingUrl?: string;
         whatsappUrl?: string;
       };
-      if (data.order) {
-        setOrder(data.order);
-      }
-      if (data.whatsappUrl) {
-        setCurrentWhatsAppUrl(data.whatsappUrl);
-      }
+      if (isCancelled?.()) return;
+      if (data.order) setOrder(data.order);
+      if (data.trackingUrl) setCurrentTrackingUrl(data.trackingUrl);
+      if (data.whatsappUrl) setCurrentWhatsAppUrl(data.whatsappUrl);
+    },
+    [order.trackingToken],
+  );
+
+  async function handleManualRefresh() {
+    setRefreshing(true);
+    try {
+      await fetchLatestOrder();
     } finally {
-      if (manual) {
-        setRefreshing(false);
-      }
+      setRefreshing(false);
     }
   }
 
@@ -85,22 +89,7 @@ export function OrderTracker({
     let cancelled = false;
     const timer = window.setInterval(async () => {
       try {
-        const response = await fetch(
-          `/api/public/orders/${encodeURIComponent(order.trackingToken)}`,
-          { cache: "no-store" },
-        );
-        if (!response.ok || cancelled) return;
-        const data = (await response.json()) as {
-          order?: PublicTrackedOrder;
-          whatsappUrl?: string;
-        };
-        if (cancelled) return;
-        if (data.order) {
-          setOrder(data.order);
-        }
-        if (data.whatsappUrl) {
-          setCurrentWhatsAppUrl(data.whatsappUrl);
-        }
+        await fetchLatestOrder(() => cancelled);
       } catch {
         // Ignore transient polling errors
       }
@@ -110,11 +99,11 @@ export function OrderTracker({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [order.status, order.trackingToken]);
+  }, [fetchLatestOrder, order.status]);
 
   async function handleCopyTracking() {
     try {
-      await navigator.clipboard.writeText(trackingUrl);
+      await navigator.clipboard.writeText(currentTrackingUrl);
       toast.success("Tautan tracking disalin");
     } catch {
       toast.error("Gagal menyalin tautan tracking");
@@ -133,9 +122,12 @@ export function OrderTracker({
           <AlertDescription className="flex flex-col gap-3">
             <span>
               Kirim rincian Order ke WhatsApp {order.storeName} agar Seller
-              segera memprosesnya. Simpan tautan tracking ini untuk memantau
-              status pengantaran.
+              segera memprosesnya. Simpan tautan tracking berikut untuk memantau
+              status pengantaran:
             </span>
+            <code className="rounded-md border bg-muted px-2.5 py-1.5 text-xs break-all text-foreground">
+              {currentTrackingUrl}
+            </code>
             <div className="flex flex-wrap gap-2">
               <Button asChild size="sm" className="min-h-10">
                 <a
@@ -310,12 +302,13 @@ export function OrderTracker({
               variant="outline"
               size="sm"
               disabled={refreshing}
-              onClick={() => void refreshStatus(true)}
+              onClick={() => void handleManualRefresh()}
             >
-              <RefreshCwIcon
-                data-icon="inline-start"
-                className={cn(refreshing && "animate-spin")}
-              />
+              {refreshing ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <RefreshCwIcon data-icon="inline-start" />
+              )}
               <span>Perbarui Status</span>
             </Button>
             <Button

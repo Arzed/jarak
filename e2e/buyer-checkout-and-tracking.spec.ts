@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Single-Store Cart, Strict-Geofence Checkout, WhatsApp Handoff, & Guest Order Tracking E2E", () => {
+test.describe("Single-Store Cart, Strict-Geofence Checkout, WhatsApp Handoff, & Public Buyer Order Tracking E2E", () => {
   test("Buyer manages single-Store cart, confirms Store switch, hits outside-radius block, checks out inside radius, gets wa.me link, and tracks via token", async ({
     browser,
     playwright,
@@ -204,6 +204,9 @@ test.describe("Single-Store Cart, Strict-Geofence Checkout, WhatsApp Handoff, & 
     const trackingPath = trackUrl.pathname;
 
     await expect(page.getByText(/Order Berhasil Dicatat/)).toBeVisible();
+    await expect(
+      page.getByText(`http://localhost:3100${trackingPath}`),
+    ).toBeVisible();
     await expect(page.getByText("Menunggu Konfirmasi").first()).toBeVisible();
     await expect(page.getByText("Unpaid", { exact: true })).toBeVisible();
     await expect(
@@ -223,7 +226,7 @@ test.describe("Single-Store Cart, Strict-Geofence Checkout, WhatsApp Handoff, & 
     expect(decodedText).toContain("Tolong bawa sendok");
     expect(decodedText).toContain("1.000");
     expect(decodedText).toContain("51.000");
-    expect(decodedText).toContain(trackingPath);
+    expect(decodedText).toContain(`http://localhost:3100${trackingPath}`);
 
     // Original browser homepage shows Order in Riwayat Order Terakhir
     await page.goto("/");
@@ -231,15 +234,17 @@ test.describe("Single-Store Cart, Strict-Geofence Checkout, WhatsApp Handoff, & 
     await expect(page.getByText(/Warung T6 B/)).toBeVisible();
     await insideCtx.close();
 
-    // 5. Fresh unauthenticated guest browser context can view Order via tracking token
-    const guestCtx = await browser.newContext();
-    const guestPage = await guestCtx.newPage();
-    await guestPage.goto(trackingPath);
+    // 5. Fresh unauthenticated Buyer browser context can view Order via tracking token
+    const publicBuyerCtx = await browser.newContext();
+    const publicBuyerPage = await publicBuyerCtx.newPage();
+    await publicBuyerPage.goto(trackingPath);
     await expect(
-      guestPage.getByText("Delivery Point: Lantai 8 Ruang 8B"),
+      publicBuyerPage.getByText("Delivery Point: Lantai 8 Ruang 8B"),
     ).toBeVisible();
-    await expect(guestPage.getByText("Unpaid", { exact: true })).toBeVisible();
-    await guestCtx.close();
+    await expect(
+      publicBuyerPage.getByText("Unpaid", { exact: true }),
+    ).toBeVisible();
+    await publicBuyerCtx.close();
 
     await apiA.dispose();
     await apiB.dispose();

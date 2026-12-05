@@ -5,6 +5,13 @@ import type { BuyerCart } from "@/lib/buyer/cart";
 import { formatRupiah } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export function CartBar({
   cart,
@@ -31,37 +38,34 @@ export function CartBar({
       data-testid="cart-bar"
       className="sticky bottom-4 z-20 mx-auto w-full max-w-4xl"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3 shadow-lg ring-1 ring-foreground/10">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <ShoppingBagIcon className="size-5" />
-          </span>
-          <div className="flex min-w-0 flex-col">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="truncate font-heading text-sm font-semibold text-foreground">
-                {cart.storeName}
-              </span>
-              <Badge variant="secondary">{totalQuantity} Product</Badge>
-            </div>
-            <span className="text-xs text-muted-foreground">
-              Subtotal{" "}
-              <strong className="text-foreground tabular-nums">
-                {formatRupiah(subtotal)}
-              </strong>{" "}
-              (belum termasuk Delivery Fee)
+      <Card size="sm" className="shadow-lg">
+        <CardHeader>
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <ShoppingBagIcon className="size-5" />
             </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <CardTitle>{cart.storeName}</CardTitle>
+                <Badge variant="secondary">{totalQuantity} Product</Badge>
+              </div>
+              <CardDescription>
+                Subtotal {formatRupiah(subtotal)} (belum termasuk Delivery Fee)
+              </CardDescription>
+            </div>
           </div>
-        </div>
-
-        <Button
-          type="button"
-          className="min-h-10 w-full sm:w-auto"
-          onClick={onOpenCart}
-        >
-          <ShoppingBagIcon data-icon="inline-start" />
-          <span>Lihat Keranjang</span>
-        </Button>
-      </div>
+          <CardAction>
+            <Button
+              type="button"
+              className="min-h-10 w-full sm:w-auto"
+              onClick={onOpenCart}
+            >
+              <ShoppingBagIcon data-icon="inline-start" />
+              <span>Lihat Keranjang</span>
+            </Button>
+          </CardAction>
+        </CardHeader>
+      </Card>
     </div>
   );
 }

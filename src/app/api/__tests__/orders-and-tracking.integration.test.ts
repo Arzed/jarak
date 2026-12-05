@@ -22,7 +22,7 @@ import type { AppDb } from "@/db";
 import { seedSuperAdmin } from "@/db/seed-super-admin";
 import { createTestDb, extractCookieHeader, jsonRequest } from "@/test/db";
 
-describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Guest Tracking API integration", () => {
+describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer Tracking API integration", () => {
   let db: AppDb;
   let cleanup: () => Promise<void>;
 
@@ -95,8 +95,8 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Guest Trackin
         method: "POST",
         cookie: platformCookie,
         body: {
-          name: "Gedung Off",
-          slug: "gedung-off",
+          name: "Building Nonaktif",
+          slug: "building-off",
           address: "Jl. Off No. 1",
           latitude: -6.22,
           longitude: 106.82,

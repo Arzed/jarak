@@ -49,14 +49,12 @@ function ProductDetailBody({
   store,
   canOrderByGeofence,
   onOpenChange,
-  onAddedToCart,
 }: {
   product: PublicProductItem;
   building: PublicBuildingItem;
   store: PublicStoreHeader;
   canOrderByGeofence: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddedToCart?: () => void;
 }) {
   const firstAvailableVariant = product.variants.find((v) => v.isAvailable);
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
@@ -124,7 +122,6 @@ function ProductDetailBody({
       : product.name;
     toast.success(`${label} ditambahkan ke keranjang`);
     onOpenChange(false);
-    onAddedToCart?.();
   }
 
   function handleConfirmReplace() {
@@ -135,7 +132,6 @@ function ProductDetailBody({
       : product.name;
     toast.success(`Keranjang diganti & ${label} ditambahkan`);
     onOpenChange(false);
-    onAddedToCart?.();
   }
 
   return (
@@ -226,9 +222,9 @@ function ProductDetailBody({
 
           <FieldGroup>
             <Field orientation="horizontal">
-              <FieldLabel htmlFor="detail-quantity" className="flex-1">
+              <span className="flex-1 text-sm font-medium text-foreground">
                 Jumlah
-              </FieldLabel>
+              </span>
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
@@ -240,10 +236,7 @@ function ProductDetailBody({
                 >
                   <MinusIcon />
                 </Button>
-                <span
-                  id="detail-quantity"
-                  className="min-w-8 text-center text-sm font-semibold tabular-nums"
-                >
+                <span className="min-w-8 text-center text-sm font-semibold tabular-nums">
                   {quantity}
                 </span>
                 <Button
@@ -336,14 +329,12 @@ export function ProductDetailDialog({
   store,
   canOrderByGeofence,
   onOpenChange,
-  onAddedToCart,
 }: {
   product: PublicProductItem | null;
   building: PublicBuildingItem;
   store: PublicStoreHeader;
   canOrderByGeofence: boolean;
   onOpenChange: (open: boolean) => void;
-  onAddedToCart?: () => void;
 }) {
   return (
     <Dialog open={Boolean(product)} onOpenChange={onOpenChange}>
@@ -355,7 +346,6 @@ export function ProductDetailDialog({
           store={store}
           canOrderByGeofence={canOrderByGeofence}
           onOpenChange={onOpenChange}
-          onAddedToCart={onAddedToCart}
         />
       )}
     </Dialog>

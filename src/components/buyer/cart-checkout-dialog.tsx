@@ -260,15 +260,25 @@ function CartCheckoutBody({
                     </div>
                   </div>
 
-                  <Input
-                    value={line.notes}
-                    maxLength={200}
-                    onChange={(e) =>
-                      updateCartLineNotes(line.key, e.target.value)
-                    }
-                    placeholder="Catatan untuk Product ini (opsional)"
-                    aria-label={`Catatan ${line.productName}`}
-                  />
+                  <FieldGroup>
+                    <Field>
+                      <FieldLabel
+                        htmlFor={`cart-line-notes-${line.key}`}
+                        className="sr-only"
+                      >
+                        Catatan {line.productName}
+                      </FieldLabel>
+                      <Input
+                        id={`cart-line-notes-${line.key}`}
+                        value={line.notes}
+                        maxLength={200}
+                        onChange={(e) =>
+                          updateCartLineNotes(line.key, e.target.value)
+                        }
+                        placeholder="Catatan untuk Product ini (opsional)"
+                      />
+                    </Field>
+                  </FieldGroup>
                 </div>
               ))}
             </div>

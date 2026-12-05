@@ -51,7 +51,7 @@ export function buildOrderTrackingUrl(
 export function buildWhatsAppOrderMessage(
   input: WhatsAppOrderTemplateInput,
 ): string {
-  const itemLines = input.lines.map((line, index) => {
+  const productLines = input.lines.map((line, index) => {
     const label = line.variantName
       ? `${line.productName} (${line.variantName})`
       : line.productName;
@@ -68,7 +68,7 @@ export function buildWhatsAppOrderMessage(
     `WhatsApp Buyer: ${input.buyerWhatsapp}`,
     "",
     "*Rincian Product:*",
-    ...itemLines,
+    ...productLines,
     "",
     `Subtotal: ${formatRupiah(input.subtotal)}`,
     `Delivery Fee: ${input.deliveryFee === 0 ? "Gratis" : formatRupiah(input.deliveryFee)}`,
