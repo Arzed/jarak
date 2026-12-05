@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   ClockIcon,
@@ -9,6 +10,7 @@ import {
   SearchIcon,
   StoreIcon,
 } from "lucide-react";
+import { useBuyerCart } from "@/lib/buyer/cart";
 import {
   ALL_CATEGORIES_FILTER,
   filterCatalogProducts,
@@ -22,6 +24,8 @@ import type {
   PublicProductItem,
   PublicStoreHeader,
 } from "@/components/buyer/buyer-types";
+import { CartBar } from "@/components/buyer/cart-bar";
+import { CartCheckoutDialog } from "@/components/buyer/cart-checkout-dialog";
 import {
   GeofenceBanner,
   useBuildingGeofenceStatus,
@@ -87,6 +91,8 @@ export function StoreCatalogBrowser({
     state,
   );
 
+  const router = useRouter();
+  const cart = useBuyerCart();
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(
     ALL_CATEGORIES_FILTER,
   );
@@ -94,6 +100,7 @@ export function StoreCatalogBrowser({
   const [detailProduct, setDetailProduct] = useState<PublicProductItem | null>(
     null,
   );
+  const [cartOpen, setCartOpen] = useState(false);
 
   const hasUncategorizedProducts = useMemo(
     () => products.some((p) => p.categoryId === null),
@@ -340,14 +347,38 @@ export function StoreCatalogBrowser({
         </div>
       )}
 
+      <CartBar
+        cart={cart}
+        onOpenCart={() => {
+          if (
+            cart.storeId !== store.id &&
+            cart.buildingSlug &&
+            cart.storeId
+          ) {
+            router.push(`/b/${cart.buildingSlug}/stores/${cart.storeId}`);
+          } else {
+            setCartOpen(true);
+          }
+        }}
+      />
+
       <ProductDetailDialog
         product={detailProduct}
-        storeName={store.name}
-        storeIsOpen={store.isOpen}
+        building={building}
+        store={store}
         canOrderByGeofence={canOrderByGeofence}
         onOpenChange={(open) => {
           if (!open) setDetailProduct(null);
         }}
+      />
+
+      <CartCheckoutDialog
+        open={cartOpen}
+        cart={cart}
+        locationState={state}
+        canOrderByGeofence={canOrderByGeofence}
+        storeIsOpen={cart.storeId === store.id ? store.isOpen : true}
+        onOpenChange={setCartOpen}
       />
     </div>
   );

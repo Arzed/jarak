@@ -234,3 +234,101 @@ export const productVariants = pgTable(
 );
 
 export type ProductVariantRow = typeof productVariants.$inferSelect;
+
+export const orderStatusEnum = pgEnum("order_status", [
+  "PENDING",
+  "PREPARING",
+  "READY",
+  "DELIVERING",
+  "COMPLETED",
+  "CANCELLED",
+]);
+
+export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
+
+export const paymentStatusEnum = pgEnum("payment_status", ["UNPAID", "PAID"]);
+
+export type PaymentStatus = (typeof paymentStatusEnum.enumValues)[number];
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderCode: text("order_code").notNull().unique(),
+    trackingToken: text("tracking_token").notNull().unique(),
+    buildingId: uuid("building_id")
+      .notNull()
+      .references(() => buildings.id, { onDelete: "restrict" }),
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stores.id, { onDelete: "restrict" }),
+    courierId: uuid("courier_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    isSelfDelivered: boolean("is_self_delivered").notNull().default(false),
+    buyerName: text("buyer_name").notNull(),
+    buyerWhatsapp: text("buyer_whatsapp").notNull(),
+    deliveryPoint: text("delivery_point").notNull(),
+    notes: text("notes"),
+    buyerLatitude: doublePrecision("buyer_latitude").notNull(),
+    buyerLongitude: doublePrecision("buyer_longitude").notNull(),
+    distanceMeters: integer("distance_meters").notNull(),
+    status: orderStatusEnum("status").notNull().default("PENDING"),
+    paymentStatus: paymentStatusEnum("payment_status")
+      .notNull()
+      .default("UNPAID"),
+    subtotal: integer("subtotal").notNull(),
+    deliveryFee: integer("delivery_fee").notNull(),
+    total: integer("total").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check("orders_subtotal_check", sql`${table.subtotal} >= 0`),
+    check("orders_delivery_fee_check", sql`${table.deliveryFee} >= 0`),
+    check("orders_total_check", sql`${table.total} >= 0`),
+    check("orders_distance_check", sql`${table.distanceMeters} >= 0`),
+    index("orders_store_status_idx").on(table.storeId, table.status),
+    index("orders_building_id_idx").on(table.buildingId),
+    index("orders_courier_id_idx").on(table.courierId),
+  ],
+);
+
+export type OrderRow = typeof orders.$inferSelect;
+
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    productId: uuid("product_id").references(() => products.id, {
+      onDelete: "set null",
+    }),
+    variantId: uuid("variant_id").references(() => productVariants.id, {
+      onDelete: "set null",
+    }),
+    productNameSnapshot: text("product_name_snapshot").notNull(),
+    variantNameSnapshot: text("variant_name_snapshot"),
+    unitPriceSnapshot: integer("unit_price_snapshot").notNull(),
+    quantity: integer("quantity").notNull(),
+    lineSubtotal: integer("line_subtotal").notNull(),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check("order_items_unit_price_check", sql`${table.unitPriceSnapshot} >= 0`),
+    check("order_items_quantity_check", sql`${table.quantity} > 0`),
+    check("order_items_line_subtotal_check", sql`${table.lineSubtotal} >= 0`),
+    index("order_items_order_id_idx").on(table.orderId),
+  ],
+);
+
+export type OrderItemRow = typeof orderItems.$inferSelect;

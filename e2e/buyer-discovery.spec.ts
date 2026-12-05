@@ -216,7 +216,7 @@ test.describe("Buyer QR/GPS Discovery, Geofence, & Read-Only Browsing E2E", () =
       .getByRole("button", { name: "Lihat Detail" })
       .click();
     await expect(
-      outsidePage.getByRole("button", { name: /Pesan/ }),
+      outsidePage.getByRole("button", { name: /Tambah ke Keranjang/ }),
     ).toBeDisabled();
     await outsideCtx.close();
 
@@ -281,7 +281,9 @@ test.describe("Buyer QR/GPS Discovery, Geofence, & Read-Only Browsing E2E", () =
     const dialog = deniedPage.getByRole("dialog");
     await expect(dialog.getByRole("radio", { name: /Regular/ })).toBeChecked();
     await expect(dialog.getByRole("radio", { name: /Large/ })).toBeDisabled();
-    await expect(dialog.getByRole("button", { name: /Pesan/ })).toBeDisabled();
+    await expect(
+      dialog.getByRole("button", { name: /Tambah ke Keranjang/ }),
+    ).toBeDisabled();
     await dialog.getByRole("button", { name: "Tutup" }).click();
 
     // Click Demo Location Simulation button -> switches to Mode Demo & enables Order CTA
@@ -298,7 +300,9 @@ test.describe("Buyer QR/GPS Discovery, Geofence, & Read-Only Browsing E2E", () =
       .getByRole("button", { name: "Lihat Detail" })
       .click();
     await expect(
-      deniedPage.getByRole("dialog").getByRole("button", { name: /Pesan/ }),
+      deniedPage
+        .getByRole("dialog")
+        .getByRole("button", { name: /Tambah ke Keranjang/ }),
     ).toBeEnabled();
     await deniedPage
       .getByRole("dialog")
@@ -313,7 +317,9 @@ test.describe("Buyer QR/GPS Discovery, Geofence, & Read-Only Browsing E2E", () =
       .getByRole("button", { name: "Lihat Detail" })
       .click();
     await expect(
-      deniedPage.getByRole("dialog").getByRole("button", { name: /Pesan/ }),
+      deniedPage
+        .getByRole("dialog")
+        .getByRole("button", { name: /Tambah ke Keranjang/ }),
     ).toBeDisabled();
 
     await deniedCtx.close();

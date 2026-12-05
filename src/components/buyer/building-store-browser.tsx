@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ArrowRightIcon,
@@ -9,12 +10,14 @@ import {
   SearchIcon,
   StoreIcon,
 } from "lucide-react";
+import { useBuyerCart } from "@/lib/buyer/cart";
 import { formatDistanceMeters, formatRupiah } from "@/lib/format";
 import { useBuyerLocation } from "@/lib/geo/client-location";
 import type {
   PublicBuildingItem,
   PublicStoreItem,
 } from "@/components/buyer/buyer-types";
+import { CartBar } from "@/components/buyer/cart-bar";
 import { GeofenceBanner } from "@/components/buyer/geofence-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,6 +53,8 @@ export function BuildingStoreBrowser({
   initialStores: PublicStoreItem[];
   demoEnabled: boolean;
 }) {
+  const router = useRouter();
+  const cart = useBuyerCart();
   const { state, refreshGps, simulateLocation } = useBuyerLocation({
     demoEnabled,
     autoRequest: true,
@@ -231,6 +236,15 @@ export function BuildingStoreBrowser({
             </Card>
           ))}
         </div>
+      )}
+
+      {cart.buildingSlug === building.slug && cart.storeId && (
+        <CartBar
+          cart={cart}
+          onOpenCart={() =>
+            router.push(`/b/${building.slug}/stores/${cart.storeId}`)
+          }
+        />
       )}
     </div>
   );

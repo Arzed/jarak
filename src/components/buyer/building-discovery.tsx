@@ -5,13 +5,15 @@ import { useMemo, useState } from "react";
 import {
   ArrowRightIcon,
   Building2Icon,
+  HistoryIcon,
   LocateFixedIcon,
   MapPinIcon,
   NavigationIcon,
   SearchIcon,
   StoreIcon,
 } from "lucide-react";
-import { formatDistanceMeters } from "@/lib/format";
+import { useBuyerOrderHistory } from "@/lib/buyer/order-history";
+import { formatDistanceMeters, formatRupiah } from "@/lib/format";
 import { useBuyerLocation } from "@/lib/geo/client-location";
 import { sortBuildingsByDistance } from "@/lib/geo/haversine";
 import type { PublicBuildingItem } from "@/components/buyer/buyer-types";
@@ -57,6 +59,7 @@ export function BuildingDiscovery({
     demoEnabled,
     autoRequest: true,
   });
+  const orderHistory = useBuyerOrderHistory();
   const [searchQuery, setSearchQuery] = useState("");
 
   const rankedBuildings: RankedBuildingItem[] = useMemo(() => {
@@ -242,6 +245,43 @@ export function BuildingDiscovery({
             </Card>
           ))}
         </div>
+      )}
+
+      {orderHistory.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <HistoryIcon className="size-4 text-primary" />
+              <span>Riwayat Order Terakhir</span>
+            </CardTitle>
+            <CardDescription>
+              Order yang pernah Anda buat dari browser ini.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {orderHistory.slice(0, 5).map((entry) => (
+              <div
+                key={entry.trackingToken}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+              >
+                <div className="flex min-w-0 flex-col">
+                  <span className="font-medium text-foreground">
+                    {entry.orderCode} · {entry.storeName}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {entry.buildingName} · {formatRupiah(entry.total)}
+                  </span>
+                </div>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/track/${encodeURIComponent(entry.trackingToken)}`}>
+                    <span>Pantau Order</span>
+                    <ArrowRightIcon data-icon="inline-end" />
+                  </Link>
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
       )}
     </div>
   );
