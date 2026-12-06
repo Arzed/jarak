@@ -6,7 +6,6 @@ import {
   orders,
   stores,
   type OrderStatus,
-  type PaymentStatus,
 } from "@/db/schema";
 import {
   buildWhatsAppOrderMessage,
@@ -16,9 +15,7 @@ import {
 export interface OrderLineRecord {
   id: string;
   productId: string | null;
-  variantId: string | null;
   productNameSnapshot: string;
-  variantNameSnapshot: string | null;
   unitPriceSnapshot: number;
   quantity: number;
   lineSubtotal: number;
@@ -36,7 +33,6 @@ export interface PublicCreatedOrder {
   deliveryPoint: string;
   notes: string | null;
   status: OrderStatus;
-  paymentStatus: PaymentStatus;
   subtotal: number;
   deliveryFee: number;
   total: number;
@@ -56,7 +52,6 @@ export interface SellerOrderRecord {
   deliveryPoint: string;
   notes: string | null;
   status: OrderStatus;
-  paymentStatus: PaymentStatus;
   subtotal: number;
   deliveryFee: number;
   total: number;
@@ -77,9 +72,7 @@ async function queryOrderLinesByOrderIds(
       orderId: orderItems.orderId,
       id: orderItems.id,
       productId: orderItems.productId,
-      variantId: orderItems.variantId,
       productNameSnapshot: orderItems.productNameSnapshot,
-      variantNameSnapshot: orderItems.variantNameSnapshot,
       unitPriceSnapshot: orderItems.unitPriceSnapshot,
       quantity: orderItems.quantity,
       lineSubtotal: orderItems.lineSubtotal,
@@ -90,7 +83,6 @@ async function queryOrderLinesByOrderIds(
     .orderBy(
       asc(orderItems.createdAt),
       asc(orderItems.productNameSnapshot),
-      asc(orderItems.variantNameSnapshot),
       asc(orderItems.id),
     );
 
@@ -98,9 +90,7 @@ async function queryOrderLinesByOrderIds(
     const line: OrderLineRecord = {
       id: row.id,
       productId: row.productId,
-      variantId: row.variantId,
       productNameSnapshot: row.productNameSnapshot,
-      variantNameSnapshot: row.variantNameSnapshot,
       unitPriceSnapshot: row.unitPriceSnapshot,
       quantity: row.quantity,
       lineSubtotal: row.lineSubtotal,
@@ -156,7 +146,6 @@ export async function getPublicCreatedOrderById(
     appUrl: appOrigin,
     lines: lines.map((line) => ({
       productName: line.productNameSnapshot,
-      variantName: line.variantNameSnapshot,
       quantity: line.quantity,
       lineSubtotal: line.lineSubtotal,
       notes: line.notes,
@@ -177,7 +166,6 @@ export async function getPublicCreatedOrderById(
       deliveryPoint: row.order.deliveryPoint,
       notes: row.order.notes,
       status: row.order.status,
-      paymentStatus: row.order.paymentStatus,
       subtotal: row.order.subtotal,
       deliveryFee: row.order.deliveryFee,
       total: row.order.total,
@@ -225,7 +213,6 @@ async function querySellerOrders(
     deliveryPoint: row.order.deliveryPoint,
     notes: row.order.notes,
     status: row.order.status,
-    paymentStatus: row.order.paymentStatus,
     subtotal: row.order.subtotal,
     deliveryFee: row.order.deliveryFee,
     total: row.order.total,
@@ -265,7 +252,6 @@ export async function countSellerStoreOrdersByStatus(
 ): Promise<Record<OrderStatus, number>> {
   const counts: Record<OrderStatus, number> = {
     PENDING: 0,
-    COMPLETED: 0,
     CANCELLED: 0,
   };
 

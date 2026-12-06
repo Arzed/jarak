@@ -30,7 +30,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -47,26 +46,13 @@ function ProductDetailBody({
   canOrderByGeofence: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const firstAvailableVariant = product.variants.find((v) => v.isAvailable);
-  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
-    firstAvailableVariant?.id ?? product.variants[0]?.id ?? null,
-  );
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState("");
   const [conflictStoreName, setConflictStoreName] = useState<string | null>(
     null,
   );
 
-  const hasVariants = product.variants.length > 0;
-  const selectedVariant = hasVariants
-    ? product.variants.find((v) => v.id === selectedVariantId) ?? null
-    : null;
-
-  const activePrice = hasVariants
-    ? (selectedVariant?.price ?? product.basePrice)
-    : product.basePrice;
-
-  const lineTotal = activePrice * quantity;
+  const lineTotal = product.basePrice * quantity;
 
   let blockedReason: string | null = null;
   if (!store.isOpen) {
@@ -76,8 +62,6 @@ function ProductDetailBody({
       "Mode baca aktif. Anda harus berada dalam jangkauan lokasi untuk memesan.";
   } else if (!product.isAvailable) {
     blockedReason = "Menu ini sedang habis.";
-  } else if (hasVariants && !selectedVariant?.isAvailable) {
-    blockedReason = "Pilih varian yang tersedia untuk memesan.";
   }
 
   const canOrder = blockedReason === null;
@@ -93,10 +77,8 @@ function ProductDetailBody({
 
   const cartLineInput = {
     productId: product.id,
-    variantId: selectedVariant?.id ?? null,
     productName: product.name,
-    variantName: selectedVariant?.name ?? null,
-    unitPrice: activePrice,
+    unitPrice: product.basePrice,
     quantity,
     notes,
   };
@@ -109,20 +91,14 @@ function ProductDetailBody({
       return;
     }
 
-    const label = selectedVariant
-      ? `${product.name} (${selectedVariant.name})`
-      : product.name;
-    toast.success(`${label} ditambahkan ke keranjang`);
+    toast.success(`${product.name} ditambahkan ke keranjang`);
     onOpenChange(false);
   }
 
   function handleConfirmReplace() {
     replaceCartAndAddLine(targetStore, cartLineInput);
     setConflictStoreName(null);
-    const label = selectedVariant
-      ? `${product.name} (${selectedVariant.name})`
-      : product.name;
-    toast.success(`Keranjang diganti & ${label} ditambahkan`);
+    toast.success(`Keranjang diganti & ${product.name} ditambahkan`);
     onOpenChange(false);
   }
 
@@ -158,57 +134,11 @@ function ProductDetailBody({
           </div>
 
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm text-muted-foreground">
-              {hasVariants ? "Harga Varian Dipilih" : "Harga Menu"}
-            </span>
+            <span className="text-sm text-muted-foreground">Harga Menu</span>
             <span className="font-heading text-lg font-bold tabular-nums text-foreground">
-              {formatRupiah(activePrice)}
+              {formatRupiah(product.basePrice)}
             </span>
           </div>
-
-          {hasVariants && (
-            <>
-              <Separator />
-              <div className="flex flex-col gap-2">
-                <span className="text-sm font-medium text-foreground">
-                  Pilih Varian
-                </span>
-                <RadioGroup
-                  value={selectedVariantId ?? undefined}
-                  onValueChange={setSelectedVariantId}
-                  aria-label="Pilih Varian"
-                >
-                  {product.variants.map((variant) => (
-                    <Field
-                      key={variant.id}
-                      orientation="horizontal"
-                      data-disabled={!variant.isAvailable || undefined}
-                    >
-                      <RadioGroupItem
-                        id={`variant-option-${variant.id}`}
-                        value={variant.id}
-                        disabled={!variant.isAvailable}
-                      />
-                      <FieldLabel
-                        htmlFor={`variant-option-${variant.id}`}
-                        className="flex flex-1 cursor-pointer items-center justify-between gap-2 rounded-lg border p-3"
-                      >
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span>{variant.name}</span>
-                          {!variant.isAvailable && (
-                            <Badge variant="destructive">Habis</Badge>
-                          )}
-                        </span>
-                        <span className="font-semibold tabular-nums">
-                          {formatRupiah(variant.price)}
-                        </span>
-                      </FieldLabel>
-                    </Field>
-                  ))}
-                </RadioGroup>
-              </div>
-            </>
-          )}
 
           <Separator />
 

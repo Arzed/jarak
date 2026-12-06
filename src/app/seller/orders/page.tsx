@@ -43,15 +43,15 @@ export default async function SellerOrdersPage() {
             <EmptyMedia variant="icon">
               <StoreIcon />
             </EmptyMedia>
-            <EmptyTitle>Buat Profil Store Terlebih Dahulu</EmptyTitle>
+            <EmptyTitle>Buat Profil Warung Terlebih Dahulu</EmptyTitle>
             <EmptyDescription>
-              Anda perlu menyiapkan Store di Building operasional sebelum
-              menerima dan mengelola Order dari Buyer.
+              Anda perlu menyiapkan warung di gedung operasional sebelum
+              menerima dan mengelola pesanan dari pembeli.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild>
-              <Link href="/seller">Siapkan Store</Link>
+              <Link href="/seller">Siapkan Warung</Link>
             </Button>
           </EmptyContent>
         </Empty>

@@ -9,17 +9,11 @@ import {
   RefreshCwIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { OrderStatus, PaymentStatus } from "@/db/schema";
+import type { OrderStatus } from "@/db/schema";
 import { formatRupiah } from "@/lib/format";
-import {
-  ORDER_STATUS_LABELS,
-  PAYMENT_STATUS_LABELS,
-} from "@/lib/orders/constants";
+import { ORDER_STATUS_LABELS } from "@/lib/orders/constants";
 import type { SellerOrderRecord } from "@/lib/orders/queries";
-import {
-  SellerOrderBadges,
-  SellerOrderNextActionButton,
-} from "@/components/seller/seller-order-actions";
+import { SellerOrderBadges } from "@/components/seller/seller-order-actions";
 import { SellerOrderDetailDialog } from "@/components/seller/seller-order-detail-dialog";
 import { OrderListSkeleton } from "@/components/skeletons/page-skeletons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -51,9 +45,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 type FilterValue = "ALL" | OrderStatus;
@@ -61,7 +53,6 @@ type FilterValue = "ALL" | OrderStatus;
 const STATUS_FILTER_OPTIONS: Array<{ value: FilterValue; label: string }> = [
   { value: "ALL", label: "Semua" },
   { value: "PENDING", label: ORDER_STATUS_LABELS.PENDING },
-  { value: "COMPLETED", label: ORDER_STATUS_LABELS.COMPLETED },
   { value: "CANCELLED", label: ORDER_STATUS_LABELS.CANCELLED },
 ];
 
@@ -156,7 +147,7 @@ export function SellerOrdersDashboard({
 
   async function patchOrder(
     orderId: string,
-    payload: { status?: OrderStatus; paymentStatus?: PaymentStatus },
+    payload: { status: OrderStatus },
     successMessage: string,
   ): Promise<boolean> {
     setBusyOrderId(orderId);
@@ -171,7 +162,7 @@ export function SellerOrdersDashboard({
         error?: string;
       };
       if (!response.ok || !data.order) {
-        toast.error(data.error ?? "Gagal memperbarui Order");
+        toast.error(data.error ?? "Gagal memperbarui pesanan");
         return false;
       }
 
@@ -179,30 +170,11 @@ export function SellerOrdersDashboard({
       await fetchOrders(statusFilter);
       return true;
     } catch {
-      toast.error("Terjadi gangguan jaringan saat memperbarui Order");
+      toast.error("Terjadi gangguan jaringan saat memperbarui pesanan");
       return false;
     } finally {
       setBusyOrderId(null);
     }
-  }
-
-  async function handleUpdateStatus(orderId: string, nextStatus: OrderStatus) {
-    await patchOrder(
-      orderId,
-      { status: nextStatus },
-      `Status Order diperbarui menjadi ${ORDER_STATUS_LABELS[nextStatus]}`,
-    );
-  }
-
-  async function handleTogglePayment(
-    orderId: string,
-    nextPaymentStatus: PaymentStatus,
-  ) {
-    await patchOrder(
-      orderId,
-      { paymentStatus: nextPaymentStatus },
-      `Status pembayaran diubah menjadi ${PAYMENT_STATUS_LABELS[nextPaymentStatus]}`,
-    );
   }
 
   async function handleConfirmCancel(event: React.MouseEvent) {
@@ -211,7 +183,7 @@ export function SellerOrdersDashboard({
     const ok = await patchOrder(
       cancelTarget.id,
       { status: "CANCELLED" },
-      `Order ${cancelTarget.orderCode} dibatalkan`,
+      `Pesanan ${cancelTarget.orderCode} dibatalkan`,
     );
     if (ok) {
       setCancelTarget(null);
@@ -235,16 +207,16 @@ export function SellerOrdersDashboard({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
-            Dashboard Order
+            Dasbor Pesanan
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola antrean Order masuk, pengantaran mandiri, dan status bayar
-            untuk {storeName}.
+            Pantau pesanan masuk untuk {storeName} dan batalkan pesanan fiktif
+            bila perlu.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <Badge variant="outline">{totalCount} Total Order</Badge>
+          <Badge variant="outline">{totalCount} Total Pesanan</Badge>
           <Button
             type="button"
             variant="outline"
@@ -265,16 +237,16 @@ export function SellerOrdersDashboard({
       {deactivationPaused && (
         <Alert variant="destructive">
           <AlertTriangleIcon />
-          <AlertTitle>
-            {!liveStoreIsActive
-              ? "Store Berstatus Inactive"
-              : "Building Nonaktif"}
-          </AlertTitle>
-          <AlertDescription>
-            Order baru dari Buyer sementara dihentikan oleh moderasi platform,
-            namun Anda tetap dapat memproses dan menyelesaikan Order yang sedang
-            berjalan hingga Selesai atau Dibatalkan.
-          </AlertDescription>
+            <AlertTitle>
+              {!liveStoreIsActive
+                ? "Warung Berstatus Nonaktif"
+                : "Gedung Nonaktif"}
+            </AlertTitle>
+            <AlertDescription>
+              Pesanan baru dari pembeli sementara dihentikan oleh moderasi platform,
+              namun Anda tetap dapat memantau atau membatalkan pesanan yang sudah
+              masuk.
+            </AlertDescription>
         </Alert>
       )}
 
@@ -282,7 +254,7 @@ export function SellerOrdersDashboard({
         type="single"
         variant="outline"
         size="sm"
-        aria-label="Filter status Order"
+        aria-label="Saring status pesanan"
         value={statusFilter}
         onValueChange={(value) => void handleSelectFilter(value)}
         className="flex-wrap"
@@ -309,12 +281,12 @@ export function SellerOrdersDashboard({
             </EmptyMedia>
             <EmptyTitle>
               {statusFilter === "ALL"
-                ? "Belum Ada Order Masuk"
-                : `Tidak Ada Order ${ORDER_STATUS_LABELS[statusFilter]}`}
+                ? "Belum Ada Pesanan Masuk"
+                : `Tidak Ada Pesanan ${ORDER_STATUS_LABELS[statusFilter]}`}
             </EmptyTitle>
             <EmptyDescription>
-              Daftar Order akan diperbarui otomatis setiap 5 detik saat Buyer
-              membuat Order baru.
+              Daftar pesanan akan diperbarui otomatis setiap 5 detik saat pembeli
+              membuat pesanan baru.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -323,7 +295,6 @@ export function SellerOrdersDashboard({
           {orders.map((order) => {
             const busy = busyOrderId === order.id;
             const isCancelled = order.status === "CANCELLED";
-            const isCompleted = order.status === "COMPLETED";
 
             return (
               <Card key={order.id}>
@@ -357,36 +328,10 @@ export function SellerOrdersDashboard({
                   <div className="flex flex-wrap gap-1.5">
                     {order.lines.map((line) => (
                       <Badge key={line.id} variant="outline">
-                        {line.productNameSnapshot}
-                        {line.variantNameSnapshot
-                          ? ` (${line.variantNameSnapshot})`
-                          : ""}{" "}
-                        × {line.quantity}
+                        {line.productNameSnapshot} × {line.quantity}
                       </Badge>
                     ))}
                   </div>
-
-                  <Field orientation="horizontal">
-                    <FieldLabel
-                      htmlFor={`payment-switch-${order.id}`}
-                      className="flex-1"
-                    >
-                      Status Pembayaran:{" "}
-                      {PAYMENT_STATUS_LABELS[order.paymentStatus]}
-                    </FieldLabel>
-                    <Switch
-                      id={`payment-switch-${order.id}`}
-                      aria-label={`Status pembayaran ${order.orderCode}`}
-                      checked={order.paymentStatus === "PAID"}
-                      disabled={busy || isCancelled}
-                      onCheckedChange={(checked) =>
-                        void handleTogglePayment(
-                          order.id,
-                          checked ? "PAID" : "UNPAID",
-                        )
-                      }
-                    />
-                  </Field>
                 </CardContent>
 
                 <CardFooter className="flex-wrap justify-between gap-2">
@@ -400,7 +345,7 @@ export function SellerOrdersDashboard({
                       <EyeIcon data-icon="inline-start" />
                       <span>Detail</span>
                     </Button>
-                    {!isCancelled && !isCompleted && (
+                    {!isCancelled && (
                       <Button
                         type="button"
                         variant="ghost"
@@ -411,16 +356,6 @@ export function SellerOrdersDashboard({
                         Batalkan
                       </Button>
                     )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <SellerOrderNextActionButton
-                      order={order}
-                      busy={busy}
-                      onAdvance={(id, nextStatus) =>
-                        void handleUpdateStatus(id, nextStatus)
-                      }
-                    />
                   </div>
                 </CardFooter>
               </Card>
@@ -435,12 +370,6 @@ export function SellerOrdersDashboard({
         onOpenChange={(open) => {
           if (!open) setDetailOrderId(null);
         }}
-        onUpdateStatus={(orderId, nextStatus) =>
-          void handleUpdateStatus(orderId, nextStatus)
-        }
-        onTogglePayment={(orderId, nextPay) =>
-          void handleTogglePayment(orderId, nextPay)
-        }
         onRequestCancel={(order) => setCancelTarget(order)}
       />
 
@@ -453,11 +382,11 @@ export function SellerOrdersDashboard({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Batalkan Order {cancelTarget?.orderCode}?
+              Batalkan Pesanan {cancelTarget?.orderCode}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Order yang dibatalkan tidak dapat dilanjutkan kembali. Gunakan ini
-              jika Buyer membatalkan melalui WhatsApp atau terjadi ghost order.
+              Pesanan yang dibatalkan tidak dapat dilanjutkan kembali. Gunakan ini
+              jika pembeli membatalkan melalui WhatsApp atau terjadi pesanan fiktif.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -469,7 +398,7 @@ export function SellerOrdersDashboard({
               disabled={Boolean(busyOrderId)}
               onClick={handleConfirmCancel}
             >
-              {busyOrderId ? "Membatalkan..." : "Batalkan Order"}
+              {busyOrderId ? "Membatalkan..." : "Batalkan Pesanan"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

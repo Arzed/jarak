@@ -37,12 +37,8 @@ Pengelompokan **Product** yang dibuat dan dikelola bebas oleh masing-masing **St
 _Avoid_: Global Category, Tag
 
 **Product**:
-Barang atau makanan yang ditawarkan oleh sebuah **Store** dalam katalognya (dikelompokkan dalam **Product Category**), beserta harga dasar, ketersediaan (`Available`/`Unavailable`), dan nol atau lebih **Product Variant**.
+Barang atau makanan yang ditawarkan oleh sebuah **Store** dalam katalognya (dikelompokkan dalam **Product Category**), beserta harga dan ketersediaan (`Available`/`Unavailable`).
 _Avoid_: Item, Menu, SKU
-
-**Product Variant**:
-Pilihan turunan satu tingkat dari sebuah **Product** (seperti ukuran atau porsi) yang memiliki nama, harga, dan ketersediaan (`Available`/`Unavailable`) tersendiri.
-_Avoid_: Option, Modifier, Add-on
 
 **Delivery Fee**:
 Biaya pengantaran tetap per **Order** yang ditetapkan oleh sebuah **Store** (default nol).

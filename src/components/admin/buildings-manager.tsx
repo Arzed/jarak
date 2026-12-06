@@ -81,11 +81,11 @@ function BuildingActions({
       />
       <Button variant="outline" size="sm" onClick={onShowQr}>
         <QrCodeIcon data-icon="inline-start" />
-        <span>QR Code</span>
+        <span>Kode QR</span>
       </Button>
       <Button variant="outline" size="sm" onClick={onEdit}>
         <PencilIcon data-icon="inline-start" />
-        <span>Edit</span>
+        <span>Ubah</span>
       </Button>
     </div>
   );
@@ -111,7 +111,7 @@ export function BuildingsManager({
     const activeCount = buildingList.filter((b) => b.isActive).length;
     return [
       {
-        label: "Total Building",
+        label: "Total Gedung",
         value: buildingList.length,
         tone: "text-foreground",
       },
@@ -172,7 +172,7 @@ export function BuildingsManager({
         error?: string;
       };
       if (!response.ok || !data.building) {
-        toast.error(data.error ?? "Gagal mengubah status Building");
+        toast.error(data.error ?? "Gagal mengubah status gedung");
         return;
       }
       setBuildingList((prev) =>
@@ -186,7 +186,7 @@ export function BuildingsManager({
           : `${building.name} dinonaktifkan`,
       );
     } catch {
-      toast.error("Terjadi gangguan jaringan saat mengubah status Building");
+      toast.error("Terjadi gangguan jaringan saat mengubah status gedung");
     } finally {
       setTogglingId(null);
     }
@@ -197,17 +197,17 @@ export function BuildingsManager({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
-            Manajemen Building
+            Manajemen Gedung
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola lokasi Building, batas radius GPS pengantaran, dan unduh QR
-            Code per Building.
+            Kelola lokasi gedung, batas radius GPS pengantaran, dan unduh Kode QR
+            per gedung.
           </p>
         </div>
 
         <Button onClick={openCreateDialog} className="min-h-11 shrink-0">
           <PlusIcon data-icon="inline-start" />
-          <span>Tambah Building</span>
+          <span>Tambah Gedung</span>
         </Button>
       </div>
 
@@ -228,10 +228,10 @@ export function BuildingsManager({
 
       <Card>
         <CardHeader>
-          <CardTitle>Daftar Building</CardTitle>
+          <CardTitle>Daftar Gedung</CardTitle>
           <CardDescription>
-            Setiap Building memiliki URL publik /b/slug yang dapat dicetak
-            sebagai QR Code.
+            Setiap gedung memiliki URL publik /b/tautan yang dapat dicetak
+            sebagai Kode QR.
           </CardDescription>
         </CardHeader>
 
@@ -245,8 +245,8 @@ export function BuildingsManager({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama, slug, atau alamat Building..."
-                aria-label="Cari Building"
+                placeholder="Cari nama, tautan, atau alamat gedung..."
+                aria-label="Cari Gedung"
               />
             </InputGroup>
 
@@ -255,7 +255,7 @@ export function BuildingsManager({
               onValueChange={(value) => setStatusFilter(value as StatusFilter)}
             >
               <SelectTrigger
-                aria-label="Filter status Building"
+                aria-label="Saring status gedung"
                 className="min-h-10 w-full sm:w-48"
               >
                 <SelectValue placeholder="Semua Status" />
@@ -276,15 +276,15 @@ export function BuildingsManager({
                 <EmptyMedia variant="icon">
                   <Building2Icon />
                 </EmptyMedia>
-                <EmptyTitle>Belum ada Building yang cocok</EmptyTitle>
+                <EmptyTitle>Belum ada gedung yang cocok</EmptyTitle>
                 <EmptyDescription>
-                  Tambahkan Building baru atau ubah kata kunci pencarian Anda.
+                  Tambahkan gedung baru atau ubah kata kunci pencarian Anda.
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
                 <Button variant="outline" onClick={openCreateDialog}>
                   <PlusIcon data-icon="inline-start" />
-                  <span>Tambah Building</span>
+                  <span>Tambah Gedung</span>
                 </Button>
               </EmptyContent>
             </Empty>
@@ -342,8 +342,8 @@ export function BuildingsManager({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Building</TableHead>
-                      <TableHead>Slug QR</TableHead>
+                      <TableHead>Gedung</TableHead>
+                      <TableHead>Tautan QR</TableHead>
                       <TableHead>Koordinat &amp; Radius</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Aksi</TableHead>

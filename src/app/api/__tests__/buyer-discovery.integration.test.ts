@@ -12,7 +12,6 @@ import { POST as postPublicOrder } from "@/app/api/public/orders/route";
 import { PATCH as patchSellerOrderById } from "@/app/api/seller/orders/[id]/route";
 import { POST as postCategory } from "@/app/api/seller/categories/route";
 import { POST as postProduct } from "@/app/api/seller/products/route";
-import { POST as postVariant } from "@/app/api/seller/products/[id]/variants/route";
 import {
   PATCH as patchSellerStore,
   POST as postSellerStore,
@@ -220,24 +219,8 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
         },
       }),
     );
+    expect(prodKopiRes.status).toBe(201);
     const prodKopi = (await prodKopiRes.json()).product as { id: string };
-
-    await postVariant(
-      jsonRequest(`http://localhost/api/seller/products/${prodKopi.id}/variants`, {
-        method: "POST",
-        cookie: openCookie,
-        body: { name: "Regular", price: 18000, isAvailable: true },
-      }),
-      { params: Promise.resolve({ id: prodKopi.id }) },
-    );
-    await postVariant(
-      jsonRequest(`http://localhost/api/seller/products/${prodKopi.id}/variants`, {
-        method: "POST",
-        cookie: openCookie,
-        body: { name: "Large", price: 24000, isAvailable: false },
-      }),
-      { params: Promise.resolve({ id: prodKopi.id }) },
-    );
 
     await postProduct(
       jsonRequest("http://localhost/api/seller/products", {
@@ -513,18 +496,20 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
         name: string;
         matchedProducts: Array<{
           name: string;
-          variantCount: number;
-          minVariantPrice: number | null;
+          basePrice: number;
+          isAvailable: boolean;
         }>;
       }>;
     };
     expect(searchBody.stores.map((s) => s.name)).toEqual(["Kopi Pagi"]);
-    expect(searchBody.stores[0].matchedProducts[0].name).toBe("Es Kopi Susu");
-    expect(searchBody.stores[0].matchedProducts[0].variantCount).toBe(2);
-    expect(searchBody.stores[0].matchedProducts[0].minVariantPrice).toBe(18000);
+    expect(searchBody.stores[0].matchedProducts[0]).toMatchObject({
+      name: "Es Kopi Susu",
+      basePrice: 18000,
+      isAvailable: true,
+    });
   });
 
-  it("Slice 4: GET /api/public/buildings/[slug]/stores/[storeId] supports category filter, search, variants, and blocks Inactive Stores", async () => {
+  it("Slice 4: GET /api/public/buildings/[slug]/stores/[storeId] supports category filter, search, and blocks Inactive Stores", async () => {
     const { storeOpen, storeInactive, catDrink } = await seedDiscoveryFixture();
 
     expect(
@@ -577,7 +562,7 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
       ).status,
     ).toBe(404);
 
-    // Full catalog with variants
+    // Full catalog
     const fullRes = await getPublicStoreCatalogRoute(
       new Request(
         `http://localhost/api/public/buildings/menara-dekat/stores/${storeOpen.id}`,
@@ -595,7 +580,8 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
       categories: Array<{ id: string; name: string }>;
       products: Array<{
         name: string;
-        variants: Array<{ name: string; price: number; isAvailable: boolean }>;
+        basePrice: number;
+        isAvailable: boolean;
       }>;
     };
     expect(fullBody.store.name).toBe("Kopi Pagi");
@@ -605,7 +591,7 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     ]);
     expect(fullBody.products).toHaveLength(2);
 
-    // Category filter -> Minuman returns only Es Kopi Susu with its 2 variants
+    // Category filter -> Minuman returns only Es Kopi Susu
     const filteredRes = await getPublicStoreCatalogRoute(
       new Request(
         `http://localhost/api/public/buildings/menara-dekat/stores/${storeOpen.id}?categoryId=${catDrink.id}`,
@@ -619,14 +605,16 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     );
     expect(filteredRes.status).toBe(200);
     const filteredBody = (await filteredRes.json()) as typeof fullBody;
-    expect(filteredBody.products.map((p) => p.name)).toEqual(["Es Kopi Susu"]);
-    expect(filteredBody.products[0].variants).toEqual([
-      expect.objectContaining({ name: "Regular", price: 18000, isAvailable: true }),
-      expect.objectContaining({ name: "Large", price: 24000, isAvailable: false }),
+    expect(filteredBody.products).toEqual([
+      expect.objectContaining({
+        name: "Es Kopi Susu",
+        basePrice: 18000,
+        isAvailable: true,
+      }),
     ]);
   });
 
-  it("Slice 5: computes top 3 available bestseller Products from non-cancelled Orders with alphabetical fallback and excludes unorderable variant Products", async () => {
+  it("Slice 5: computes top 3 available bestseller Products from non-cancelled Orders with alphabetical fallback", async () => {
     const { openCookie, storeOpen } = await seedDiscoveryFixture();
 
     const prodDonat = (
@@ -661,35 +649,7 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
       }),
     );
 
-    const prodAllVariantsSoldOut = (
-      await (
-        await postProduct(
-          jsonRequest("http://localhost/api/seller/products", {
-            method: "POST",
-            cookie: openCookie,
-            body: {
-              name: "Boba Varian Habis",
-              basePrice: 15000,
-              isAvailable: true,
-            },
-          }),
-        )
-      ).json()
-    ).product as { id: string };
-
-    await postVariant(
-      jsonRequest(
-        `http://localhost/api/seller/products/${prodAllVariantsSoldOut.id}/variants`,
-        {
-          method: "POST",
-          cookie: openCookie,
-          body: { name: "Medium", price: 15000, isAvailable: false },
-        },
-      ),
-      { params: Promise.resolve({ id: prodAllVariantsSoldOut.id }) },
-    );
-
-    // Before orders: alphabetical top 3 orderable available Products (excludes Air Habis & Boba Varian Habis)
+    // Before orders: alphabetical top 3 available Products (excludes Air Habis)
     const initialRes = await getPublicBuilding(
       new Request("http://localhost/api/public/buildings/menara-dekat"),
       { params: Promise.resolve({ slug: "menara-dekat" }) },

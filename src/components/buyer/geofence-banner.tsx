@@ -67,7 +67,7 @@ export function GeofenceBanner({
       onClick={onSimulateBuildingLocation}
     >
       <NavigationIcon data-icon="inline-start" />
-      <span>Simulasikan Lokasi di Building Ini</span>
+      <span>Simulasikan Lokasi di Gedung Ini</span>
     </Button>
   );
 
@@ -109,7 +109,7 @@ export function GeofenceBanner({
             </span>
             {isDemo && (
               <Badge variant="secondary" className="text-[10px]">
-                Demo
+                Simulasi
               </Badge>
             )}
           </div>
@@ -124,7 +124,7 @@ export function GeofenceBanner({
             ) : (
               <LocateFixedIcon data-icon="inline-start" />
             )}
-            <span>{isDemo ? "Reset GPS" : "Perbarui"}</span>
+            <span>{isDemo ? "Gunakan GPS Asli" : "Perbarui"}</span>
           </Button>
         </div>
       );
@@ -134,7 +134,7 @@ export function GeofenceBanner({
         <CheckCircle2Icon />
         <AlertTitle className="flex flex-wrap items-center gap-2">
           <span>Dalam Jangkauan {building.name}</span>
-          {isDemo && <Badge variant="secondary">Mode Demo</Badge>}
+          {isDemo && <Badge variant="secondary">Mode Simulasi</Badge>}
         </AlertTitle>
         <AlertDescription className="flex flex-col gap-3">
           <span>
@@ -142,8 +142,8 @@ export function GeofenceBanner({
             {formatDistanceMeters(geofence.distanceMeters)} (maksimal{" "}
             {formatDistanceMeters(building.radiusMeters)}).{" "}
             {storeClosed
-              ? "Saat ini Store berstatus Tutup sehingga katalog dalam mode baca."
-              : "Anda dapat memilih Product untuk membuat Order."}
+              ? "Saat ini warung berstatus Tutup sehingga katalog dalam mode baca."
+              : "Anda dapat memilih menu untuk membuat pesanan."}
           </span>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -158,7 +158,7 @@ export function GeofenceBanner({
               ) : (
                 <LocateFixedIcon data-icon="inline-start" />
               )}
-              <span>{isDemo ? "Reset ke GPS" : "Periksa Ulang Lokasi"}</span>
+              <span>{isDemo ? "Gunakan GPS Asli" : "Periksa Ulang Lokasi"}</span>
             </Button>
           </div>
         </AlertDescription>
@@ -176,7 +176,7 @@ export function GeofenceBanner({
             Jarak Anda sekitar {formatDistanceMeters(geofence.distanceMeters)}{" "}
             dari {building.name}, melebihi radius pengantaran{" "}
             {formatDistanceMeters(building.radiusMeters)}. Anda tetap dapat
-            melihat katalog dalam mode baca tanpa membuat Order.
+            melihat katalog dalam mode baca tanpa membuat pesanan.
           </span>
           <div className="flex flex-wrap gap-2">
             <Button

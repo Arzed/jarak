@@ -13,9 +13,9 @@ export function normalizeSlug(input: string): string {
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLUG_ERROR =
-  "Slug Building harus 2–80 karakter (huruf kecil, angka, dan tanda hubung)";
-const LATITUDE_ERROR = "Latitude harus di antara -90 hingga 90";
-const LONGITUDE_ERROR = "Longitude harus di antara -180 hingga 180";
+  "Tautan gedung harus 2–80 karakter (huruf kecil, angka, dan tanda hubung)";
+const LATITUDE_ERROR = "Garis lintang harus di antara -90 hingga 90";
+const LONGITUDE_ERROR = "Garis bujur harus di antara -180 hingga 180";
 const RADIUS_ERROR = "Radius harus bilangan bulat positif (minimal 1 meter)";
 
 function isValidNormalizedSlug(slug: string): boolean {
@@ -37,14 +37,14 @@ function isValidPositiveRadius(n: number): boolean {
 const nameSchema = z
   .string()
   .trim()
-  .min(2, "Nama Building minimal 2 karakter")
-  .max(120, "Nama Building maksimal 120 karakter");
+  .min(2, "Nama gedung minimal 2 karakter")
+  .max(120, "Nama gedung maksimal 120 karakter");
 
 const addressSchema = z
   .string()
   .trim()
-  .min(5, "Alamat Building minimal 5 karakter")
-  .max(300, "Alamat Building maksimal 300 karakter");
+  .min(5, "Alamat gedung minimal 5 karakter")
+  .max(300, "Alamat gedung maksimal 300 karakter");
 
 export const buildingSlugSchema = z
   .string()
@@ -53,11 +53,11 @@ export const buildingSlugSchema = z
   .refine(isValidNormalizedSlug, SLUG_ERROR);
 
 const latitudeSchema = z.coerce
-  .number({ message: "Latitude harus berupa angka" })
+  .number({ message: "Garis lintang harus berupa angka" })
   .refine(isValidLatitude, LATITUDE_ERROR);
 
 const longitudeSchema = z.coerce
-  .number({ message: "Longitude harus berupa angka" })
+  .number({ message: "Garis bujur harus berupa angka" })
   .refine(isValidLongitude, LONGITUDE_ERROR);
 
 const radiusMetersSchema = z.coerce
@@ -108,12 +108,12 @@ export const buildingFormSchema = z.object({
   latitude: z
     .string()
     .trim()
-    .min(1, "Latitude wajib diisi")
+    .min(1, "Garis lintang wajib diisi")
     .refine((val) => isValidLatitude(Number(val)), LATITUDE_ERROR),
   longitude: z
     .string()
     .trim()
-    .min(1, "Longitude wajib diisi")
+    .min(1, "Garis bujur wajib diisi")
     .refine((val) => isValidLongitude(Number(val)), LONGITUDE_ERROR),
   radiusMeters: z
     .string()

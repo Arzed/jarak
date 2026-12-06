@@ -39,7 +39,7 @@ export async function PATCH(
     }
     if (body.data.role && body.data.role !== "SUPER_ADMIN") {
       return NextResponse.json(
-        { error: "Tidak dapat menurunkan role akun sendiri" },
+        { error: "Tidak dapat menurunkan peran akun sendiri" },
         { status: 400 },
       );
     }

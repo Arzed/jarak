@@ -8,7 +8,7 @@ export async function GET(
   context: { params: Promise<{ slug: string; storeId: string }> },
 ) {
   const { slug, storeId } = await context.params;
-  const parsedStoreId = parseUuidParam(storeId, "ID Store tidak valid");
+  const parsedStoreId = parseUuidParam(storeId, "ID warung tidak valid");
   if (!parsedStoreId.ok) return parsedStoreId.response;
 
   const url = new URL(request.url);
@@ -16,7 +16,7 @@ export async function GET(
   if (rawCategoryId && rawCategoryId !== UNCATEGORIZED_CATEGORY_FILTER) {
     const parsedCat = parseUuidParam(
       rawCategoryId,
-      "ID Product Category tidak valid",
+      "ID kategori menu tidak valid",
     );
     if (!parsedCat.ok) return parsedCat.response;
   }
@@ -29,7 +29,7 @@ export async function GET(
 
   if (!catalog) {
     return NextResponse.json(
-      { error: "Store tidak ditemukan atau sedang nonaktif" },
+      { error: "Warung tidak ditemukan atau sedang nonaktif" },
       { status: 404 },
     );
   }

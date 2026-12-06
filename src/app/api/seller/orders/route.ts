@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   const parsedStatus = sellerOrderStatusFilterSchema.safeParse(rawStatus);
   if (!parsedStatus.success) {
     return NextResponse.json(
-      { error: "Filter status Order tidak valid" },
+      { error: "Saring status pesanan tidak valid" },
       { status: 400 },
     );
   }

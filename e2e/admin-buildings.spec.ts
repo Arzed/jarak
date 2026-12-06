@@ -37,7 +37,7 @@ test.describe("Building Management & QR Code E2E", () => {
     const sellerPage = await sellerContext.newPage();
     await sellerPage.goto("/login");
     await sellerPage.getByLabel("Email atau Nomor HP").fill("seller-t2@jarak.id");
-    await sellerPage.getByLabel("Password").fill("password123");
+    await sellerPage.getByLabel("Kata Sandi").fill("password123");
     await sellerPage.getByRole("button", { name: "Masuk" }).click();
     await expect(sellerPage).toHaveURL(/\/seller$/);
 
@@ -50,30 +50,30 @@ test.describe("Building Management & QR Code E2E", () => {
     const opsPage = await opsContext.newPage();
     await opsPage.goto("/login");
     await opsPage.getByLabel("Email atau Nomor HP").fill("platform-t2@jarak.id");
-    await opsPage.getByLabel("Password").fill("password123");
+    await opsPage.getByLabel("Kata Sandi").fill("password123");
     await opsPage.getByRole("button", { name: "Masuk" }).click();
     await expect(opsPage).toHaveURL(/\/admin\/buildings$/);
     await expect(
-      opsPage.getByRole("heading", { name: "Manajemen Building" }),
+      opsPage.getByRole("heading", { name: "Manajemen Gedung" }),
     ).toBeVisible();
 
     // 3. Create Building "Menara Sudirman" with default radius 200 m
-    await opsPage.getByRole("button", { name: "Tambah Building" }).first().click();
+    await opsPage.getByRole("button", { name: "Tambah Gedung" }).first().click();
     await expect(
-      opsPage.getByRole("dialog", { name: "Tambah Building" }),
+      opsPage.getByRole("dialog", { name: "Tambah Gedung" }),
     ).toBeVisible();
-    await opsPage.getByLabel("Nama Building").fill("Menara Sudirman");
-    await expect(opsPage.getByLabel("Slug URL")).toHaveValue("menara-sudirman");
+    await opsPage.getByLabel("Nama Gedung").fill("Menara Sudirman");
+    await expect(opsPage.getByLabel("Tautan URL")).toHaveValue("menara-sudirman");
     await opsPage
       .getByLabel("Alamat Lengkap")
       .fill("Jl. Jend. Sudirman Kav. 52, Jakarta");
-    await opsPage.getByLabel("Latitude").fill("-6.2245");
-    await opsPage.getByLabel("Longitude").fill("106.8098");
+    await opsPage.getByLabel("Garis Lintang").fill("-6.2245");
+    await opsPage.getByLabel("Garis Bujur").fill("106.8098");
     await expect(opsPage.getByLabel("Radius GPS (meter)")).toHaveValue("200");
-    await opsPage.getByRole("button", { name: "Simpan Building" }).click();
+    await opsPage.getByRole("button", { name: "Simpan Gedung" }).click();
 
     await expect(
-      opsPage.getByRole("dialog", { name: "Tambah Building" }),
+      opsPage.getByRole("dialog", { name: "Tambah Gedung" }),
     ).toBeHidden();
 
     const table = opsPage.getByRole("table");
@@ -84,9 +84,9 @@ test.describe("Building Management & QR Code E2E", () => {
     await expect(row.getByText("Aktif", { exact: true })).toBeVisible();
 
     // 4. Edit radius to 250 m & toggle status
-    await row.getByRole("button", { name: "Edit" }).click();
+    await row.getByRole("button", { name: "Ubah" }).click();
     await expect(
-      opsPage.getByRole("dialog", { name: "Edit Building" }),
+      opsPage.getByRole("dialog", { name: "Ubah Gedung" }),
     ).toBeVisible();
     await opsPage.getByLabel("Radius GPS (meter)").fill("250");
     await opsPage.getByRole("button", { name: "Simpan Perubahan" }).click();
@@ -101,11 +101,11 @@ test.describe("Building Management & QR Code E2E", () => {
     await expect(row.getByText("Aktif", { exact: true })).toBeVisible();
 
     // 5. Open QR Code dialog, verify rendering & PNG/SVG downloads
-    await row.getByRole("button", { name: "QR Code" }).click();
-    const qrDialog = opsPage.getByRole("dialog", { name: "QR Code Building" });
+    await row.getByRole("button", { name: "Kode QR" }).click();
+    const qrDialog = opsPage.getByRole("dialog", { name: "Kode QR Gedung" });
     await expect(qrDialog).toBeVisible();
     const qrImg = qrDialog.getByRole("img", {
-      name: "QR Code Menara Sudirman",
+      name: "Kode QR Menara Sudirman",
     });
     await expect(qrImg).toBeVisible();
     await expect

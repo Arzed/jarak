@@ -14,13 +14,13 @@ export function StoreLogoField({
   return (
     <ImageUploadField
       idPrefix="store-logo"
-      label="Foto / Logo Store (Opsional)"
-      alt="Logo Store"
+      label="Foto / Logo Warung (Opsional)"
+      alt="Logo Warung"
       value={value}
       onChange={onChange}
       error={error}
-      successToast="Foto Store berhasil diunggah"
-      errorToast="Gagal mengunggah foto Store"
+      successToast="Foto warung berhasil diunggah"
+      errorToast="Gagal mengunggah foto warung"
     />
   );
 }

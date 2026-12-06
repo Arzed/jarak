@@ -11,7 +11,7 @@ export const createUserSchema = z
     name: z.string().trim().min(2, "Nama minimal 2 karakter"),
     email: optionalEmailSchema,
     phone: optionalPhoneSchema,
-    password: z.string().min(8, "Password minimal 8 karakter"),
+    password: z.string().min(8, "Kata sandi minimal 8 karakter"),
     role: z.enum(USER_ROLES),
     isActive: z.boolean().default(true),
   })
@@ -57,7 +57,7 @@ export const updateUserSchema = z.object({
     .transform((val) => (val && val.length > 0 ? val : undefined))
     .refine(
       (val) => val === undefined || val.length >= 8,
-      "Password minimal 8 karakter",
+      "Kata sandi minimal 8 karakter",
     ),
   role: z.enum(USER_ROLES).optional(),
   isActive: z.boolean().optional(),

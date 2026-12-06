@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Seller Simplified Order Dashboard E2E", () => {
-  test("Seller completes Orders directly, toggles Paid, cancels ghost order, sees no Courier/Buyer WA/tracking chrome, and completes in-flight Order after Store deactivation", async ({
+  test("Seller views orders without payment status or completion actions, cancels ghost order, sees no Courier/Buyer WA/tracking chrome, and manages in-flight Order after Store deactivation", async ({
     browser,
     playwright,
   }) => {
@@ -57,14 +57,6 @@ test.describe("Seller Simplified Order Dashboard E2E", () => {
     });
     const productId = ((await prodRes.json()) as { product: { id: string } })
       .product.id;
-    const varRes = await sellerApi.post(
-      `/api/seller/products/${productId}/variants`,
-      {
-        data: { name: "Large", price: 24000, isAvailable: true },
-      },
-    );
-    const variantId = ((await varRes.json()) as { variant: { id: string } })
-      .variant.id;
 
     // Seed 2 Buyer Orders (without buyerWhatsapp)
     const buyerApi = await playwright.request.newContext({
@@ -80,7 +72,7 @@ test.describe("Seller Simplified Order Dashboard E2E", () => {
         latitude: -6.22,
         longitude: 106.82,
         lines: [
-          { productId, variantId, quantity: 2, notes: "Gula sedikit" },
+          { productId, quantity: 2, notes: "Gula sedikit" },
         ],
       },
     });
@@ -99,7 +91,7 @@ test.describe("Seller Simplified Order Dashboard E2E", () => {
         deliveryPoint: "Ruang 2B",
         latitude: -6.22,
         longitude: 106.82,
-        lines: [{ productId, variantId, quantity: 1 }],
+        lines: [{ productId, quantity: 1 }],
       },
     });
     expect(order2Res.status()).toBe(201);
@@ -114,15 +106,15 @@ test.describe("Seller Simplified Order Dashboard E2E", () => {
     const page = await sellerContext.newPage();
     await page.goto("/login");
     await page.getByLabel("Email atau Nomor HP").fill("seller-t7@jarak.id");
-    await page.getByLabel("Password").fill("password123");
+    await page.getByLabel("Kata Sandi").fill("password123");
     await page.getByRole("button", { name: "Masuk" }).click();
     await expect(page).toHaveURL(/\/seller$/);
     await expect(page.getByRole("link", { name: "Courier" })).toHaveCount(0);
 
-    await page.getByRole("link", { name: "Order", exact: true }).click();
+    await page.getByRole("link", { name: "Pesanan", exact: true }).click();
     await expect(page).toHaveURL(/\/seller\/orders$/);
     await expect(
-      page.getByRole("heading", { name: "Dashboard Order" }),
+      page.getByRole("heading", { name: "Dasbor Pesanan" }),
     ).toBeVisible();
 
     // 2. Open Order 1 Detail dialog -> check snapshot, notes, and absence of Buyer WA / Tracking links
@@ -136,15 +128,13 @@ test.describe("Seller Simplified Order Dashboard E2E", () => {
     await order1Card.getByRole("button", { name: "Detail" }).click();
 
     const detailDialog = page.getByRole("dialog", {
-      name: `Order ${order1.orderCode}`,
+      name: `Pesanan ${order1.orderCode}`,
     });
     await expect(detailDialog.getByText(/Dewi Pertama/)).toBeVisible();
     await expect(
-      detailDialog.getByText("Delivery Point: Lantai 10 Suite 10A"),
+      detailDialog.getByText("Titik Antar: Lantai 10 Suite 10A"),
     ).toBeVisible();
-    await expect(
-      detailDialog.getByText("Es Kopi T7 (Large) × 2"),
-    ).toBeVisible();
+    await expect(detailDialog.getByText("Es Kopi T7 × 2")).toBeVisible();
     await expect(detailDialog.getByText("Catatan: Gula sedikit")).toBeVisible();
     await expect(
       detailDialog.getByRole("link", { name: "WhatsApp Buyer" }),
@@ -152,18 +142,24 @@ test.describe("Seller Simplified Order Dashboard E2E", () => {
     await expect(
       detailDialog.getByRole("link", { name: "Lihat Tracking Buyer" }),
     ).toHaveCount(0);
-    await detailDialog.getByRole("button", { name: "Tutup" }).click();
-
-    // 3. Toggle Paid & complete Order 1 directly (PENDING -> COMPLETED)
-    const paySwitch = order1Card.getByRole("switch", {
-      name: `Status pembayaran ${order1.orderCode}`,
-    });
-    await paySwitch.click();
-    await expect(paySwitch).toBeChecked();
-
-    await order1Card.getByRole("button", { name: "Selesaikan Order" }).click();
+    await expect(detailDialog.getByRole("switch")).toHaveCount(0);
     await expect(
-      order1Card.getByText("Selesai", { exact: true }),
+      detailDialog.getByRole("button", { name: "Selesaikan Pesanan" }),
+    ).toHaveCount(0);
+    await detailDialog.getByRole("button", { name: "Tutup" }).first().click();
+
+    // 3. Verify no payment switches, Lunas/Belum Bayar badges, Selesaikan Pesanan, or Selesai filter
+    await expect(page.getByRole("switch")).toHaveCount(0);
+    await expect(page.getByText("Belum Bayar")).toHaveCount(0);
+    await expect(page.getByText("Lunas")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Selesaikan Pesanan" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("radio", { name: /^Selesai/ }),
+    ).toHaveCount(0);
+    await expect(
+      order1Card.getByText("Tercatat", { exact: true }),
     ).toBeVisible();
 
     // 4. Cancel ghost Order 2 via AlertDialog
@@ -173,18 +169,16 @@ test.describe("Seller Simplified Order Dashboard E2E", () => {
     await order2Card.getByRole("button", { name: "Batalkan" }).click();
     await page
       .getByRole("alertdialog")
-      .getByRole("button", { name: "Batalkan Order" })
+      .getByRole("button", { name: "Batalkan Pesanan" })
       .click();
     await expect(
       order2Card.getByText("Dibatalkan", { exact: true }),
     ).toBeVisible();
     await expect(
-      order2Card.getByRole("switch", {
-        name: `Status pembayaran ${order2.orderCode}`,
-      }),
-    ).toBeDisabled();
+      order2Card.getByRole("button", { name: "Batalkan" }),
+    ).toHaveCount(0);
 
-    // 5. Deactivate Store while Order 3 is in-flight -> new Order blocked (404), Seller completes Order 3
+    // 5. Deactivate Store while Order 3 is in-flight -> new Order blocked (404), Seller still manages Order 3
     const order3Res = await buyerApi.post("/api/public/orders", {
       data: {
         buildingSlug: "tower-t7",
@@ -193,7 +187,7 @@ test.describe("Seller Simplified Order Dashboard E2E", () => {
         deliveryPoint: "Resepsionis Lt. 1",
         latitude: -6.22,
         longitude: 106.82,
-        lines: [{ productId, variantId, quantity: 1 }],
+        lines: [{ productId, quantity: 1 }],
       },
     });
     expect(order3Res.status()).toBe(201);
@@ -213,20 +207,27 @@ test.describe("Seller Simplified Order Dashboard E2E", () => {
         deliveryPoint: "Lobby",
         latitude: -6.22,
         longitude: 106.82,
-        lines: [{ productId, variantId, quantity: 1 }],
+        lines: [{ productId, quantity: 1 }],
       },
     });
     expect(blockedOrderRes.status()).toBe(404);
 
     await page.reload();
-    await expect(page.getByText("Store Berstatus Inactive")).toBeVisible();
+    await expect(page.getByText("Warung Berstatus Nonaktif")).toBeVisible();
 
     const order3Card = page.locator('[data-slot="card"]', {
       hasText: order3.orderCode,
     });
-    await order3Card.getByRole("button", { name: "Selesaikan Order" }).click();
     await expect(
-      order3Card.getByText("Selesai", { exact: true }),
+      order3Card.getByText("Tercatat", { exact: true }),
+    ).toBeVisible();
+    await order3Card.getByRole("button", { name: "Batalkan" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Batalkan Pesanan" })
+      .click();
+    await expect(
+      order3Card.getByText("Dibatalkan", { exact: true }),
     ).toBeVisible();
 
     await sellerContext.close();

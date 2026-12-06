@@ -27,10 +27,10 @@ export function BuildingQrDialog({
           <DialogHeader>
             <div className="flex items-center gap-2">
               <QrCodeIcon className="size-5 text-primary" />
-              <DialogTitle>QR Code Building</DialogTitle>
+              <DialogTitle>Kode QR Gedung</DialogTitle>
             </div>
             <DialogDescription>
-              Cetak atau unduh QR Code untuk {building.name} menuju tautan{" "}
+              Cetak atau unduh Kode QR untuk {building.name} menuju tautan{" "}
               <span className="font-mono text-foreground">
                 /b/{building.slug}
               </span>
@@ -42,7 +42,7 @@ export function BuildingQrDialog({
             <div className="rounded-lg border bg-card p-3">
               <Image
                 src={`/api/admin/buildings/${building.id}/qr?format=svg&disposition=inline`}
-                alt={`QR Code ${building.name}`}
+                alt={`Kode QR ${building.name}`}
                 width={224}
                 height={224}
                 unoptimized

@@ -101,7 +101,7 @@ export function BuildingDiscovery({
             Pilih Lokasimu
           </h1>
           {state.status === "ready" && state.location.source === "demo" && (
-            <Badge variant="secondary">Mode Demo</Badge>
+            <Badge variant="secondary">Mode Simulasi</Badge>
           )}
         </div>
         {state.status === "ready" && (

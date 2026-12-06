@@ -5,7 +5,6 @@ import {
   orderItems,
   orders,
   products,
-  productVariants,
   stores,
 } from "@/db/schema";
 import { filterCatalogProducts } from "@/lib/buyer/filters";
@@ -17,7 +16,7 @@ import {
 } from "@/lib/cache/public-cache";
 import {
   listStoreCategories,
-  listStoreProductsWithVariants,
+  listStoreProducts,
 } from "@/lib/catalog/queries";
 
 export interface PublicBuildingRecord {
@@ -36,8 +35,6 @@ export interface PublicMatchedProductRecord {
   name: string;
   basePrice: number;
   isAvailable: boolean;
-  variantCount: number;
-  minVariantPrice: number | null;
 }
 
 export interface PublicStoreHeader {
@@ -179,42 +176,6 @@ export async function listPublicBuildingStores(
     .orderBy(asc(products.name));
 
   const productIds = productRows.map((p) => p.id);
-  const variantPriceStats = new Map<
-    string,
-    { count: number; minPrice: number; minAvailablePrice: number | null }
-  >();
-
-  if (productIds.length > 0) {
-    const variants = await db
-      .select({
-        productId: productVariants.productId,
-        price: productVariants.price,
-        isAvailable: productVariants.isAvailable,
-      })
-      .from(productVariants)
-      .where(inArray(productVariants.productId, productIds));
-
-    for (const v of variants) {
-      const prev = variantPriceStats.get(v.productId);
-      if (!prev) {
-        variantPriceStats.set(v.productId, {
-          count: 1,
-          minPrice: v.price,
-          minAvailablePrice: v.isAvailable ? v.price : null,
-        });
-      } else {
-        variantPriceStats.set(v.productId, {
-          count: prev.count + 1,
-          minPrice: Math.min(prev.minPrice, v.price),
-          minAvailablePrice: v.isAvailable
-            ? prev.minAvailablePrice === null
-              ? v.price
-              : Math.min(prev.minAvailablePrice, v.price)
-            : prev.minAvailablePrice,
-        });
-      }
-    }
-  }
 
   const soldQtyByProductId = new Map<string, number>();
   if (productIds.length > 0) {
@@ -257,14 +218,7 @@ export async function listPublicBuildingStores(
   for (const store of storeRows) {
     const storeProducts = productsByStore.get(store.id) ?? [];
     const topProducts: PublicBestsellerProductRecord[] = storeProducts
-      .filter((product) => {
-        if (!product.isAvailable) return false;
-        const stats = variantPriceStats.get(product.id);
-        if (stats && stats.count > 0 && stats.minAvailablePrice === null) {
-          return false;
-        }
-        return true;
-      })
+      .filter((product) => product.isAvailable)
       .sort((a, b) => {
         const diff =
           (soldQtyByProductId.get(b.id) ?? 0) -
@@ -273,15 +227,12 @@ export async function listPublicBuildingStores(
         return a.name.localeCompare(b.name);
       })
       .slice(0, 3)
-      .map((product) => {
-        const stats = variantPriceStats.get(product.id);
-        return {
-          id: product.id,
-          name: product.name,
-          imageUrl: product.imageUrl,
-          price: stats?.minAvailablePrice ?? product.basePrice,
-        };
-      });
+      .map((product) => ({
+        id: product.id,
+        name: product.name,
+        imageUrl: product.imageUrl,
+        price: product.basePrice,
+      }));
 
     if (!needle) {
       results.push({
@@ -303,17 +254,12 @@ export async function listPublicBuildingStores(
           product.name.toLowerCase().includes(needle) ||
           (product.description ?? "").toLowerCase().includes(needle),
       )
-      .map((product) => {
-        const stats = variantPriceStats.get(product.id);
-        return {
-          id: product.id,
-          name: product.name,
-          basePrice: product.basePrice,
-          isAvailable: product.isAvailable,
-          variantCount: stats?.count ?? 0,
-          minVariantPrice: stats ? stats.minPrice : null,
-        };
-      });
+      .map((product) => ({
+        id: product.id,
+        name: product.name,
+        basePrice: product.basePrice,
+        isAvailable: product.isAvailable,
+      }));
 
     if (storeMatches || matchedProducts.length > 0) {
       results.push({
@@ -362,7 +308,7 @@ export async function getPublicStoreCatalog(
 
   const [categories, allProducts] = await Promise.all([
     listStoreCategories(db, store.id),
-    listStoreProductsWithVariants(db, store.id),
+    listStoreProducts(db, store.id),
   ]);
 
   const filteredProducts = filterCatalogProducts(allProducts, options);

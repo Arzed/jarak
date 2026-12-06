@@ -203,48 +203,12 @@ export const products = pgTable(
 
 export type ProductRow = typeof products.$inferSelect;
 
-export const productVariants = pgTable(
-  "product_variants",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    productId: uuid("product_id")
-      .notNull()
-      .references(() => products.id, { onDelete: "cascade" }),
-    name: text("name").notNull(),
-    price: integer("price").notNull(),
-    isAvailable: boolean("is_available").notNull().default(true),
-    sortOrder: integer("sort_order").notNull().default(0),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [
-    check("product_variants_price_check", sql`${table.price} >= 0`),
-    check("product_variants_sort_order_check", sql`${table.sortOrder} >= 0`),
-    index("product_variants_product_id_idx").on(table.productId),
-    uniqueIndex("product_variants_product_name_unique").on(
-      table.productId,
-      table.name,
-    ),
-  ],
-);
-
-export type ProductVariantRow = typeof productVariants.$inferSelect;
-
 export const orderStatusEnum = pgEnum("order_status", [
   "PENDING",
-  "COMPLETED",
   "CANCELLED",
 ]);
 
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
-
-export const paymentStatusEnum = pgEnum("payment_status", ["UNPAID", "PAID"]);
-
-export type PaymentStatus = (typeof paymentStatusEnum.enumValues)[number];
 
 export const orders = pgTable(
   "orders",
@@ -264,9 +228,6 @@ export const orders = pgTable(
     buyerLongitude: doublePrecision("buyer_longitude").notNull(),
     distanceMeters: integer("distance_meters").notNull(),
     status: orderStatusEnum("status").notNull().default("PENDING"),
-    paymentStatus: paymentStatusEnum("payment_status")
-      .notNull()
-      .default("UNPAID"),
     subtotal: integer("subtotal").notNull(),
     deliveryFee: integer("delivery_fee").notNull(),
     total: integer("total").notNull(),
@@ -299,11 +260,7 @@ export const orderItems = pgTable(
     productId: uuid("product_id").references(() => products.id, {
       onDelete: "set null",
     }),
-    variantId: uuid("variant_id").references(() => productVariants.id, {
-      onDelete: "set null",
-    }),
     productNameSnapshot: text("product_name_snapshot").notNull(),
-    variantNameSnapshot: text("variant_name_snapshot"),
     unitPriceSnapshot: integer("unit_price_snapshot").notNull(),
     quantity: integer("quantity").notNull(),
     lineSubtotal: integer("line_subtotal").notNull(),

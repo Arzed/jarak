@@ -135,10 +135,10 @@ function StoreModerationDialogBody({
         error?: string;
       };
       if (!response.ok || !data.store) {
-        setServerError(data.error ?? "Gagal memperbarui moderasi Store");
+        setServerError(data.error ?? "Gagal memperbarui moderasi warung");
         return;
       }
-      toast.success(`Store ${data.store.name} berhasil diperbarui`);
+      toast.success(`Warung ${data.store.name} berhasil diperbarui`);
       onSaved(data.store);
       onOpenChange(false);
     } catch {
@@ -149,9 +149,9 @@ function StoreModerationDialogBody({
   return (
     <DialogContent className="sm:max-w-md">
       <DialogHeader>
-        <DialogTitle>Kelola Store</DialogTitle>
+        <DialogTitle>Kelola Warung</DialogTitle>
         <DialogDescription>
-          Atur status aktivasi atau pindahkan Building operasional milik{" "}
+          Atur status aktivasi atau pindahkan gedung operasional milik{" "}
           {store.name}.
         </DialogDescription>
       </DialogHeader>
@@ -168,7 +168,7 @@ function StoreModerationDialogBody({
 
           <FieldGroup>
             <Field data-invalid={Boolean(errors.buildingId) || undefined}>
-              <FieldLabel htmlFor="mod-building">Building</FieldLabel>
+              <FieldLabel htmlFor="mod-building">Gedung</FieldLabel>
               <Controller
                 name="buildingId"
                 control={control}
@@ -179,7 +179,7 @@ function StoreModerationDialogBody({
                       className="min-h-10 w-full"
                       aria-invalid={Boolean(errors.buildingId)}
                     >
-                      <SelectValue placeholder="Pilih Building" />
+                      <SelectValue placeholder="Pilih gedung" />
                     </SelectTrigger>
                     <SelectContent position="popper">
                       <SelectGroup>
@@ -205,7 +205,7 @@ function StoreModerationDialogBody({
 
             <Field orientation="horizontal">
               <FieldLabel htmlFor="mod-active" className="flex-1">
-                Status Store Aktif
+                Status Warung Aktif
               </FieldLabel>
               <Controller
                 name="isActive"

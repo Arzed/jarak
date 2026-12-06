@@ -88,7 +88,7 @@ export async function requireSellerStore(
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Buat profil Store terlebih dahulu sebelum mengelola katalog" },
+        { error: "Buat profil warung terlebih dahulu sebelum mengelola katalog" },
         { status: 404 },
       ),
     };
@@ -114,7 +114,7 @@ export async function requireSellerStoreProduct(
   const auth = await requireSellerStore(request);
   if (!auth.ok) return auth;
 
-  const parsedProductId = parseUuidParam(rawProductId, "ID Product tidak valid");
+  const parsedProductId = parseUuidParam(rawProductId, "ID menu tidak valid");
   if (!parsedProductId.ok) return parsedProductId;
 
   const [product] = await auth.db
@@ -132,7 +132,7 @@ export async function requireSellerStoreProduct(
     return {
       ok: false,
       response: NextResponse.json(
-        { error: "Product tidak ditemukan" },
+        { error: "Menu tidak ditemukan" },
         { status: 404 },
       ),
     };

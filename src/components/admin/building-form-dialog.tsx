@@ -147,14 +147,14 @@ function BuildingFormDialogBody({
       };
 
       if (!response.ok || !data.building) {
-        setServerError(data.error ?? "Gagal menyimpan data Building");
+        setServerError(data.error ?? "Gagal menyimpan data gedung");
         return;
       }
 
       toast.success(
         mode === "create"
-          ? "Building berhasil dibuat"
-          : "Data Building berhasil diperbarui",
+          ? "Gedung berhasil dibuat"
+          : "Data gedung berhasil diperbarui",
       );
       onSaved(data.building, mode);
       onOpenChange(false);
@@ -167,12 +167,12 @@ function BuildingFormDialogBody({
     <DialogContent className="sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>
-          {mode === "create" ? "Tambah Building" : "Edit Building"}
+          {mode === "create" ? "Tambah Gedung" : "Ubah Gedung"}
         </DialogTitle>
         <DialogDescription>
           {mode === "create"
-            ? "Daftarkan Building baru beserta koordinat GPS dan radius pengantaran."
-            : "Perbarui detail lokasi, radius geofence, atau status keaktifan Building."}
+            ? "Daftarkan gedung baru beserta koordinat GPS dan radius pengantaran."
+            : "Perbarui detail lokasi, radius jangkauan, atau status keaktifan gedung."}
         </DialogDescription>
       </DialogHeader>
 
@@ -188,7 +188,7 @@ function BuildingFormDialogBody({
 
           <FieldGroup>
             <Field data-invalid={Boolean(errors.name) || undefined}>
-              <FieldLabel htmlFor="building-name">Nama Building</FieldLabel>
+              <FieldLabel htmlFor="building-name">Nama Gedung</FieldLabel>
               <Input
                 id="building-name"
                 placeholder="Menara Sudirman"
@@ -208,7 +208,7 @@ function BuildingFormDialogBody({
             </Field>
 
             <Field data-invalid={Boolean(errors.slug) || undefined}>
-              <FieldLabel htmlFor="building-slug">Slug URL</FieldLabel>
+              <FieldLabel htmlFor="building-slug">Tautan URL</FieldLabel>
               <Input
                 id="building-slug"
                 placeholder="menara-sudirman"
@@ -221,7 +221,7 @@ function BuildingFormDialogBody({
                 }}
               />
               <FieldDescription>
-                Tautan QR Code: <span className="font-mono">/b/{slugPreview}</span>
+                Tautan Kode QR: <span className="font-mono">/b/{slugPreview}</span>
               </FieldDescription>
               <FieldError errors={[errors.slug]} />
             </Field>
@@ -239,7 +239,7 @@ function BuildingFormDialogBody({
 
             <FieldGroup className="grid grid-cols-1 sm:grid-cols-2">
               <Field data-invalid={Boolean(errors.latitude) || undefined}>
-                <FieldLabel htmlFor="building-latitude">Latitude</FieldLabel>
+                <FieldLabel htmlFor="building-latitude">Garis Lintang</FieldLabel>
                 <Input
                   id="building-latitude"
                   type="number"
@@ -253,7 +253,7 @@ function BuildingFormDialogBody({
               </Field>
 
               <Field data-invalid={Boolean(errors.longitude) || undefined}>
-                <FieldLabel htmlFor="building-longitude">Longitude</FieldLabel>
+                <FieldLabel htmlFor="building-longitude">Garis Bujur</FieldLabel>
                 <Input
                   id="building-longitude"
                   type="number"
@@ -282,14 +282,14 @@ function BuildingFormDialogBody({
                 {...register("radiusMeters")}
               />
               <FieldDescription>
-                Batas jarak maksimal Buyer untuk memesan (default 200 m).
+                Batas jarak maksimal pembeli untuk memesan (bawaan 200 m).
               </FieldDescription>
               <FieldError errors={[errors.radiusMeters]} />
             </Field>
 
             <Field orientation="horizontal">
               <FieldLabel htmlFor="building-active" className="flex-1">
-                Status Building Aktif
+                Status Gedung Aktif
               </FieldLabel>
               <Controller
                 name="isActive"
@@ -318,7 +318,7 @@ function BuildingFormDialogBody({
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting && <Spinner data-icon="inline-start" />}
             <span>
-              {mode === "create" ? "Simpan Building" : "Simpan Perubahan"}
+              {mode === "create" ? "Simpan Gedung" : "Simpan Perubahan"}
             </span>
           </Button>
         </DialogFooter>

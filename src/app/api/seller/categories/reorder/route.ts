@@ -14,7 +14,7 @@ export async function PATCH(request: Request) {
   const body = await parseJsonBody(
     request,
     reorderCategoriesSchema,
-    "Urutan Product Category tidak valid",
+    "Urutan kategori menu tidak valid",
   );
   if (!body.ok) return body.response;
 
@@ -24,7 +24,7 @@ export async function PATCH(request: Request) {
   for (const id of body.data.categoryIds) {
     if (!existingIds.has(id)) {
       return NextResponse.json(
-        { error: "Product Category tidak ditemukan di Store ini" },
+        { error: "Kategori menu tidak ditemukan di warung ini" },
         { status: 404 },
       );
     }
@@ -32,7 +32,7 @@ export async function PATCH(request: Request) {
 
   if (body.data.categoryIds.length !== existing.length) {
     return NextResponse.json(
-      { error: "Daftar Product Category harus mencakup seluruh kategori Store" },
+      { error: "Daftar kategori menu harus mencakup seluruh kategori warung" },
       { status: 400 },
     );
   }

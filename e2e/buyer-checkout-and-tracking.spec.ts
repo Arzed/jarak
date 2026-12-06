@@ -53,16 +53,8 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
       data: { isActive: true },
     });
 
-    const kopiRes = await apiA.post("/api/seller/products", {
+    await apiA.post("/api/seller/products", {
       data: { name: "Es Kopi T6", basePrice: 18000, isAvailable: true },
-    });
-    const kopiId = ((await kopiRes.json()) as { product: { id: string } })
-      .product.id;
-    await apiA.post(`/api/seller/products/${kopiId}/variants`, {
-      data: { name: "Regular", price: 18000, isAvailable: true },
-    });
-    await apiA.post(`/api/seller/products/${kopiId}/variants`, {
-      data: { name: "Large", price: 24000, isAvailable: true },
     });
 
     // Store B: Active + Open
@@ -157,7 +149,7 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     });
     expect(outsideApiRes.status()).toBe(403);
 
-    // 2. Inside-radius Buyer adds variant + note on Store A -> reload verifies cart persistence
+    // 2. Inside-radius Buyer adds item + note on Store A -> reload verifies cart persistence
     const insideCtx = await browser.newContext({
       permissions: ["geolocation"],
       geolocation: { latitude: -6.2201, longitude: 106.82 },
@@ -178,15 +170,14 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
 
     await page
       .locator('[data-slot="card"]', { hasText: "Es Kopi T6" })
-      .getByRole("button", { name: "Tambah" })
+      .getByText("Es Kopi T6")
       .click();
-    await page.getByRole("radio", { name: /Large/ }).click();
     await page.getByLabel("Catatan Menu (Opsional)").fill("Es sedikit");
     await page.getByRole("button", { name: /Tambah ke Keranjang/ }).click();
 
     const cartBar = page.locator('[data-testid="cart-bar"]');
     await expect(cartBar.getByText("Kopi T6 A")).toBeVisible();
-    await expect(cartBar.getByText(/Rp\s*24\.000/)).toBeVisible();
+    await expect(cartBar.getByText(/Rp\s*18\.000/)).toBeVisible();
 
     // Floating cart works directly from Building Detail without redirecting first
     await page.goto("/b/tower-t6");
@@ -195,7 +186,7 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     await expect(
       page.getByRole("dialog", { name: "Keranjang & Pesan via WhatsApp" }),
     ).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "Tutup" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Tutup" }).first().click();
 
     // 3. Visit Store B -> quick-add triggers single-Store AlertDialog confirmation
     await page.goto(`/b/tower-t6/stores/${storeBId}`);
@@ -225,15 +216,20 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
       .click();
     await expect(cartBar.getByText(/Rp\s*25\.000/)).toBeVisible();
 
-    // 4. Open checkout -> read-only Building, compact layout fits mobile without scroll, green WA button -> 1-click Pesan via WhatsApp
-    await page.setViewportSize({ width: 390, height: 844 });
+    // 4. Open checkout -> read-only Building, compact layout fits narrow mobile without scroll/overflow, green WA button -> 1-click Pesan via WhatsApp
+    await page.setViewportSize({ width: 360, height: 800 });
     await cartBar.getByRole("button").click();
     const checkoutDialog = page.getByRole("dialog", {
       name: "Keranjang & Pesan via WhatsApp",
     });
     await expect(checkoutDialog.getByLabel("Nomor WhatsApp")).toHaveCount(0);
 
-    const buildingInput = checkoutDialog.getByLabel("Building");
+    const dialogBox = await checkoutDialog.boundingBox();
+    expect(dialogBox).not.toBeNull();
+    expect(dialogBox!.x).toBeGreaterThanOrEqual(0);
+    expect(dialogBox!.x + dialogBox!.width).toBeLessThanOrEqual(360);
+
+    const buildingInput = checkoutDialog.getByLabel("Gedung");
     await expect(buildingInput).toHaveValue("Tower T6");
     await expect(buildingInput).toHaveAttribute("readonly", "");
 
@@ -241,6 +237,11 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
       name: /Pesan via WhatsApp/,
     });
     await expect(waSubmitButton).toBeInViewport();
+    const waBtnBox = await waSubmitButton.boundingBox();
+    expect(waBtnBox).not.toBeNull();
+    expect(waBtnBox!.x + waBtnBox!.width).toBeLessThanOrEqual(
+      dialogBox!.x + dialogBox!.width,
+    );
     await expect(waSubmitButton.locator("svg")).toBeVisible();
     const waBgColor = await waSubmitButton.evaluate(
       (el) => getComputedStyle(el).backgroundColor,
@@ -252,9 +253,14 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
       .evaluate((el) => ({
         scrollHeight: el.scrollHeight,
         clientHeight: el.clientHeight,
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
       }));
     expect(scrollMetrics.scrollHeight).toBeLessThanOrEqual(
       scrollMetrics.clientHeight,
+    );
+    expect(scrollMetrics.scrollWidth).toBeLessThanOrEqual(
+      scrollMetrics.clientWidth,
     );
 
     await checkoutDialog.getByRole("button", { name: "Tambah Soto T6" }).click();
@@ -262,7 +268,7 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
 
     await checkoutDialog.getByLabel("Nama Lengkap").fill("Andi Wijaya");
     await checkoutDialog
-      .getByLabel("Titik Antar (Delivery Point)")
+      .getByLabel("Titik Antar")
       .fill("Lantai 8 Ruang 8B");
     await checkoutDialog
       .getByRole("button", { name: /Tambah catatan pesanan/i })
@@ -295,15 +301,15 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     expect(decodedText).toContain("Halo *Warung T6 B*");
     expect(decodedText).toContain("*Saya pesan:*");
     expect(decodedText).toContain("1. Soto T6 x2");
-    expect(decodedText).toContain("*Dibayar* COD");
+    expect(decodedText).toContain("*Dibayar* Bayar di Tempat");
     expect(decodedText).toContain("*Untuk dikirim ke:*");
     expect(decodedText).toContain("Nama: Andi Wijaya");
-    expect(decodedText).toContain("Building: Tower T6");
+    expect(decodedText).toContain("Gedung: Tower T6");
     expect(decodedText).toContain("Titik kirim: Lantai 8 Ruang 8B");
     expect(decodedText).toContain("Catatan: Tolong bawa sendok");
-    expect(decodedText).toMatch(/Referensi pesanan: https?:\/\/[^\s]+/);
+    expect(decodedText).not.toContain("Referensi pesanan:");
     expect(decodedText).toContain("ID pesan: JRK-");
-    expect(decodedText).toMatch(/Link Pesanan: https?:\/\/[^\s]+\/seller\/orders/);
+    expect(decodedText).toMatch(/Tautan Pesanan: https?:\/\/[^\s]+\/seller\/orders/);
     expect(decodedText).not.toContain("/track/");
 
     // Background order persistence completes with 201 and matching orderCode
@@ -314,7 +320,7 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     };
     expect(decodedText).toContain(`ID pesan: ${bgOrderPayload.order.orderCode}`);
 
-    await confirmDialog.getByRole("button", { name: "Tutup" }).click();
+    await confirmDialog.getByRole("button", { name: "Tutup" }).first().click();
 
     // 5. Re-add item and reopen checkout -> localStorage auto-fills Nama Lengkap & Delivery Point
     await page
@@ -329,9 +335,9 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
       "Andi Wijaya",
     );
     await expect(
-      secondCheckout.getByLabel("Titik Antar (Delivery Point)"),
+      secondCheckout.getByLabel("Titik Antar"),
     ).toHaveValue("Lantai 8 Ruang 8B");
-    await secondCheckout.getByRole("button", { name: "Tutup" }).click();
+    await secondCheckout.getByRole("button", { name: "Tutup" }).first().click();
 
     // 5b. Visiting a different Building keeps global buyerName while isolating deliveryPoint per Building
     await page.goto(`/b/tower-t6-dua/stores/${storeCId}`);
@@ -350,13 +356,13 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     await expect(otherBuildingCheckout.getByLabel("Nama Lengkap")).toHaveValue(
       "Andi Wijaya",
     );
-    await expect(otherBuildingCheckout.getByLabel("Building")).toHaveValue(
+    await expect(otherBuildingCheckout.getByLabel("Gedung")).toHaveValue(
       "Tower T6 Dua",
     );
     await expect(
-      otherBuildingCheckout.getByLabel("Titik Antar (Delivery Point)"),
+      otherBuildingCheckout.getByLabel("Titik Antar"),
     ).toHaveValue("");
-    await otherBuildingCheckout.getByRole("button", { name: "Tutup" }).click();
+    await otherBuildingCheckout.getByRole("button", { name: "Tutup" }).first().click();
 
     // 6. Homepage does NOT render Riwayat Order Terakhir
     await page.goto("/");

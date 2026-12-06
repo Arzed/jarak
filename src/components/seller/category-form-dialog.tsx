@@ -70,14 +70,14 @@ function CategoryFormDialogBody({
         error?: string;
       };
       if (!response.ok || !data.category) {
-        setServerError(data.error ?? "Gagal menyimpan Product Category");
+        setServerError(data.error ?? "Gagal menyimpan kategori menu");
         return;
       }
 
       toast.success(
         isEditing
-          ? "Product Category berhasil diperbarui"
-          : "Product Category berhasil ditambahkan",
+          ? "Kategori menu berhasil diperbarui"
+          : "Kategori menu berhasil ditambahkan",
       );
       onSaved(data.category, isEditing ? "edit" : "create");
       onOpenChange(false);
@@ -90,10 +90,10 @@ function CategoryFormDialogBody({
     <DialogContent className="sm:max-w-md">
       <DialogHeader>
         <DialogTitle>
-          {isEditing ? "Edit Product Category" : "Tambah Product Category"}
+          {isEditing ? "Ubah Kategori Menu" : "Tambah Kategori Menu"}
         </DialogTitle>
         <DialogDescription>
-          Kelompokkan daftar Product di Store agar Buyer mudah memilih.
+          Kelompokkan daftar menu di warung agar pembeli mudah memilih.
         </DialogDescription>
       </DialogHeader>
 
@@ -110,7 +110,7 @@ function CategoryFormDialogBody({
           <FieldGroup>
             <Field data-invalid={Boolean(errors.name) || undefined}>
               <FieldLabel htmlFor="category-name">
-                Nama Product Category
+                Nama Kategori Menu
               </FieldLabel>
               <Input
                 id="category-name"

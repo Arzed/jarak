@@ -6,7 +6,7 @@ export const loginSchema = z.object({
     .string()
     .trim()
     .min(3, "Masukkan email atau nomor HP yang valid"),
-  password: z.string().min(6, "Password minimal 6 karakter"),
+  password: z.string().min(6, "Kata sandi minimal 6 karakter"),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
@@ -48,7 +48,7 @@ export const sellerRegisterFormSchema = z
         (val) => val === "" || optionalPhoneSchema.safeParse(val).success,
         "Nomor HP harus 9–15 digit angka",
       ),
-    password: z.string().min(8, "Password minimal 8 karakter"),
+    password: z.string().min(8, "Kata sandi minimal 8 karakter"),
   })
   .refine((data) => data.email !== "" || data.phone !== "", {
     message: "Isi minimal salah satu: email atau nomor HP",
@@ -62,7 +62,7 @@ export const sellerRegisterSchema = z
     name: z.string().trim().min(2, "Nama minimal 2 karakter").max(120),
     email: optionalEmailSchema,
     phone: optionalPhoneSchema,
-    password: z.string().min(8, "Password minimal 8 karakter"),
+    password: z.string().min(8, "Kata sandi minimal 8 karakter"),
   })
   .refine((data) => Boolean(data.email || data.phone), {
     message: "Isi minimal salah satu: email atau nomor HP",

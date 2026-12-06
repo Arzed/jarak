@@ -78,7 +78,7 @@ function UserActions({
       />
       <Button variant="outline" size="sm" onClick={onEdit}>
         <PencilIcon data-icon="inline-start" />
-        <span>Edit</span>
+        <span>Ubah</span>
       </Button>
     </div>
   );
@@ -112,7 +112,7 @@ export function UsersManager({
         tone: "text-destructive",
       },
       {
-        label: "Platform Admin",
+        label: "Admin Platform",
         value: platformAdminCount,
         tone: "text-foreground",
       },
@@ -191,7 +191,7 @@ export function UsersManager({
             Manajemen Pengguna
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola akun Platform Admin, Seller, dan Super Admin beserta
+            Kelola akun Admin Platform, Penjual, dan Admin Utama beserta
             status keaktifannya.
           </p>
         </div>
@@ -221,7 +221,7 @@ export function UsersManager({
         <CardHeader>
           <CardTitle>Daftar Akun</CardTitle>
           <CardDescription>
-            Menonaktifkan pengguna langsung menghapus seluruh sesi login aktif
+            Menonaktifkan pengguna langsung menghapus seluruh sesi masuk aktif
             milik akun tersebut.
           </CardDescription>
         </CardHeader>
@@ -246,14 +246,14 @@ export function UsersManager({
               onValueChange={(value) => setRoleFilter(value as RoleFilter)}
             >
               <SelectTrigger
-                aria-label="Filter role"
+                aria-label="Saring peran"
                 className="min-h-10 w-full sm:w-52"
               >
-                <SelectValue placeholder="Semua Role" />
+                <SelectValue placeholder="Semua Peran" />
               </SelectTrigger>
               <SelectContent position="popper">
                 <SelectGroup>
-                  <SelectItem value="ALL">Semua Role</SelectItem>
+                  <SelectItem value="ALL">Semua Peran</SelectItem>
                   {USER_ROLES.map((role) => (
                     <SelectItem key={role} value={role}>
                       {ROLE_LABELS[role]}
@@ -340,7 +340,7 @@ export function UsersManager({
                     <TableRow>
                       <TableHead>Nama</TableHead>
                       <TableHead>Kontak</TableHead>
-                      <TableHead>Role</TableHead>
+                      <TableHead>Peran</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Aksi</TableHead>
                     </TableRow>

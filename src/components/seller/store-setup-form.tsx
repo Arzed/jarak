@@ -85,10 +85,10 @@ export function StoreSetupForm({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Setup Store</CardTitle>
+          <CardTitle>Pengaturan Warung</CardTitle>
           <CardDescription>
-            Anda memerlukan minimal satu Building aktif sebelum mendaftarkan
-            Store.
+            Anda memerlukan minimal satu gedung aktif sebelum mendaftarkan
+            warung.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -97,9 +97,9 @@ export function StoreSetupForm({
               <EmptyMedia variant="icon">
                 <Building2Icon />
               </EmptyMedia>
-              <EmptyTitle>Belum ada Building aktif</EmptyTitle>
+              <EmptyTitle>Belum ada gedung aktif</EmptyTitle>
               <EmptyDescription>
-                Hubungi Platform Admin untuk mengaktifkan Building tempat Store
+                Hubungi Admin Platform untuk mengaktifkan gedung tempat warung
                 Anda beroperasi.
               </EmptyDescription>
             </EmptyHeader>
@@ -126,10 +126,10 @@ export function StoreSetupForm({
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        setServerError(data.error ?? "Gagal membuat Store");
+        setServerError(data.error ?? "Gagal membuat warung");
         return;
       }
-      toast.success("Store berhasil dibuat dan menunggu aktivasi Platform Admin");
+      toast.success("Warung berhasil dibuat dan menunggu aktivasi Admin Platform");
       router.refresh();
     } catch {
       setServerError("Terjadi gangguan jaringan. Silakan coba lagi.");
@@ -141,11 +141,11 @@ export function StoreSetupForm({
       <CardHeader>
         <div className="flex items-center gap-2">
           <StoreIcon className="size-5 text-primary" />
-          <CardTitle>Lengkapi Profil Store Anda</CardTitle>
+          <CardTitle>Lengkapi Profil Warung Anda</CardTitle>
         </div>
         <CardDescription>
-          Setiap Seller memiliki satu Store di satu Building. Store baru mulai
-          dalam status Inactive sampai diaktifkan oleh Platform Admin.
+          Setiap penjual memiliki satu warung di satu gedung. Warung baru mulai
+          dalam status Nonaktif sampai diaktifkan oleh Admin Platform.
         </CardDescription>
       </CardHeader>
 
@@ -154,7 +154,7 @@ export function StoreSetupForm({
           {serverError && (
             <Alert variant="destructive">
               <AlertCircleIcon />
-              <AlertTitle>Gagal Menyimpan Store</AlertTitle>
+              <AlertTitle>Gagal Menyimpan Warung</AlertTitle>
               <AlertDescription>{serverError}</AlertDescription>
             </Alert>
           )}
@@ -162,7 +162,7 @@ export function StoreSetupForm({
           <FieldGroup>
             <Field data-invalid={Boolean(errors.buildingId) || undefined}>
               <FieldLabel htmlFor="setup-building">
-                Building Tempat Beroperasi
+                Gedung Tempat Beroperasi
               </FieldLabel>
               <Controller
                 name="buildingId"
@@ -174,7 +174,7 @@ export function StoreSetupForm({
                       className="min-h-10 w-full"
                       aria-invalid={Boolean(errors.buildingId)}
                     >
-                      <SelectValue placeholder="Pilih satu Building" />
+                      <SelectValue placeholder="Pilih satu gedung" />
                     </SelectTrigger>
                     <SelectContent position="popper">
                       <SelectGroup>
@@ -189,8 +189,8 @@ export function StoreSetupForm({
                 )}
               />
               <FieldDescription>
-                Setelah dibuat, perpindahan Building hanya dapat dilakukan oleh
-                Platform Admin.
+                Setelah dibuat, perpindahan gedung hanya dapat dilakukan oleh
+                Admin Platform.
               </FieldDescription>
               <FieldError errors={[errors.buildingId]} />
             </Field>
@@ -200,8 +200,8 @@ export function StoreSetupForm({
               control={control}
               errors={errors}
               idPrefix="setup"
-              whatsappDescription="Otomatis diformat ke 62... untuk tautan checkout Buyer."
-              deliveryFeeDescription="Biaya antar flat per Order (default Rp0)."
+              whatsappDescription="Otomatis diformat ke 62... untuk tautan pemesanan pembeli."
+              deliveryFeeDescription="Biaya antar tetap per pesanan (bawaan Rp0)."
             />
           </FieldGroup>
         </CardContent>
@@ -217,7 +217,7 @@ export function StoreSetupForm({
             ) : (
               <StoreIcon data-icon="inline-start" />
             )}
-            <span>{isSubmitting ? "Menyimpan..." : "Buat Store"}</span>
+            <span>{isSubmitting ? "Menyimpan..." : "Buat Warung"}</span>
           </Button>
         </CardFooter>
       </form>

@@ -13,14 +13,14 @@ export async function POST(request: Request) {
   const body = await parseJsonBody(
     request,
     loginSchema,
-    "Data login tidak valid",
+    "Data masuk tidak valid",
   );
   if (!body.ok) return body.response;
 
   const { type, value } = classifyIdentifier(body.data.identifier);
   if (type === "phone" && !/^\d{9,15}$/.test(value)) {
     return NextResponse.json(
-      { error: "Email/nomor HP atau password salah" },
+      { error: "Email/nomor HP atau kata sandi salah" },
       { status: 401 },
     );
   }
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
   if (!found) {
     return NextResponse.json(
-      { error: "Email/nomor HP atau password salah" },
+      { error: "Email/nomor HP atau kata sandi salah" },
       { status: 401 },
     );
   }
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   );
   if (!passwordValid) {
     return NextResponse.json(
-      { error: "Email/nomor HP atau password salah" },
+      { error: "Email/nomor HP atau kata sandi salah" },
       { status: 401 },
     );
   }

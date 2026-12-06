@@ -43,7 +43,7 @@ export function StoreProfileFields<TValues extends StoreEditFormValues>({
   return (
     <>
       <Field data-invalid={Boolean(errors.name) || undefined}>
-        <FieldLabel htmlFor={`${idPrefix}-store-name`}>Nama Store</FieldLabel>
+        <FieldLabel htmlFor={`${idPrefix}-store-name`}>Nama Warung</FieldLabel>
         <Input
           id={`${idPrefix}-store-name`}
           placeholder="Kopi Lantai 3"
@@ -56,7 +56,7 @@ export function StoreProfileFields<TValues extends StoreEditFormValues>({
 
       <Field data-invalid={Boolean(errors.description) || undefined}>
         <FieldLabel htmlFor={`${idPrefix}-store-desc`}>
-          Deskripsi Store (Opsional)
+          Deskripsi Warung (Opsional)
         </FieldLabel>
         <Textarea
           id={`${idPrefix}-store-desc`}
@@ -86,7 +86,7 @@ export function StoreProfileFields<TValues extends StoreEditFormValues>({
 
         <Field data-invalid={Boolean(errors.deliveryFee) || undefined}>
           <FieldLabel htmlFor={`${idPrefix}-store-fee`}>
-            Delivery Fee (Rp)
+            Ongkir (Rp)
           </FieldLabel>
           <Input
             id={`${idPrefix}-store-fee`}

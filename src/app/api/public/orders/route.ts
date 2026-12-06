@@ -6,7 +6,6 @@ import {
   orderItems,
   orders,
   products,
-  productVariants,
   stores,
 } from "@/db/schema";
 import { isUniqueViolation } from "@/lib/auth/guards";
@@ -21,7 +20,7 @@ export async function POST(request: Request) {
   const body = await parseJsonBody(
     request,
     createOrderSchema,
-    "Data checkout Order tidak valid",
+    "Data pemesanan tidak valid",
   );
   if (!body.ok) return body.response;
 
@@ -38,7 +37,7 @@ export async function POST(request: Request) {
 
   if (!building) {
     return NextResponse.json(
-      { error: "Building tidak ditemukan atau sedang nonaktif" },
+      { error: "Gedung tidak ditemukan atau sedang nonaktif" },
       { status: 404 },
     );
   }
@@ -71,14 +70,14 @@ export async function POST(request: Request) {
 
   if (!store) {
     return NextResponse.json(
-      { error: "Store tidak ditemukan atau sedang nonaktif" },
+      { error: "Warung tidak ditemukan atau sedang nonaktif" },
       { status: 404 },
     );
   }
 
   if (!store.isOpen) {
     return NextResponse.json(
-      { error: `${store.name} sedang Tutup dan tidak menerima Order` },
+      { error: `${store.name} sedang Tutup dan tidak menerima pesanan` },
       { status: 409 },
     );
   }
@@ -91,29 +90,9 @@ export async function POST(request: Request) {
 
   const productById = new Map(productRows.map((p) => [p.id, p]));
 
-  const variantRows =
-    productRows.length > 0
-      ? await db
-          .select()
-          .from(productVariants)
-          .where(inArray(productVariants.productId, productIds))
-      : [];
-
-  const variantsByProductId = new Map<string, typeof variantRows>();
-  for (const variant of variantRows) {
-    const existing = variantsByProductId.get(variant.productId);
-    if (existing) {
-      existing.push(variant);
-    } else {
-      variantsByProductId.set(variant.productId, [variant]);
-    }
-  }
-
   const preparedLines: Array<{
     productId: string;
-    variantId: string | null;
     productNameSnapshot: string;
-    variantNameSnapshot: string | null;
     unitPriceSnapshot: number;
     quantity: number;
     lineSubtotal: number;
@@ -124,72 +103,26 @@ export async function POST(request: Request) {
     const product = productById.get(line.productId);
     if (!product) {
       return NextResponse.json(
-        { error: "Salah satu Product tidak ditemukan di Store ini" },
+        { error: "Salah satu menu tidak ditemukan di warung ini" },
         { status: 400 },
       );
     }
     if (!product.isAvailable) {
       return NextResponse.json(
-        { error: `${product.name} sedang habis (Unavailable)` },
+        { error: `${product.name} sedang habis` },
         { status: 409 },
       );
     }
 
-    const productVariantList = variantsByProductId.get(product.id) ?? [];
-    if (productVariantList.length > 0) {
-      if (!line.variantId) {
-        return NextResponse.json(
-          { error: `Pilih Product Variant untuk ${product.name}` },
-          { status: 400 },
-        );
-      }
-      const chosenVariant = productVariantList.find(
-        (v) => v.id === line.variantId,
-      );
-      if (!chosenVariant) {
-        return NextResponse.json(
-          { error: `Product Variant untuk ${product.name} tidak valid` },
-          { status: 400 },
-        );
-      }
-      if (!chosenVariant.isAvailable) {
-        return NextResponse.json(
-          {
-            error: `Product Variant ${chosenVariant.name} untuk ${product.name} sedang habis`,
-          },
-          { status: 409 },
-        );
-      }
-      const lineSubtotal = chosenVariant.price * line.quantity;
-      preparedLines.push({
-        productId: product.id,
-        variantId: chosenVariant.id,
-        productNameSnapshot: product.name,
-        variantNameSnapshot: chosenVariant.name,
-        unitPriceSnapshot: chosenVariant.price,
-        quantity: line.quantity,
-        lineSubtotal,
-        notes: line.notes ?? null,
-      });
-    } else {
-      if (line.variantId) {
-        return NextResponse.json(
-          { error: `${product.name} tidak memiliki Product Variant` },
-          { status: 400 },
-        );
-      }
-      const lineSubtotal = product.basePrice * line.quantity;
-      preparedLines.push({
-        productId: product.id,
-        variantId: null,
-        productNameSnapshot: product.name,
-        variantNameSnapshot: null,
-        unitPriceSnapshot: product.basePrice,
-        quantity: line.quantity,
-        lineSubtotal,
-        notes: line.notes ?? null,
-      });
-    }
+    const lineSubtotal = product.basePrice * line.quantity;
+    preparedLines.push({
+      productId: product.id,
+      productNameSnapshot: product.name,
+      unitPriceSnapshot: product.basePrice,
+      quantity: line.quantity,
+      lineSubtotal,
+      notes: line.notes ?? null,
+    });
   }
 
   const subtotal = preparedLines.reduce(
@@ -218,7 +151,6 @@ export async function POST(request: Request) {
             buyerLongitude: input.longitude,
             distanceMeters: geofence.distanceMeters,
             status: "PENDING",
-            paymentStatus: "UNPAID",
             subtotal,
             deliveryFee,
             total,
@@ -250,7 +182,7 @@ export async function POST(request: Request) {
   const created = await getPublicCreatedOrderById(db, createdOrderId, origin);
   if (!created) {
     return NextResponse.json(
-      { error: "Gagal memuat Order yang baru dibuat" },
+      { error: "Gagal memuat pesanan yang baru dibuat" },
       { status: 500 },
     );
   }

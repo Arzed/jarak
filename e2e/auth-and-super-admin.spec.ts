@@ -10,14 +10,14 @@ test.describe("Auth & Super Admin User Management E2E", () => {
     // 1. Invalid login shows error alert
     await superPage.goto("/login");
     await superPage.getByLabel("Email atau Nomor HP").fill("admin@jarak.id");
-    await superPage.getByLabel("Password").fill("salah-banget");
+    await superPage.getByLabel("Kata Sandi").fill("salah-banget");
     await superPage.getByRole("button", { name: "Masuk" }).click();
     await expect(
-      superPage.getByText("Email/nomor HP atau password salah"),
+      superPage.getByText("Email/nomor HP atau kata sandi salah"),
     ).toBeVisible();
 
     // 2. Super Admin logs in with seeded credentials -> lands on /admin/users
-    await superPage.getByLabel("Password").fill("admin12345");
+    await superPage.getByLabel("Kata Sandi").fill("admin12345");
     await superPage.getByRole("button", { name: "Masuk" }).click();
     await expect(superPage).toHaveURL(/\/admin\/users$/);
     await expect(
@@ -36,7 +36,7 @@ test.describe("Auth & Super Admin User Management E2E", () => {
     await superPage.getByLabel("Email").fill("siti.ops@jarak.id");
     await superPage.getByLabel("Nomor HP").fill("081299998888");
     await superPage
-      .getByLabel("Password", { exact: true })
+      .getByLabel("Kata Sandi", { exact: true })
       .fill("platform123");
     await superPage.getByRole("button", { name: "Simpan Pengguna" }).click();
 
@@ -51,11 +51,11 @@ test.describe("Auth & Super Admin User Management E2E", () => {
     const opsPage = await opsContext.newPage();
     await opsPage.goto("/login");
     await opsPage.getByLabel("Email atau Nomor HP").fill("siti.ops@jarak.id");
-    await opsPage.getByLabel("Password").fill("platform123");
+    await opsPage.getByLabel("Kata Sandi").fill("platform123");
     await opsPage.getByRole("button", { name: "Masuk" }).click();
     await expect(opsPage).toHaveURL(/\/admin\/buildings$/);
     await expect(
-      opsPage.getByRole("heading", { name: "Manajemen Building" }),
+      opsPage.getByRole("heading", { name: "Manajemen Gedung" }),
     ).toBeVisible();
 
     // Platform Admin visiting /admin/users sees Akses Ditolak (403)
@@ -81,7 +81,7 @@ test.describe("Auth & Super Admin User Management E2E", () => {
 
     // Subsequent login attempt is blocked
     await opsPage.getByLabel("Email atau Nomor HP").fill("siti.ops@jarak.id");
-    await opsPage.getByLabel("Password").fill("platform123");
+    await opsPage.getByLabel("Kata Sandi").fill("platform123");
     await opsPage.getByRole("button", { name: "Masuk" }).click();
     await expect(opsPage.getByText("Akun dinonaktifkan")).toBeVisible();
 

@@ -83,7 +83,7 @@ export function SellerRegisterForm() {
         user?: { name?: string };
       };
       if (!response.ok) {
-        setServerError(data.error ?? "Gagal mendaftar akun Seller");
+        setServerError(data.error ?? "Gagal mendaftar akun penjual");
         return;
       }
       setRedirectState({
@@ -97,13 +97,13 @@ export function SellerRegisterForm() {
 
   if (redirectState) {
     const subtitle = redirectState.userName
-      ? `Halo ${redirectState.userName}, menyiapkan halaman setup Store Anda...`
-      : "Mengambil data terbaru sebelum membuka halaman Store...";
+      ? `Halo ${redirectState.userName}, menyiapkan halaman pengaturan warung Anda...`
+      : "Mengambil data terbaru sebelum membuka halaman warung...";
 
     return (
       <AuthRedirectLoading
         badgeLabel="Pendaftaran berhasil"
-        title="Menyiapkan Halaman Store..."
+        title="Menyiapkan Halaman Warung..."
         subtitle={subtitle}
       />
     );
@@ -112,9 +112,9 @@ export function SellerRegisterForm() {
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle>Daftar Akun Seller</CardTitle>
+        <CardTitle>Daftar Akun Penjual</CardTitle>
         <CardDescription>
-          Buat akun untuk menyiapkan Store Anda di salah satu Building jarak.id.
+          Buat akun untuk menyiapkan warung Anda di salah satu gedung jarak.id.
         </CardDescription>
       </CardHeader>
 
@@ -171,7 +171,7 @@ export function SellerRegisterForm() {
             </Field>
 
             <Field data-invalid={Boolean(errors.password) || undefined}>
-              <FieldLabel htmlFor="seller-password">Password</FieldLabel>
+              <FieldLabel htmlFor="seller-password">Kata Sandi</FieldLabel>
               <Input
                 id="seller-password"
                 type="password"
@@ -196,7 +196,7 @@ export function SellerRegisterForm() {
             ) : (
               <UserPlusIcon data-icon="inline-start" />
             )}
-            <span>{isSubmitting ? "Mendaftar..." : "Daftar & Lanjut Setup Store"}</span>
+            <span>{isSubmitting ? "Mendaftar..." : "Daftar & Lanjut Atur Warung"}</span>
           </Button>
           <p className="text-center text-sm text-muted-foreground">
             Sudah punya akun?{" "}

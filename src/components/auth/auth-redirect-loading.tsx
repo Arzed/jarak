@@ -7,8 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 
 export function AuthRedirectLoading({
-  badgeLabel = "Login berhasil",
-  title = "Menyiapkan Dashboard Anda...",
+  badgeLabel = "Masuk berhasil",
+  title = "Menyiapkan Dasbor Anda...",
   subtitle = "Mengambil data terbaru sebelum membuka halaman...",
 }: {
   badgeLabel?: string;

@@ -7,7 +7,6 @@ import {
   ArrowUpIcon,
   FolderOpenIcon,
   ImageIcon,
-  LayersIcon,
   PackageIcon,
   PencilIcon,
   PlusIcon,
@@ -20,11 +19,9 @@ import { CATEGORY_NONE_VALUE } from "@/lib/validators/catalog";
 import type {
   CatalogCategoryItem,
   CatalogProductItem,
-  CatalogProductVariantItem,
 } from "@/components/seller/catalog-types";
 import { CategoryFormDialog } from "@/components/seller/category-form-dialog";
 import { ProductFormDialog } from "@/components/seller/product-form-dialog";
-import { VariantManagerDialog } from "@/components/seller/variant-manager-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -77,19 +74,6 @@ type DeleteTarget =
   | { kind: "product"; item: CatalogProductItem }
   | null;
 
-function formatProductPriceSummary(product: CatalogProductItem): string {
-  if (product.variants.length === 0) {
-    return formatRupiah(product.basePrice);
-  }
-  const prices = product.variants.map((v) => v.price);
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-  if (min === max) {
-    return formatRupiah(min);
-  }
-  return `${formatRupiah(min)} - ${formatRupiah(max)}`;
-}
-
 export function SellerCatalogManager({
   storeName,
   initialCategories,
@@ -116,7 +100,6 @@ export function SellerCatalogManager({
   const [editingProduct, setEditingProduct] =
     useState<CatalogProductItem | null>(null);
 
-  const [variantProductId, setVariantProductId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [deleting, setDeleting] = useState(false);
   const [reordering, setReordering] = useState(false);
@@ -160,11 +143,6 @@ export function SellerCatalogManager({
     });
   }, [products, searchQuery, categoryFilter]);
 
-  const variantModalProduct = useMemo(
-    () => products.find((p) => p.id === variantProductId) ?? null,
-    [products, variantProductId],
-  );
-
   function handleCategorySaved(
     saved: CatalogCategoryItem,
     mode: "create" | "edit",
@@ -187,17 +165,6 @@ export function SellerCatalogManager({
     );
   }
 
-  function handleVariantsChange(
-    productId: string,
-    nextVariants: CatalogProductVariantItem[],
-  ) {
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.id === productId ? { ...p, variants: nextVariants } : p,
-      ),
-    );
-  }
-
   async function handleToggleProductAvailable(
     product: CatalogProductItem,
     checked: boolean,
@@ -214,7 +181,7 @@ export function SellerCatalogManager({
         error?: string;
       };
       if (!response.ok || !data.product) {
-        toast.error(data.error ?? "Gagal mengubah status Product");
+        toast.error(data.error ?? "Gagal mengubah status menu");
         return;
       }
       setProducts((prev) =>
@@ -222,11 +189,11 @@ export function SellerCatalogManager({
       );
       toast.success(
         checked
-          ? `${product.name} ditandai Available`
-          : `${product.name} ditandai Unavailable`,
+          ? `${product.name} ditandai Tersedia`
+          : `${product.name} ditandai Habis`,
       );
     } catch {
-      toast.error("Terjadi gangguan jaringan saat mengubah status Product");
+      toast.error("Terjadi gangguan jaringan saat mengubah status menu");
     } finally {
       setTogglingProductId(null);
     }
@@ -254,11 +221,11 @@ export function SellerCatalogManager({
         error?: string;
       };
       if (!response.ok || !data.categories) {
-        toast.error(data.error ?? "Gagal mengubah urutan Product Category");
+        toast.error(data.error ?? "Gagal mengubah urutan kategori menu");
         return;
       }
       setCategories(data.categories);
-      toast.success("Urutan Product Category diperbarui");
+      toast.success("Urutan kategori menu diperbarui");
     } catch {
       toast.error("Terjadi gangguan jaringan saat mengurutkan kategori");
     } finally {
@@ -277,7 +244,7 @@ export function SellerCatalogManager({
         });
         const data = (await response.json()) as { error?: string };
         if (!response.ok) {
-          toast.error(data.error ?? "Gagal menghapus Product Category");
+          toast.error(data.error ?? "Gagal menghapus kategori menu");
           return;
         }
         setCategories((prev) => prev.filter((c) => c.id !== categoryId));
@@ -289,7 +256,7 @@ export function SellerCatalogManager({
         if (categoryFilter === categoryId) {
           setCategoryFilter("ALL");
         }
-        toast.success(`Product Category ${deleteTarget.item.name} dihapus`);
+        toast.success(`Kategori menu ${deleteTarget.item.name} dihapus`);
       } else {
         const productId = deleteTarget.item.id;
         const response = await fetch(`/api/seller/products/${productId}`, {
@@ -297,11 +264,11 @@ export function SellerCatalogManager({
         });
         const data = (await response.json()) as { error?: string };
         if (!response.ok) {
-          toast.error(data.error ?? "Gagal menghapus Product");
+          toast.error(data.error ?? "Gagal menghapus menu");
           return;
         }
         setProducts((prev) => prev.filter((p) => p.id !== productId));
-        toast.success(`Product ${deleteTarget.item.name} dihapus`);
+        toast.success(`Menu ${deleteTarget.item.name} dihapus`);
       }
       setDeleteTarget(null);
     } catch {
@@ -319,14 +286,13 @@ export function SellerCatalogManager({
             Katalog {storeName}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola Product Category, Product, dan Product Variant untuk Store
-            Anda.
+            Kelola kategori menu dan menu untuk warung Anda.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">{products.length} Product</Badge>
+          <Badge variant="secondary">{products.length} Menu</Badge>
           <Badge variant="outline">
-            {categories.length} Product Category
+            {categories.length} Kategori Menu
           </Badge>
         </div>
       </div>
@@ -335,11 +301,11 @@ export function SellerCatalogManager({
         <TabsList className="h-auto w-full justify-start sm:w-fit">
           <TabsTrigger value="products" className="min-h-9 px-3">
             <PackageIcon data-icon="inline-start" />
-            <span>Product</span>
+            <span>Menu</span>
           </TabsTrigger>
           <TabsTrigger value="categories" className="min-h-9 px-3">
             <FolderOpenIcon data-icon="inline-start" />
-            <span>Product Category</span>
+            <span>Kategori Menu</span>
           </TabsTrigger>
         </TabsList>
 
@@ -351,7 +317,7 @@ export function SellerCatalogManager({
                   <SearchIcon />
                 </InputGroupAddon>
                 <InputGroupInput
-                  placeholder="Cari nama atau deskripsi Product..."
+                  placeholder="Cari nama atau deskripsi menu..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -362,7 +328,7 @@ export function SellerCatalogManager({
                 onValueChange={(val) => setCategoryFilter(val)}
               >
                 <SelectTrigger className="min-h-10 w-full sm:w-52">
-                  <SelectValue placeholder="Filter kategori" />
+                  <SelectValue placeholder="Saring kategori" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
@@ -389,7 +355,7 @@ export function SellerCatalogManager({
               }}
             >
               <PlusIcon data-icon="inline-start" />
-              <span>Tambah Product</span>
+              <span>Tambah Menu</span>
             </Button>
           </div>
 
@@ -401,13 +367,13 @@ export function SellerCatalogManager({
                 </EmptyMedia>
                 <EmptyTitle>
                   {products.length === 0
-                    ? "Belum Ada Product"
-                    : "Tidak Ada Product yang Cocok"}
+                    ? "Belum Ada Menu"
+                    : "Tidak Ada Menu yang Cocok"}
                 </EmptyTitle>
                 <EmptyDescription>
                   {products.length === 0
-                    ? "Tambahkan Product pertama agar Buyer dapat melihat katalog Store Anda."
-                    : "Ubah kata kunci pencarian atau filter kategori untuk melihat Product lain."}
+                    ? "Tambahkan menu pertama agar pembeli dapat melihat katalog warung Anda."
+                    : "Ubah kata kunci pencarian atau saring kategori untuk melihat menu lain."}
                 </EmptyDescription>
               </EmptyHeader>
               {products.length === 0 && (
@@ -420,7 +386,7 @@ export function SellerCatalogManager({
                     }}
                   >
                     <PlusIcon data-icon="inline-start" />
-                    <span>Tambah Product</span>
+                    <span>Tambah Menu</span>
                   </Button>
                 </EmptyContent>
               )}
@@ -462,9 +428,7 @@ export function SellerCatalogManager({
                                 product.isAvailable ? "secondary" : "destructive"
                               }
                             >
-                              {product.isAvailable
-                                ? "Available"
-                                : "Unavailable"}
+                              {product.isAvailable ? "Tersedia" : "Habis"}
                             </Badge>
                           </div>
                         </div>
@@ -491,41 +455,12 @@ export function SellerCatalogManager({
 
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold tabular-nums text-foreground">
-                          {formatProductPriceSummary(product)}
+                          {formatRupiah(product.basePrice)}
                         </span>
-                        {product.variants.length > 0 && (
-                          <span className="text-xs text-muted-foreground">
-                            ({product.variants.length} varian)
-                          </span>
-                        )}
                       </div>
-
-                      {product.variants.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {product.variants.map((variant) => (
-                            <Badge
-                              key={variant.id}
-                              variant={
-                                variant.isAvailable ? "outline" : "destructive"
-                              }
-                            >
-                              {variant.name}: {formatRupiah(variant.price)}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
                     </CardContent>
 
                     <CardFooter className="flex-wrap justify-end gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setVariantProductId(product.id)}
-                      >
-                        <LayersIcon data-icon="inline-start" />
-                        <span>Varian ({product.variants.length})</span>
-                      </Button>
                       <Button
                         type="button"
                         variant="outline"
@@ -536,7 +471,7 @@ export function SellerCatalogManager({
                         }}
                       >
                         <PencilIcon data-icon="inline-start" />
-                        <span>Edit</span>
+                        <span>Ubah</span>
                       </Button>
                       <Button
                         type="button"
@@ -561,9 +496,9 @@ export function SellerCatalogManager({
           <Card>
             <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-col gap-1">
-                <CardTitle>Daftar Product Category</CardTitle>
+                <CardTitle>Daftar Kategori Menu</CardTitle>
                 <CardDescription>
-                  Atur urutan kategori sebagaimana akan tampil di halaman Store.
+                  Atur urutan kategori sebagaimana akan tampil di halaman warung.
                 </CardDescription>
               </div>
               <Button
@@ -575,7 +510,7 @@ export function SellerCatalogManager({
                 }}
               >
                 <PlusIcon data-icon="inline-start" />
-                <span>Tambah Product Category</span>
+                <span>Tambah Kategori Menu</span>
               </Button>
             </CardHeader>
 
@@ -586,10 +521,10 @@ export function SellerCatalogManager({
                     <EmptyMedia variant="icon">
                       <FolderOpenIcon />
                     </EmptyMedia>
-                    <EmptyTitle>Belum Ada Product Category</EmptyTitle>
+                    <EmptyTitle>Belum Ada Kategori Menu</EmptyTitle>
                     <EmptyDescription>
                       Buat kategori seperti Minuman atau Makanan Berat untuk
-                      merapikan daftar Product.
+                      merapikan daftar menu.
                     </EmptyDescription>
                   </EmptyHeader>
                 </Empty>
@@ -608,7 +543,7 @@ export function SellerCatalogManager({
                           {cat.name}
                         </span>
                         <Badge variant="secondary">
-                          {productCountByCategory.get(cat.id) ?? 0} Product
+                          {productCountByCategory.get(cat.id) ?? 0} Menu
                         </Badge>
                       </div>
 
@@ -645,7 +580,7 @@ export function SellerCatalogManager({
                           }}
                         >
                           <PencilIcon data-icon="inline-start" />
-                          <span>Edit</span>
+                          <span>Ubah</span>
                         </Button>
                         <Button
                           type="button"
@@ -689,14 +624,6 @@ export function SellerCatalogManager({
         onSaved={handleProductSaved}
       />
 
-      <VariantManagerDialog
-        product={variantModalProduct}
-        onOpenChange={(open) => {
-          if (!open) setVariantProductId(null);
-        }}
-        onVariantsChange={handleVariantsChange}
-      />
-
       <AlertDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => {
@@ -707,13 +634,13 @@ export function SellerCatalogManager({
           <AlertDialogHeader>
             <AlertDialogTitle>
               {deleteTarget?.kind === "category"
-                ? `Hapus Product Category "${deleteTarget.item.name}"?`
-                : `Hapus Product "${deleteTarget?.item.name ?? ""}"?`}
+                ? `Hapus Kategori Menu "${deleteTarget.item.name}"?`
+                : `Hapus Menu "${deleteTarget?.item.name ?? ""}"?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {deleteTarget?.kind === "category"
-                ? "Product di dalam kategori ini tidak akan terhapus dan akan berubah menjadi Tanpa Kategori."
-                : "Product beserta seluruh Product Variant di dalamnya akan dihapus permanen."}
+                ? "Menu di dalam kategori ini tidak akan terhapus dan akan berubah menjadi Tanpa Kategori."
+                : "Menu ini akan dihapus permanen."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

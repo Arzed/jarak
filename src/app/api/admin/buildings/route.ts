@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   const body = await parseJsonBody(
     request,
     createBuildingSchema,
-    "Data Building tidak valid",
+    "Data gedung tidak valid",
   );
   if (!body.ok) return body.response;
 
@@ -70,7 +70,7 @@ export async function POST(request: Request) {
   } catch (err) {
     if (isUniqueViolation(err)) {
       return NextResponse.json(
-        { error: "Slug Building sudah digunakan" },
+        { error: "Tautan gedung sudah digunakan" },
         { status: 409 },
       );
     }

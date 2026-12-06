@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   const body = await parseJsonBody(
     request,
     sellerRegisterSchema,
-    "Data pendaftaran Seller tidak valid",
+    "Data pendaftaran penjual tidak valid",
   );
   if (!body.ok) return body.response;
 

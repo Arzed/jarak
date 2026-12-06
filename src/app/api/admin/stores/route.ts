@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const buildingIdParam = searchParams.get("buildingId") ?? undefined;
   if (buildingIdParam) {
-    const idCheck = parseUuidParam(buildingIdParam, "ID Building tidak valid");
+    const idCheck = parseUuidParam(buildingIdParam, "ID gedung tidak valid");
     if (!idCheck.ok) return idCheck.response;
   }
 

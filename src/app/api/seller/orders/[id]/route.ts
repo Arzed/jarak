@@ -16,7 +16,7 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id: rawId } = await context.params;
-  const parsedId = parseUuidParam(rawId, "ID Order tidak valid");
+  const parsedId = parseUuidParam(rawId, "ID pesanan tidak valid");
   if (!parsedId.ok) return parsedId.response;
 
   const order = await getSellerStoreOrderById(
@@ -26,7 +26,7 @@ export async function GET(
   );
   if (!order) {
     return NextResponse.json(
-      { error: "Order tidak ditemukan" },
+      { error: "Pesanan tidak ditemukan" },
       { status: 404 },
     );
   }
@@ -42,13 +42,13 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { id: rawId } = await context.params;
-  const parsedId = parseUuidParam(rawId, "ID Order tidak valid");
+  const parsedId = parseUuidParam(rawId, "ID pesanan tidak valid");
   if (!parsedId.ok) return parsedId.response;
 
   const body = await parseJsonBody(
     request,
     sellerUpdateOrderSchema,
-    "Permintaan pembaruan Order tidak valid",
+    "Permintaan pembaruan pesanan tidak valid",
   );
   if (!body.ok) return body.response;
 
@@ -56,7 +56,6 @@ export async function PATCH(
     .select({
       id: orders.id,
       status: orders.status,
-      paymentStatus: orders.paymentStatus,
     })
     .from(orders)
     .where(and(eq(orders.id, parsedId.id), eq(orders.storeId, auth.store.id)))
@@ -64,7 +63,7 @@ export async function PATCH(
 
   if (!current) {
     return NextResponse.json(
-      { error: "Order tidak ditemukan" },
+      { error: "Pesanan tidak ditemukan" },
       { status: 404 },
     );
   }
@@ -76,7 +75,6 @@ export async function PATCH(
 
   const updateFields: Partial<typeof orders.$inferInsert> = {
     status: validation.nextStatus,
-    paymentStatus: validation.nextPaymentStatus,
     updatedAt: new Date(),
   };
 
@@ -84,7 +82,6 @@ export async function PATCH(
     eq(orders.id, current.id),
     eq(orders.storeId, auth.store.id),
     eq(orders.status, current.status),
-    eq(orders.paymentStatus, current.paymentStatus),
   ];
 
   const [updated] = await auth.db
@@ -95,7 +92,7 @@ export async function PATCH(
 
   if (!updated) {
     return NextResponse.json(
-      { error: "Status Order sudah berubah, silakan muat ulang daftar Order" },
+      { error: "Status pesanan sudah berubah, silakan muat ulang daftar pesanan" },
       { status: 409 },
     );
   }

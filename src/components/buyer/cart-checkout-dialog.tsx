@@ -26,9 +26,12 @@ import {
 import { formatRupiah } from "@/lib/format";
 import type { BuyerLocationState } from "@/lib/geo/client-location";
 import {
+  buildWhatsAppAppUrl,
   buildWhatsAppOrderMessage,
   buildWhatsAppOrderUrl,
   generateOrderCode,
+  isMobileUserAgent,
+  openWhatsAppOrder,
 } from "@/lib/orders/whatsapp";
 import {
   checkoutFormSchema,
@@ -154,13 +157,16 @@ function CartCheckoutBody({
         appUrl: window.location.origin,
         lines: cart.lines.map((line) => ({
           productName: line.productName,
-          variantName: line.variantName,
           quantity: line.quantity,
           lineSubtotal: line.unitPrice * line.quantity,
           notes: line.notes.trim() || null,
         })),
       });
       const whatsappUrl = buildWhatsAppOrderUrl(
+        sellerWhatsapp,
+        whatsappMessage,
+      );
+      const whatsappAppUrl = buildWhatsAppAppUrl(
         sellerWhatsapp,
         whatsappMessage,
       );
@@ -180,7 +186,6 @@ function CartCheckoutBody({
           longitude: locationState.location.longitude,
           lines: cart.lines.map((line) => ({
             productId: line.productId,
-            variantId: line.variantId,
             quantity: line.quantity,
             notes: line.notes || null,
           })),
@@ -204,10 +209,7 @@ function CartCheckoutBody({
       });
       toast.success(`Pesanan ${orderCode} siap dikirim ke WhatsApp`);
 
-      const opened = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-      if (!opened) {
-        window.location.assign(whatsappUrl);
-      }
+      openWhatsAppOrder(whatsappUrl, { appUrl: whatsappAppUrl });
       return;
     }
 
@@ -225,7 +227,6 @@ function CartCheckoutBody({
           longitude: locationState.location.longitude,
           lines: cart.lines.map((line) => ({
             productId: line.productId,
-            variantId: line.variantId,
             quantity: line.quantity,
             notes: line.notes || null,
           })),
@@ -263,23 +264,18 @@ function CartCheckoutBody({
       onOrderCompleted(nextCompleted);
       toast.success(`Pesanan ${data.order.orderCode} tercatat — membuka WhatsApp`);
 
-      const opened = window.open(
-        data.whatsappUrl,
-        "_blank",
-        "noopener,noreferrer",
-      );
-      if (!opened) {
-        window.location.assign(data.whatsappUrl);
-      }
+      openWhatsAppOrder(data.whatsappUrl);
     } catch {
       setServerError("Terjadi gangguan jaringan saat mengirim pesanan.");
     }
   }
 
   return (
-    <DialogContent className="flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
-      <DialogHeader className="shrink-0 gap-0.5 border-b px-4 py-3 pr-10">
-        <DialogTitle>Keranjang & Pesan via WhatsApp</DialogTitle>
+    <DialogContent className="flex max-h-[88dvh] w-[calc(100vw-1.5rem)] max-w-[calc(100vw-1.5rem)] flex-col gap-0 overflow-hidden p-0 sm:w-full sm:max-w-lg">
+      <DialogHeader className="min-w-0 shrink-0 gap-0.5 border-b px-3 py-2.5 pr-10 sm:px-4 sm:py-3">
+        <DialogTitle className="truncate text-sm sm:text-base">
+          Keranjang & Pesan via WhatsApp
+        </DialogTitle>
         <DialogDescription className="truncate text-xs">
           {cart.storeName
             ? `Pesanan ke ${cart.storeName} (${cart.buildingName})`
@@ -303,31 +299,25 @@ function CartCheckoutBody({
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className="flex min-h-0 flex-1 flex-col"
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <div
             data-testid="cart-dialog-scroll-area"
-            className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
+            className="flex min-w-0 flex-1 flex-col gap-2.5 overflow-x-hidden overflow-y-auto px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3"
           >
-            <div className="flex flex-col gap-1.5">
+            <div className="flex min-w-0 flex-col gap-1.5">
               {cart.lines.map((line) => {
                 const isLineNotesOpen =
                   Boolean(expandedLineNotes[line.key]) || line.notes.length > 0;
                 return (
                   <div
                     key={line.key}
-                    className="rounded-lg border px-2.5 py-2"
+                    className="min-w-0 rounded-lg border px-2.5 py-2"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-foreground">
                           {line.productName}
-                          {line.variantName ? (
-                            <span className="font-normal text-muted-foreground">
-                              {" "}
-                              · {line.variantName}
-                            </span>
-                          ) : null}
                         </p>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
                           <span>
@@ -346,12 +336,12 @@ function CartCheckoutBody({
                             }
                             className="text-[11px] font-medium text-primary hover:underline"
                           >
-                            {line.notes ? "Edit catatan" : "+ Catatan"}
+                            {line.notes ? "Ubah catatan" : "+ Catatan"}
                           </button>
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
                         <Button
                           type="button"
                           variant="outline"
@@ -363,7 +353,7 @@ function CartCheckoutBody({
                         >
                           <MinusIcon />
                         </Button>
-                        <span className="min-w-6 text-center text-xs font-semibold tabular-nums">
+                        <span className="min-w-5 text-center text-xs font-semibold tabular-nums">
                           {line.quantity}
                         </span>
                         <Button
@@ -390,7 +380,7 @@ function CartCheckoutBody({
                     </div>
 
                     {isLineNotesOpen && (
-                      <FieldGroup className="mt-1.5">
+                      <FieldGroup className="mt-1.5 min-w-0">
                         <Field>
                           <FieldLabel
                             htmlFor={`cart-line-notes-${line.key}`}
@@ -402,7 +392,7 @@ function CartCheckoutBody({
                             id={`cart-line-notes-${line.key}`}
                             value={line.notes}
                             maxLength={200}
-                            className="h-8 text-xs"
+                            className="h-8 w-full min-w-0 text-xs"
                             onChange={(e) =>
                               updateCartLineNotes(line.key, e.target.value)
                             }
@@ -416,7 +406,7 @@ function CartCheckoutBody({
               })}
             </div>
 
-            <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-xs">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg border bg-muted/40 px-2.5 py-2 text-xs sm:px-3">
               <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground tabular-nums">
                 <span>Subtotal {formatRupiah(subtotal)}</span>
                 <span aria-hidden="true">·</span>
@@ -435,7 +425,7 @@ function CartCheckoutBody({
             {blockedReason && (
               <Alert variant="destructive">
                 <AlertCircleIcon />
-                <AlertTitle>Checkout Tidak Tersedia</AlertTitle>
+                <AlertTitle>Pemesanan Tidak Tersedia</AlertTitle>
                 <AlertDescription>{blockedReason}</AlertDescription>
               </Alert>
             )}
@@ -448,14 +438,19 @@ function CartCheckoutBody({
               </Alert>
             )}
 
-            <FieldGroup className="gap-2.5">
-              <div className="grid grid-cols-2 gap-2.5">
+            <FieldGroup className="min-w-0 gap-2 sm:gap-2.5">
+              <div className="grid min-w-0 grid-cols-2 gap-2 [&>*]:min-w-0 sm:gap-2.5">
                 <Field data-invalid={Boolean(errors.buyerName) || undefined}>
-                  <FieldLabel htmlFor="checkout-name">Nama Lengkap</FieldLabel>
+                  <FieldLabel
+                    htmlFor="checkout-name"
+                    className="text-xs sm:text-sm"
+                  >
+                    Nama Lengkap
+                  </FieldLabel>
                   <Input
                     id="checkout-name"
                     placeholder="Andi Wijaya"
-                    className="h-9"
+                    className="h-9 w-full min-w-0"
                     aria-invalid={Boolean(errors.buyerName)}
                     {...register("buyerName")}
                   />
@@ -463,25 +458,33 @@ function CartCheckoutBody({
                 </Field>
 
                 <Field>
-                  <FieldLabel htmlFor="checkout-building">Building</FieldLabel>
+                  <FieldLabel
+                    htmlFor="checkout-building"
+                    className="text-xs sm:text-sm"
+                  >
+                    Gedung
+                  </FieldLabel>
                   <Input
                     id="checkout-building"
                     readOnly
                     value={cart.buildingName ?? ""}
                     aria-readonly="true"
-                    className="h-9 bg-muted/50 text-muted-foreground read-only:cursor-default"
+                    className="h-9 w-full min-w-0 bg-muted/50 text-muted-foreground read-only:cursor-default"
                   />
                 </Field>
               </div>
 
               <Field data-invalid={Boolean(errors.deliveryPoint) || undefined}>
-                <FieldLabel htmlFor="checkout-delivery-point">
-                  Titik Antar (Delivery Point)
+                <FieldLabel
+                  htmlFor="checkout-delivery-point"
+                  className="text-xs sm:text-sm"
+                >
+                  Titik Antar
                 </FieldLabel>
                 <Input
                   id="checkout-delivery-point"
                   placeholder="Lantai 8, Ruang Meeting B"
-                  className="h-9"
+                  className="h-9 w-full min-w-0"
                   aria-invalid={Boolean(errors.deliveryPoint)}
                   {...register("deliveryPoint")}
                 />
@@ -490,12 +493,16 @@ function CartCheckoutBody({
 
               {showOrderNotes || Boolean(errors.notes) ? (
                 <Field data-invalid={Boolean(errors.notes) || undefined}>
-                  <FieldLabel htmlFor="checkout-notes">
+                  <FieldLabel
+                    htmlFor="checkout-notes"
+                    className="text-xs sm:text-sm"
+                  >
                     Catatan Pesanan (Opsional)
                   </FieldLabel>
                   <Textarea
                     id="checkout-notes"
                     rows={2}
+                    className="w-full min-w-0"
                     placeholder="Titip ke resepsionis bila belum diangkat."
                     aria-invalid={Boolean(errors.notes)}
                     {...register("notes")}
@@ -515,11 +522,11 @@ function CartCheckoutBody({
             </FieldGroup>
           </div>
 
-          <DialogFooter className="mx-0 mb-0 shrink-0 flex-row items-center justify-between gap-2 rounded-b-xl border-t bg-card px-4 py-3 sm:justify-between">
+          <DialogFooter className="mx-0 mb-0 min-w-0 shrink-0 flex-row items-center justify-between gap-2 rounded-b-xl border-t bg-card px-3 py-2.5 sm:justify-between sm:px-4 sm:py-3">
             <Button
               type="button"
               variant="outline"
-              className="h-10 shrink-0"
+              className="h-10 shrink-0 px-3 text-xs sm:px-4 sm:text-sm"
               onClick={() => onOpenChange(false)}
             >
               Tutup
@@ -527,14 +534,14 @@ function CartCheckoutBody({
             <Button
               type="submit"
               disabled={isSubmitting || blockedReason !== null}
-              className="h-10 flex-1 bg-[#25D366] font-semibold text-white hover:bg-[#1EBE5D] active:bg-[#19A851] focus-visible:ring-[#25D366]/40"
+              className="h-10 min-w-0 flex-1 bg-[#25D366] px-2.5 text-xs font-semibold text-white hover:bg-[#1EBE5D] active:bg-[#19A851] focus-visible:ring-[#25D366]/40 sm:px-4 sm:text-sm"
             >
               {isSubmitting ? (
                 <Spinner data-icon="inline-start" />
               ) : (
                 <WhatsAppIcon data-icon="inline-start" className="size-4" />
               )}
-              <span>
+              <span className="truncate">
                 {isSubmitting
                   ? "Memproses Pesanan..."
                   : `Pesan via WhatsApp · ${formatRupiah(total)}`}
@@ -577,7 +584,7 @@ export function CartCheckoutDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       {open && completedOrder ? (
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-[calc(100vw-1.5rem)] overflow-y-auto sm:w-full sm:max-w-md">
           <DialogHeader>
             <div className="flex items-center gap-2 text-primary">
               <CheckCircle2Icon className="size-5 shrink-0" />
@@ -596,7 +603,7 @@ export function CartCheckoutDialog({
             </p>
           </div>
 
-          <DialogFooter className="gap-2 sm:justify-between">
+          <DialogFooter className="flex-row items-center justify-between gap-2 sm:justify-between">
             <Button
               type="button"
               variant="outline"
@@ -606,15 +613,21 @@ export function CartCheckoutDialog({
             </Button>
             <Button
               asChild
-              className="min-h-10 bg-[#25D366] font-semibold text-white hover:bg-[#1EBE5D] active:bg-[#19A851] focus-visible:ring-[#25D366]/40"
+              className="min-h-10 min-w-0 flex-1 bg-[#25D366] font-semibold text-white hover:bg-[#1EBE5D] active:bg-[#19A851] focus-visible:ring-[#25D366]/40 sm:flex-initial"
             >
               <a
                 href={completedOrder.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (isMobileUserAgent()) {
+                    e.preventDefault();
+                    openWhatsAppOrder(completedOrder.whatsappUrl);
+                  }
+                }}
               >
                 <WhatsAppIcon data-icon="inline-start" className="size-4" />
-                <span>Buka WhatsApp</span>
+                <span className="truncate">Buka WhatsApp</span>
               </a>
             </Button>
           </DialogFooter>

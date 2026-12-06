@@ -12,14 +12,6 @@ export interface PublicCategoryItem {
   sortOrder: number;
 }
 
-export interface PublicVariantItem {
-  id: string;
-  name: string;
-  price: number;
-  isAvailable: boolean;
-  sortOrder: number;
-}
-
 export interface PublicProductItem {
   id: string;
   categoryId: string | null;
@@ -28,5 +20,4 @@ export interface PublicProductItem {
   imageUrl: string | null;
   basePrice: number;
   isAvailable: boolean;
-  variants: PublicVariantItem[];
 }

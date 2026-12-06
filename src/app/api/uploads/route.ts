@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     formData = await request.formData();
   } catch {
     return NextResponse.json(
-      { error: "Format upload tidak valid" },
+      { error: "Format unggahan tidak valid" },
       { status: 400 },
     );
   }

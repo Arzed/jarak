@@ -15,27 +15,27 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const idParsed = parseUuidParam(id, "ID Store tidak valid");
+  const idParsed = parseUuidParam(id, "ID warung tidak valid");
   if (!idParsed.ok) return idParsed.response;
 
   const body = await parseJsonBody(
     request,
     adminUpdateStoreSchema,
-    "Data moderasi Store tidak valid",
+    "Data moderasi warung tidak valid",
   );
   if (!body.ok) return body.response;
 
   const existing = await getStoreWithDetailsById(auth.db, id);
   if (!existing) {
     return NextResponse.json(
-      { error: "Store tidak ditemukan" },
+      { error: "Warung tidak ditemukan" },
       { status: 404 },
     );
   }
 
   if (body.data.isActive === true && !existing.seller.isActive) {
     return NextResponse.json(
-      { error: "Akun Seller sedang nonaktif; aktifkan Seller terlebih dahulu" },
+      { error: "Akun penjual sedang nonaktif; aktifkan penjual terlebih dahulu" },
       { status: 400 },
     );
   }
@@ -54,7 +54,7 @@ export async function PATCH(
 
     if (!targetBuilding) {
       return NextResponse.json(
-        { error: "Building tujuan tidak ditemukan atau sedang nonaktif" },
+        { error: "Gedung tujuan tidak ditemukan atau sedang nonaktif" },
         { status: 400 },
       );
     }

@@ -7,7 +7,7 @@ const PNG_1X1_BUFFER = Buffer.from(
 );
 
 test.describe("Seller Store Catalog Management E2E", () => {
-  test("Seller manages Product Category, Product, and Product Variant with persistence and cross-Store isolation", async ({
+  test("Seller manages Product Category and Product with persistence and cross-Store isolation", async ({
     browser,
     playwright,
   }) => {
@@ -82,7 +82,7 @@ test.describe("Seller Store Catalog Management E2E", () => {
     const pageA = await sellerAContext.newPage();
     await pageA.goto("/login");
     await pageA.getByLabel("Email atau Nomor HP").fill("seller-t4-a@jarak.id");
-    await pageA.getByLabel("Password").fill("password123");
+    await pageA.getByLabel("Kata Sandi").fill("password123");
     await pageA.getByRole("button", { name: "Masuk" }).click();
     await expect(pageA).toHaveURL(/\/seller$/);
 
@@ -93,45 +93,45 @@ test.describe("Seller Store Catalog Management E2E", () => {
     ).toBeVisible();
 
     // 2. Create 2 Product Categories and reorder
-    await pageA.getByRole("tab", { name: "Product Category" }).click();
+    await pageA.getByRole("tab", { name: "Kategori Menu" }).click();
     await pageA
-      .getByRole("button", { name: "Tambah Product Category" })
+      .getByRole("button", { name: "Tambah Kategori Menu" })
       .click();
-    await pageA.getByLabel("Nama Product Category").fill("Minuman");
+    await pageA.getByLabel("Nama Kategori Menu").fill("Minuman");
     await pageA.getByRole("button", { name: "Tambah Kategori" }).click();
     await expect(pageA.getByText("Minuman", { exact: true })).toBeVisible();
 
     await pageA
-      .getByRole("button", { name: "Tambah Product Category" })
+      .getByRole("button", { name: "Tambah Kategori Menu" })
       .click();
-    await pageA.getByLabel("Nama Product Category").fill("Makanan");
+    await pageA.getByLabel("Nama Kategori Menu").fill("Makanan");
     await pageA.getByRole("button", { name: "Tambah Kategori" }).click();
     await expect(pageA.getByText("Makanan", { exact: true })).toBeVisible();
 
     await pageA.getByRole("button", { name: "Naikkan Makanan" }).click();
     await expect(
-      pageA.getByText("Urutan Product Category diperbarui"),
+      pageA.getByText("Urutan kategori menu diperbarui"),
     ).toBeVisible();
 
     // Reload and verify category order persisted (Makanan before Minuman)
     await pageA.reload();
-    await pageA.getByRole("tab", { name: "Product Category" }).click();
+    await pageA.getByRole("tab", { name: "Kategori Menu" }).click();
     const categoryOrderText = await pageA.getByRole("tabpanel").innerText();
     expect(categoryOrderText.indexOf("Makanan")).toBeLessThan(
       categoryOrderText.indexOf("Minuman"),
     );
 
-    // 3. Switch to Product tab and create Product with uploaded PNG
-    await pageA.getByRole("tab", { name: "Product", exact: true }).click();
+    // 3. Switch to Menu tab and create Product with uploaded PNG
+    await pageA.getByRole("tab", { name: "Menu", exact: true }).click();
     await pageA
-      .getByRole("button", { name: "Tambah Product" })
+      .getByRole("button", { name: "Tambah Menu" })
       .first()
       .click();
 
-    await pageA.getByLabel("Nama Product").fill("Es Kopi Susu");
-    await pageA.getByRole("combobox", { name: "Product Category" }).click();
+    await pageA.getByLabel("Nama Menu").fill("Es Kopi Susu");
+    await pageA.getByRole("combobox", { name: "Kategori Menu" }).click();
     await pageA.getByRole("option", { name: "Minuman" }).click();
-    await pageA.getByLabel("Harga Dasar (Rp)").fill("18000");
+    await pageA.getByLabel("Harga (Rp)").fill("18000");
     await pageA
       .getByLabel("Deskripsi (Opsional)")
       .fill("Espresso dengan susu segar dan gula aren.");
@@ -142,12 +142,12 @@ test.describe("Seller Store Catalog Management E2E", () => {
       buffer: PNG_1X1_BUFFER,
     });
     await expect(
-      pageA.getByText("Foto Product berhasil diunggah"),
+      pageA.getByText("Foto menu berhasil diunggah"),
     ).toBeVisible();
 
     await pageA
       .getByRole("dialog")
-      .getByRole("button", { name: "Tambah Product" })
+      .getByRole("button", { name: "Tambah Menu" })
       .click();
 
     await expect(pageA.getByText("Es Kopi Susu", { exact: true })).toBeVisible();
@@ -166,69 +166,29 @@ test.describe("Seller Store Catalog Management E2E", () => {
       })
       .toBe(true);
 
-    // 4. Manage Product Variants: verify 0-variant notice, add Regular & Large, toggle Large Unavailable
-    await pageA.getByRole("button", { name: "Varian (0)" }).click();
-    await expect(
-      pageA.getByText("Belum Ada Product Variant"),
-    ).toBeVisible();
+    // Verify no Varian button exists on Product card
+    await expect(pageA.getByRole("button", { name: /Varian/ })).toHaveCount(0);
 
-    await pageA.getByLabel("Nama Varian").fill("Regular");
-    await pageA.getByLabel("Harga Varian (Rp)").fill("18000");
-    await pageA.getByRole("button", { name: "Tambah Varian" }).click();
-    await expect(
-      pageA.getByRole("dialog").getByText("Regular", { exact: true }),
-    ).toBeVisible();
-
-    await pageA.getByLabel("Nama Varian").fill("Large");
-    await pageA.getByLabel("Harga Varian (Rp)").fill("24000");
-    await pageA.getByRole("button", { name: "Tambah Varian" }).click();
-    await expect(
-      pageA.getByRole("dialog").getByText("Large", { exact: true }),
-    ).toBeVisible();
-
-    const largeSwitch = pageA.getByRole("switch", {
-      name: "Ketersediaan varian Large",
-    });
-    await largeSwitch.click();
-    await expect(largeSwitch).not.toBeChecked();
-    await pageA.getByRole("button", { name: "Tutup" }).click();
-
-    // Reload and verify variants & toggle state persisted
-    await pageA.reload();
-    await expect(pageA.getByRole("button", { name: "Varian (2)" })).toBeVisible();
-    await pageA.getByRole("button", { name: "Varian (2)" }).click();
-    await expect(
-      pageA.getByRole("switch", { name: "Ketersediaan varian Large" }),
-    ).not.toBeChecked();
-
-    // Delete Large variant
-    await pageA.getByRole("button", { name: "Hapus varian Large" }).click();
-    await expect(
-      pageA.getByRole("switch", { name: "Ketersediaan varian Large" }),
-    ).toHaveCount(0);
-    await pageA.getByRole("button", { name: "Tutup" }).click();
-    await expect(pageA.getByRole("button", { name: "Varian (1)" })).toBeVisible();
-
-    // 5. Toggle Product availability to Unavailable
+    // 4. Toggle Product availability to Habis
     const productSwitch = pageA.getByRole("switch", {
       name: "Ketersediaan Es Kopi Susu",
     });
     await productSwitch.click();
     await expect(productSwitch).not.toBeChecked();
-    await expect(pageA.getByText("Unavailable", { exact: true })).toBeVisible();
+    await expect(pageA.getByText("Habis", { exact: true })).toBeVisible();
 
     // 6. Delete category Minuman -> product remains visible as Tanpa Kategori
-    await pageA.getByRole("tab", { name: "Product Category" }).click();
+    await pageA.getByRole("tab", { name: "Kategori Menu" }).click();
     await pageA.getByRole("button", { name: "Hapus Minuman" }).click();
     await pageA
       .getByRole("alertdialog")
       .getByRole("button", { name: "Hapus" })
       .click();
     await expect(
-      pageA.getByText("Product Category Minuman dihapus"),
+      pageA.getByText("Kategori menu Minuman dihapus"),
     ).toBeVisible();
 
-    await pageA.getByRole("tab", { name: "Product", exact: true }).click();
+    await pageA.getByRole("tab", { name: "Menu", exact: true }).click();
     await expect(pageA.getByText("Es Kopi Susu", { exact: true })).toBeVisible();
     await expect(
       pageA.getByText("Tanpa Kategori", { exact: true }),
@@ -247,7 +207,7 @@ test.describe("Seller Store Catalog Management E2E", () => {
     const pageB = await sellerBContext.newPage();
     await pageB.goto("/login");
     await pageB.getByLabel("Email atau Nomor HP").fill("seller-t4-b@jarak.id");
-    await pageB.getByLabel("Password").fill("password123");
+    await pageB.getByLabel("Kata Sandi").fill("password123");
     await pageB.getByRole("button", { name: "Masuk" }).click();
     await expect(pageB).toHaveURL(/\/seller$/);
 
@@ -255,7 +215,7 @@ test.describe("Seller Store Catalog Management E2E", () => {
     await expect(
       pageB.getByRole("heading", { name: "Katalog Warung T4 B" }),
     ).toBeVisible();
-    await expect(pageB.getByText("Belum Ada Product")).toBeVisible();
+    await expect(pageB.getByText("Belum Ada Menu")).toBeVisible();
     await expect(pageB.getByText("Es Kopi Susu")).toHaveCount(0);
 
     const crossPatchCat = await sellerBApi.patch(

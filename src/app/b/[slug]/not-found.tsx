@@ -19,9 +19,9 @@ export default function BuildingNotFoundPage() {
             <EmptyMedia variant="icon">
               <Building2Icon />
             </EmptyMedia>
-            <EmptyTitle>Building Tidak Ditemukan</EmptyTitle>
+            <EmptyTitle>Gedung Tidak Ditemukan</EmptyTitle>
             <EmptyDescription>
-              Halaman Building atau Store yang Anda tuju tidak tersedia atau
+              Halaman gedung atau warung yang Anda tuju tidak tersedia atau
               sedang dinonaktifkan.
             </EmptyDescription>
           </EmptyHeader>
@@ -29,7 +29,7 @@ export default function BuildingNotFoundPage() {
             <Button asChild>
               <Link href="/">
                 <ArrowLeftIcon data-icon="inline-start" />
-                <span>Kembali ke Daftar Building</span>
+                <span>Kembali ke Daftar Gedung</span>
               </Link>
             </Button>
           </EmptyContent>

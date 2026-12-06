@@ -35,19 +35,19 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/admin/buildings",
-    label: "Building",
+    label: "Gedung",
     roles: ["SUPER_ADMIN", "PLATFORM_ADMIN"],
     icon: Building2Icon,
   },
   {
     href: "/admin/stores",
-    label: "Store",
+    label: "Warung",
     roles: ["SUPER_ADMIN", "PLATFORM_ADMIN"],
     icon: StoreIcon,
   },
   {
     href: "/seller",
-    label: "Store",
+    label: "Warung",
     roles: ["SELLER"],
     icon: StoreIcon,
   },
@@ -59,7 +59,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/seller/orders",
-    label: "Order",
+    label: "Pesanan",
     roles: ["SELLER"],
     icon: ClipboardListIcon,
   },

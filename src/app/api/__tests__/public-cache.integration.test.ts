@@ -16,7 +16,6 @@ import { POST as postPublicOrder } from "@/app/api/public/orders/route";
 import { POST as postCategory } from "@/app/api/seller/categories/route";
 import { PATCH as patchSellerOrderById } from "@/app/api/seller/orders/[id]/route";
 import { PATCH as patchProduct } from "@/app/api/seller/products/[id]/route";
-import { POST as postVariant } from "@/app/api/seller/products/[id]/variants/route";
 import { POST as postProduct } from "@/app/api/seller/products/route";
 import {
   PATCH as patchSellerStore,
@@ -319,7 +318,7 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
       "Soto Betawi",
     ]);
 
-    // Category, Variant, and Store open/close mutations invalidate Store catalog & Building stores caches
+    // Category, Product, and Store open/close mutations invalidate Store catalog & Building stores caches
     await postCategory(
       jsonRequest("http://localhost/api/seller/categories", {
         method: "POST",
@@ -327,11 +326,11 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
         body: { name: "Favorit" },
       }),
     );
-    await postVariant(
-      jsonRequest(`http://localhost/api/seller/products/${prodA.id}/variants`, {
-        method: "POST",
+    await patchProduct(
+      jsonRequest(`http://localhost/api/seller/products/${prodA.id}`, {
+        method: "PATCH",
         cookie: sellerCookie,
-        body: { name: "Jumbo", price: 32000, isAvailable: true },
+        body: { name: "Ayam Bakar Spesial", basePrice: 32000 },
       }),
       { params: Promise.resolve({ id: prodA.id }) },
     );
@@ -367,15 +366,16 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
       )
     ).json()) as {
       categories: Array<{ name: string }>;
-      products: Array<{ id: string; variants: Array<{ name: string }> }>;
+      products: Array<{ id: string; name: string; basePrice: number }>;
     };
     expect(afterCatalogMutations.categories.map((c) => c.name)).toContain(
       "Favorit",
     );
     expect(
-      afterCatalogMutations.products
-        .find((p) => p.id === prodA.id)
-        ?.variants.map((v) => v.name),
-    ).toContain("Jumbo");
+      afterCatalogMutations.products.find((p) => p.id === prodA.id),
+    ).toMatchObject({
+      name: "Ayam Bakar Spesial",
+      basePrice: 32000,
+    });
   });
 });

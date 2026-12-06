@@ -5,7 +5,7 @@ import { requireSellerStore } from "@/lib/auth/guards";
 import { invalidateCatalogPublicCache } from "@/lib/cache/public-cache";
 import {
   findStoreCategoryById,
-  getStoreProductWithVariants,
+  findStoreProductById,
 } from "@/lib/catalog/queries";
 import { parseJsonBody, parseUuidParam } from "@/lib/http";
 import { updateProductSchema } from "@/lib/validators/catalog";
@@ -18,17 +18,17 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id: rawId } = await context.params;
-  const parsedId = parseUuidParam(rawId, "ID Product tidak valid");
+  const parsedId = parseUuidParam(rawId, "ID menu tidak valid");
   if (!parsedId.ok) return parsedId.response;
 
-  const product = await getStoreProductWithVariants(
+  const product = await findStoreProductById(
     auth.db,
     auth.store.id,
     parsedId.id,
   );
   if (!product) {
     return NextResponse.json(
-      { error: "Product tidak ditemukan" },
+      { error: "Menu tidak ditemukan" },
       { status: 404 },
     );
   }
@@ -44,13 +44,13 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { id: rawId } = await context.params;
-  const parsedId = parseUuidParam(rawId, "ID Product tidak valid");
+  const parsedId = parseUuidParam(rawId, "ID menu tidak valid");
   if (!parsedId.ok) return parsedId.response;
 
   const body = await parseJsonBody(
     request,
     updateProductSchema,
-    "Data Product tidak valid",
+    "Data menu tidak valid",
   );
   if (!body.ok) return body.response;
 
@@ -62,7 +62,7 @@ export async function PATCH(
     );
     if (!ownedCategory) {
       return NextResponse.json(
-        { error: "Product Category tidak ditemukan di Store ini" },
+        { error: "Kategori menu tidak ditemukan di warung ini" },
         { status: 404 },
       );
     }
@@ -98,7 +98,7 @@ export async function PATCH(
 
   if (!updated) {
     return NextResponse.json(
-      { error: "Product tidak ditemukan" },
+      { error: "Menu tidak ditemukan" },
       { status: 404 },
     );
   }
@@ -108,12 +108,7 @@ export async function PATCH(
     buildingId: auth.store.buildingId,
   });
 
-  const product = await getStoreProductWithVariants(
-    auth.db,
-    auth.store.id,
-    updated.id,
-  );
-  return NextResponse.json({ product });
+  return NextResponse.json({ product: updated });
 }
 
 export async function DELETE(
@@ -124,7 +119,7 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
 
   const { id: rawId } = await context.params;
-  const parsedId = parseUuidParam(rawId, "ID Product tidak valid");
+  const parsedId = parseUuidParam(rawId, "ID menu tidak valid");
   if (!parsedId.ok) return parsedId.response;
 
   const [deleted] = await auth.db
@@ -136,7 +131,7 @@ export async function DELETE(
 
   if (!deleted) {
     return NextResponse.json(
-      { error: "Product tidak ditemukan" },
+      { error: "Menu tidak ditemukan" },
       { status: 404 },
     );
   }

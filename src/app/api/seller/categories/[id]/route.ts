@@ -14,13 +14,13 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { id: rawId } = await context.params;
-  const parsedId = parseUuidParam(rawId, "ID Product Category tidak valid");
+  const parsedId = parseUuidParam(rawId, "ID kategori menu tidak valid");
   if (!parsedId.ok) return parsedId.response;
 
   const body = await parseJsonBody(
     request,
     updateCategorySchema,
-    "Data Product Category tidak valid",
+    "Data kategori menu tidak valid",
   );
   if (!body.ok) return body.response;
 
@@ -48,7 +48,7 @@ export async function PATCH(
 
     if (!updated) {
       return NextResponse.json(
-        { error: "Product Category tidak ditemukan" },
+        { error: "Kategori menu tidak ditemukan" },
         { status: 404 },
       );
     }
@@ -61,7 +61,7 @@ export async function PATCH(
   } catch (err) {
     if (isUniqueViolation(err)) {
       return NextResponse.json(
-        { error: "Product Category dengan nama tersebut sudah ada di Store ini" },
+        { error: "Kategori menu dengan nama tersebut sudah ada di warung ini" },
         { status: 409 },
       );
     }
@@ -77,7 +77,7 @@ export async function DELETE(
   if (!auth.ok) return auth.response;
 
   const { id: rawId } = await context.params;
-  const parsedId = parseUuidParam(rawId, "ID Product Category tidak valid");
+  const parsedId = parseUuidParam(rawId, "ID kategori menu tidak valid");
   if (!parsedId.ok) return parsedId.response;
 
   const [deleted] = await auth.db
@@ -92,7 +92,7 @@ export async function DELETE(
 
   if (!deleted) {
     return NextResponse.json(
-      { error: "Product Category tidak ditemukan" },
+      { error: "Kategori menu tidak ditemukan" },
       { status: 404 },
     );
   }

@@ -14,13 +14,13 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const idParsed = parseUuidParam(id, "ID Building tidak valid");
+  const idParsed = parseUuidParam(id, "ID gedung tidak valid");
   if (!idParsed.ok) return idParsed.response;
 
   const body = await parseJsonBody(
     request,
     updateBuildingSchema,
-    "Data pembaruan Building tidak valid",
+    "Data pembaruan gedung tidak valid",
   );
   if (!body.ok) return body.response;
 
@@ -58,7 +58,7 @@ export async function PATCH(
 
     if (!updated) {
       return NextResponse.json(
-        { error: "Building tidak ditemukan" },
+        { error: "Gedung tidak ditemukan" },
         { status: 404 },
       );
     }
@@ -70,7 +70,7 @@ export async function PATCH(
   } catch (err) {
     if (isUniqueViolation(err)) {
       return NextResponse.json(
-        { error: "Slug Building sudah digunakan" },
+        { error: "Tautan gedung sudah digunakan" },
         { status: 409 },
       );
     }

@@ -60,19 +60,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 
-function formatPublicProductPrice(product: PublicProductItem): string {
-  if (product.variants.length === 0) {
-    return formatRupiah(product.basePrice);
-  }
-  const prices = product.variants.map((v) => v.price);
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-  if (min === max) {
-    return formatRupiah(min);
-  }
-  return `Mulai ${formatRupiah(min)}`;
-}
-
 export function StoreCatalogBrowser({
   building,
   store,
@@ -150,16 +137,10 @@ export function StoreCatalogBrowser({
 
   function handleQuickAdd(product: PublicProductItem) {
     if (!canQuickOrder || !product.isAvailable) return;
-    if (product.variants.length > 0) {
-      setDetailProduct(product);
-      return;
-    }
 
     const line: CartLineInput = {
       productId: product.id,
-      variantId: null,
       productName: product.name,
-      variantName: null,
       unitPrice: product.basePrice,
       quantity: 1,
       notes: "",
@@ -186,26 +167,14 @@ export function StoreCatalogBrowser({
   }
 
   return (
-    <div className="flex flex-col gap-5 pb-24">
-      <GeofenceBanner
-        building={building}
-        locationState={state}
-        demoEnabled={demoEnabled}
-        storeClosed={!store.isOpen}
-        compactInRange
-        onRefreshGps={refreshGps}
-        onSimulateBuildingLocation={() =>
-          simulateLocation(building.latitude, building.longitude)
-        }
-      />
-
-      <Card
+    <div className="flex w-full flex-col pb-24">
+      <section
         data-testid="store-hero-card"
-        className="gap-0 overflow-hidden py-0"
+        className="w-full border-b bg-card"
       >
         <div
           data-testid="store-hero-thumbnail"
-          className="relative h-44 w-full overflow-hidden bg-muted sm:h-56"
+          className="relative h-52 w-full overflow-hidden bg-muted sm:h-64 md:h-72"
         >
           {store.logoUrl ? (
             <>
@@ -215,7 +184,7 @@ export function StoreCatalogBrowser({
                 fill
                 unoptimized
                 priority
-                sizes="(max-width: 896px) 100vw, 896px"
+                sizes="100vw"
                 className="object-cover"
               />
               <div
@@ -231,7 +200,7 @@ export function StoreCatalogBrowser({
               </span>
             </div>
           )}
-          <div className="absolute top-3 right-3">
+          <div className="pointer-events-none absolute inset-x-0 top-3 mx-auto flex max-w-4xl justify-end px-4">
             <Badge
               variant={store.isOpen ? "secondary" : "destructive"}
               className="shadow-sm"
@@ -241,7 +210,7 @@ export function StoreCatalogBrowser({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 p-4">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-2 px-4 py-4">
           <div className="flex flex-col gap-1">
             <h1 className="font-heading text-lg leading-snug font-bold text-foreground sm:text-xl">
               {store.name}
@@ -265,9 +234,22 @@ export function StoreCatalogBrowser({
             <span>{building.name}</span>
           </div>
         </div>
-      </Card>
+      </section>
 
-      {!store.isOpen && (
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 pt-5">
+        <GeofenceBanner
+          building={building}
+          locationState={state}
+          demoEnabled={demoEnabled}
+          storeClosed={!store.isOpen}
+          compactInRange
+          onRefreshGps={refreshGps}
+          onSimulateBuildingLocation={() =>
+            simulateLocation(building.latitude, building.longitude)
+          }
+        />
+
+        {!store.isOpen && (
         <Alert variant="destructive">
           <ClockIcon />
           <AlertTitle>Warung Sedang Tutup</AlertTitle>
@@ -281,7 +263,7 @@ export function StoreCatalogBrowser({
       {(categories.length > 0 || hasUncategorizedProducts) && (
         <div
           role="group"
-          aria-label="Filter Kategori Menu"
+          aria-label="Saring Kategori Menu"
           className="flex flex-wrap gap-2"
         >
           <Button
@@ -352,18 +334,11 @@ export function StoreCatalogBrowser({
             const categoryName = product.categoryId
               ? categoryNameById.get(product.categoryId)
               : undefined;
-            const hasVariants = product.variants.length > 0;
-            const baseLineKey = buildCartLineKey(product.id, null);
+            const lineKey = buildCartLineKey(product.id);
             const inCartLine =
-              !hasVariants && cart.storeId === store.id
-                ? cart.lines.find((line) => line.key === baseLineKey)
+              cart.storeId === store.id
+                ? cart.lines.find((line) => line.key === lineKey)
                 : undefined;
-            const variantCartQty =
-              hasVariants && cart.storeId === store.id
-                ? cart.lines
-                    .filter((line) => line.productId === product.id)
-                    .reduce((sum, line) => sum + line.quantity, 0)
-                : 0;
 
             return (
               <Card
@@ -428,18 +403,8 @@ export function StoreCatalogBrowser({
                 <CardContent className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <span className="font-semibold tabular-nums text-foreground">
-                      {formatPublicProductPrice(product)}
+                      {formatRupiah(product.basePrice)}
                     </span>
-                    {hasVariants && (
-                      <Badge variant="outline">
-                        {product.variants.length} varian
-                      </Badge>
-                    )}
-                    {variantCartQty > 0 && (
-                      <Badge variant="default">
-                        {variantCartQty} di keranjang
-                      </Badge>
-                    )}
                   </div>
 
                   <div className="shrink-0">
@@ -501,6 +466,7 @@ export function StoreCatalogBrowser({
           })}
         </div>
       )}
+      </div>
 
       <CartBar
         cart={cart}

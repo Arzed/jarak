@@ -20,7 +20,7 @@ export async function GET(
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
-  const idParsed = parseUuidParam(id, "ID Building tidak valid");
+  const idParsed = parseUuidParam(id, "ID gedung tidak valid");
   if (!idParsed.ok) return idParsed.response;
 
   const url = new URL(request.url);
@@ -41,7 +41,7 @@ export async function GET(
 
   if (!building) {
     return NextResponse.json(
-      { error: "Building tidak ditemukan" },
+      { error: "Gedung tidak ditemukan" },
       { status: 404 },
     );
   }

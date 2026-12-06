@@ -579,7 +579,7 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
       );
 
       expect(res.status).toBe(404);
-      expect((await res.json()).error).toBe("Store tidak ditemukan");
+      expect((await res.json()).error).toBe("Warung tidak ditemukan");
     });
 
     it("blocks Store activation (400) when Seller account is inactive and does not update stores", async () => {
@@ -606,7 +606,7 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
 
       expect(res.status).toBe(400);
       expect((await res.json()).error).toBe(
-        "Akun Seller sedang nonaktif; aktifkan Seller terlebih dahulu",
+        "Akun penjual sedang nonaktif; aktifkan penjual terlebih dahulu",
       );
       expect(updateCalls).toEqual([]);
     });
@@ -698,7 +698,7 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
 
       expect(res.status).toBe(403);
       expect((await res.json()).error).toBe(
-        "Perubahan Building atau status moderasi hanya dapat dilakukan oleh Platform Admin",
+        "Perubahan gedung atau status moderasi hanya dapat dilakukan oleh Admin Platform",
       );
     });
   });

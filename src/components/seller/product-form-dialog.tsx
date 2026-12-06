@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -111,14 +110,12 @@ function ProductFormDialogBody({
         error?: string;
       };
       if (!response.ok || !data.product) {
-        setServerError(data.error ?? "Gagal menyimpan Product");
+        setServerError(data.error ?? "Gagal menyimpan menu");
         return;
       }
 
       toast.success(
-        isEditing
-          ? "Product berhasil diperbarui"
-          : "Product berhasil ditambahkan",
+        isEditing ? "Menu berhasil diperbarui" : "Menu berhasil ditambahkan",
       );
       onSaved(data.product, isEditing ? "edit" : "create");
       onOpenChange(false);
@@ -130,11 +127,9 @@ function ProductFormDialogBody({
   return (
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>{isEditing ? "Edit Product" : "Tambah Product"}</DialogTitle>
+        <DialogTitle>{isEditing ? "Ubah Menu" : "Tambah Menu"}</DialogTitle>
         <DialogDescription>
-          Atur detail Product dan harga dasar. Jika Product memiliki Product
-          Variant, harga per varian akan menggantikan harga dasar saat Buyer
-          memilih.
+          Atur detail menu dan harga untuk katalog warung Anda.
         </DialogDescription>
       </DialogHeader>
 
@@ -150,7 +145,7 @@ function ProductFormDialogBody({
 
           <FieldGroup>
             <Field data-invalid={Boolean(errors.name) || undefined}>
-              <FieldLabel htmlFor="product-name">Nama Product</FieldLabel>
+              <FieldLabel htmlFor="product-name">Nama Menu</FieldLabel>
               <Input
                 id="product-name"
                 placeholder="Es Kopi Susu Gula Aren"
@@ -162,7 +157,7 @@ function ProductFormDialogBody({
             </Field>
 
             <Field data-invalid={Boolean(errors.categoryId) || undefined}>
-              <FieldLabel htmlFor="product-category">Product Category</FieldLabel>
+              <FieldLabel htmlFor="product-category">Kategori Menu</FieldLabel>
               <Controller
                 control={control}
                 name="categoryId"
@@ -194,9 +189,7 @@ function ProductFormDialogBody({
             </Field>
 
             <Field data-invalid={Boolean(errors.basePrice) || undefined}>
-              <FieldLabel htmlFor="product-base-price">
-                Harga Dasar (Rp)
-              </FieldLabel>
+              <FieldLabel htmlFor="product-base-price">Harga (Rp)</FieldLabel>
               <InputGroup className="min-h-11">
                 <InputGroupAddon align="inline-start">
                   <InputGroupText>Rp</InputGroupText>
@@ -209,9 +202,6 @@ function ProductFormDialogBody({
                   {...register("basePrice")}
                 />
               </InputGroup>
-              <FieldDescription>
-                Berlaku jika Product belum memiliki Product Variant.
-              </FieldDescription>
               <FieldError errors={[errors.basePrice]} />
             </Field>
 
@@ -235,20 +225,20 @@ function ProductFormDialogBody({
               render={({ field }) => (
                 <ImageUploadField
                   idPrefix="product-photo"
-                  label="Foto Product (Opsional)"
-                  alt="Foto Product"
+                  label="Foto Menu (Opsional)"
+                  alt="Foto Menu"
                   value={field.value}
                   onChange={field.onChange}
                   error={errors.imageUrl}
-                  successToast="Foto Product berhasil diunggah"
-                  errorToast="Gagal mengunggah foto Product"
+                  successToast="Foto menu berhasil diunggah"
+                  errorToast="Gagal mengunggah foto menu"
                 />
               )}
             />
 
             <Field orientation="horizontal">
               <FieldLabel htmlFor="product-available" className="flex-1">
-                Status Available (tampil untuk dipesan Buyer)
+                Status Tersedia (tampil untuk dipesan pembeli)
               </FieldLabel>
               <Controller
                 control={control}
@@ -280,7 +270,7 @@ function ProductFormDialogBody({
                 ? "Menyimpan..."
                 : isEditing
                   ? "Simpan Perubahan"
-                  : "Tambah Product"}
+                  : "Tambah Menu"}
             </span>
           </Button>
         </DialogFooter>

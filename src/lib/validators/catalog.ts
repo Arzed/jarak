@@ -3,9 +3,8 @@ import { isValidLogoUrl } from "@/lib/validators/stores";
 
 export const CATEGORY_NONE_VALUE = "__none__";
 
-const CATEGORY_NAME_ERROR = "Nama Product Category wajib diisi (1-80 karakter)";
-const PRODUCT_NAME_ERROR = "Nama Product minimal 2 karakter";
-const VARIANT_NAME_ERROR = "Nama Product Variant wajib diisi (1-80 karakter)";
+const CATEGORY_NAME_ERROR = "Nama kategori menu wajib diisi (1-80 karakter)";
+const PRODUCT_NAME_ERROR = "Nama menu minimal 2 karakter";
 const IMAGE_URL_ERROR =
   "URL foto harus diawali https://, http://, atau gambar upload";
 const PRICE_ERROR =
@@ -27,24 +26,18 @@ const categoryNameSchema = z
   .string()
   .trim()
   .min(1, CATEGORY_NAME_ERROR)
-  .max(80, "Nama Product Category maksimal 80 karakter");
+  .max(80, "Nama kategori menu maksimal 80 karakter");
 
 const productNameSchema = z
   .string()
   .trim()
   .min(2, PRODUCT_NAME_ERROR)
-  .max(120, "Nama Product maksimal 120 karakter");
+  .max(120, "Nama menu maksimal 120 karakter");
 
 const productDescriptionSchema = z
   .string()
   .trim()
-  .max(1000, "Deskripsi Product maksimal 1000 karakter");
-
-const variantNameSchema = z
-  .string()
-  .trim()
-  .min(1, VARIANT_NAME_ERROR)
-  .max(80, "Nama Product Variant maksimal 80 karakter");
+  .max(1000, "Deskripsi menu maksimal 1000 karakter");
 
 const nullableDescriptionInputSchema = z
   .union([productDescriptionSchema, z.null()])
@@ -71,7 +64,7 @@ const nullableImageUrlInputSchema = z
 
 const nullableCategoryIdInputSchema = z
   .union([
-    z.string().uuid("ID Product Category tidak valid"),
+    z.string().uuid("ID kategori menu tidak valid"),
     z.literal(""),
     z.null(),
   ])
@@ -94,16 +87,16 @@ export const updateCategorySchema = z
   })
   .refine(
     (data) => data.name !== undefined || data.sortOrder !== undefined,
-    "Sertakan minimal nama atau urutan Product Category",
+    "Sertakan minimal nama atau urutan kategori menu",
   );
 
 export const reorderCategoriesSchema = z.object({
   categoryIds: z
-    .array(z.string().uuid("ID Product Category tidak valid"))
-    .min(1, "Minimal sertakan satu Product Category")
+    .array(z.string().uuid("ID kategori menu tidak valid"))
+    .min(1, "Minimal sertakan satu kategori menu")
     .refine(
       (ids) => new Set(ids).size === ids.length,
-      "Daftar Product Category tidak boleh duplikat",
+      "Daftar kategori menu tidak boleh duplikat",
     ),
 });
 
@@ -133,30 +126,7 @@ export const updateProductSchema = z
       data.categoryId !== undefined ||
       data.basePrice !== undefined ||
       data.isAvailable !== undefined,
-    "Sertakan minimal satu perubahan Product",
-  );
-
-export const createVariantSchema = z.object({
-  name: variantNameSchema,
-  price: nonNegativeIntSchema,
-  isAvailable: z.boolean().optional(),
-  sortOrder: sortOrderSchema.optional(),
-});
-
-export const updateVariantSchema = z
-  .object({
-    name: variantNameSchema.optional(),
-    price: nonNegativeIntSchema.optional(),
-    isAvailable: z.boolean().optional(),
-    sortOrder: sortOrderSchema.optional(),
-  })
-  .refine(
-    (data) =>
-      data.name !== undefined ||
-      data.price !== undefined ||
-      data.isAvailable !== undefined ||
-      data.sortOrder !== undefined,
-    "Sertakan minimal satu perubahan Product Variant",
+    "Sertakan minimal satu perubahan menu",
   );
 
 const nonNegativePriceStringSchema = z
@@ -186,18 +156,10 @@ export const productFormSchema = z.object({
         val === "" ||
         val === CATEGORY_NONE_VALUE ||
         z.string().uuid().safeParse(val).success,
-      "Pilih Product Category yang valid",
+      "Pilih kategori menu yang valid",
     ),
   basePrice: nonNegativePriceStringSchema,
   isAvailable: z.boolean(),
 });
 
 export type ProductFormValues = z.infer<typeof productFormSchema>;
-
-export const variantFormSchema = z.object({
-  name: variantNameSchema,
-  price: nonNegativePriceStringSchema,
-  isAvailable: z.boolean(),
-});
-
-export type VariantFormValues = z.infer<typeof variantFormSchema>;

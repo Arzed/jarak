@@ -7,9 +7,9 @@ export const USER_ROLES = [
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  SUPER_ADMIN: "Super Admin",
-  PLATFORM_ADMIN: "Platform Admin",
-  SELLER: "Seller",
+  SUPER_ADMIN: "Admin Utama",
+  PLATFORM_ADMIN: "Admin Platform",
+  SELLER: "Penjual",
 };
 
 export const ROLE_DASHBOARD_PATH: Record<UserRole, string> = {

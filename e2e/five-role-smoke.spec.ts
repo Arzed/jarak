@@ -18,7 +18,7 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       const superPage = await superCtx.newPage();
       await superPage.goto("/login");
       await superPage.getByLabel("Email atau Nomor HP").fill("admin@jarak.id");
-      await superPage.getByLabel("Password").fill("admin12345");
+      await superPage.getByLabel("Kata Sandi").fill("admin12345");
       await superPage.getByRole("button", { name: "Masuk" }).click();
       await expect(superPage).toHaveURL(/\/admin\/users$/);
 
@@ -30,7 +30,7 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       await superPage.getByLabel("Email").fill("ops-smoke-t9@jarak.id");
       await superPage.getByLabel("Nomor HP").fill("081900000009");
       await superPage
-        .getByLabel("Password", { exact: true })
+        .getByLabel("Kata Sandi", { exact: true })
         .fill("password123");
       await superPage.getByRole("button", { name: "Simpan Pengguna" }).click();
       await expect(
@@ -47,24 +47,24 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       await opsPage
         .getByLabel("Email atau Nomor HP")
         .fill("ops-smoke-t9@jarak.id");
-      await opsPage.getByLabel("Password").fill("password123");
+      await opsPage.getByLabel("Kata Sandi").fill("password123");
       await opsPage.getByRole("button", { name: "Masuk" }).click();
       await expect(opsPage).toHaveURL(/\/admin\/buildings$/);
 
       await opsPage
-        .getByRole("button", { name: "Tambah Building" })
+        .getByRole("button", { name: "Tambah Gedung" })
         .first()
         .click();
-      await opsPage.getByLabel("Nama Building").fill("Tower Smoke T9");
-      await expect(opsPage.getByLabel("Slug URL")).toHaveValue("tower-smoke-t9");
+      await opsPage.getByLabel("Nama Gedung").fill("Tower Smoke T9");
+      await expect(opsPage.getByLabel("Tautan URL")).toHaveValue("tower-smoke-t9");
       await opsPage
         .getByLabel("Alamat Lengkap")
         .fill("Jl. Smoke Test No. 9, Jakarta");
-      await opsPage.getByLabel("Latitude").fill("-6.2244");
-      await opsPage.getByLabel("Longitude").fill("106.8095");
-      await opsPage.getByRole("button", { name: "Simpan Building" }).click();
+      await opsPage.getByLabel("Garis Lintang").fill("-6.2244");
+      await opsPage.getByLabel("Garis Bujur").fill("106.8095");
+      await opsPage.getByRole("button", { name: "Simpan Gedung" }).click();
       await expect(
-        opsPage.getByRole("dialog", { name: "Tambah Building" }),
+        opsPage.getByRole("dialog", { name: "Tambah Gedung" }),
       ).toBeHidden();
       await expect(
         opsPage.getByRole("table").getByText("Tower Smoke T9"),
@@ -76,24 +76,24 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       await sellerPage.goto("/register/seller");
       await sellerPage.getByLabel("Nama Lengkap").fill("Seller Smoke T9");
       await sellerPage.getByLabel("Email").fill("seller-smoke-t9@jarak.id");
-      await sellerPage.getByLabel("Password").fill("password123");
+      await sellerPage.getByLabel("Kata Sandi").fill("password123");
       await sellerPage
-        .getByRole("button", { name: "Daftar & Lanjut Setup Store" })
+        .getByRole("button", { name: "Daftar & Lanjut Atur Warung" })
         .click();
       await expect(sellerPage).toHaveURL(/\/seller$/);
 
       await sellerPage
-        .getByRole("combobox", { name: "Building Tempat Beroperasi" })
+        .getByRole("combobox", { name: "Gedung Tempat Beroperasi" })
         .click();
       await sellerPage
         .getByRole("option", { name: "Tower Smoke T9" })
         .click();
-      await sellerPage.getByLabel("Nama Store").fill("Kopi Smoke T9");
+      await sellerPage.getByLabel("Nama Warung").fill("Kopi Smoke T9");
       await sellerPage.getByLabel("Nomor WhatsApp").fill("081900000109");
-      await sellerPage.getByLabel("Delivery Fee (Rp)").fill("2000");
-      await sellerPage.getByRole("button", { name: "Buat Store" }).click();
+      await sellerPage.getByLabel("Ongkir (Rp)").fill("2000");
+      await sellerPage.getByRole("button", { name: "Buat Warung" }).click();
       await expect(
-        sellerPage.getByText("Menunggu Aktivasi Platform Admin", {
+        sellerPage.getByText("Menunggu Aktivasi Admin Platform", {
           exact: true,
         }),
       ).toBeVisible();
@@ -104,8 +104,8 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
         .locator("tr", { hasText: "Kopi Smoke T9" });
       await expect(storeRow).toBeVisible();
       await storeRow.getByRole("button", { name: "Kelola" }).click();
-      const manageDialog = opsPage.getByRole("dialog", { name: "Kelola Store" });
-      await manageDialog.getByRole("switch", { name: "Status Store Aktif" }).click();
+      const manageDialog = opsPage.getByRole("dialog", { name: "Kelola Warung" });
+      await manageDialog.getByRole("switch", { name: "Status Warung Aktif" }).click();
       await manageDialog.getByRole("button", { name: "Simpan Perubahan" }).click();
       await expect(manageDialog).toBeHidden();
       await expect(storeRow.getByText("Aktif")).toBeVisible();
@@ -113,21 +113,21 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       // Seller adds Product in /seller/catalog
       await sellerPage.reload();
       await expect(
-        sellerPage.getByText("Store Aktif", { exact: true }),
+        sellerPage.getByText("Warung Aktif", { exact: true }),
       ).toBeVisible();
 
       await sellerPage.getByRole("link", { name: "Katalog", exact: true }).click();
       await expect(sellerPage).toHaveURL(/\/seller\/catalog$/);
-      await sellerPage.getByRole("tab", { name: "Product", exact: true }).click();
+      await sellerPage.getByRole("tab", { name: "Menu", exact: true }).click();
       await sellerPage
-        .getByRole("button", { name: "Tambah Product" })
+        .getByRole("button", { name: "Tambah Menu" })
         .first()
         .click();
-      await sellerPage.getByLabel("Nama Product").fill("Es Kopi Smoke T9");
-      await sellerPage.getByLabel("Harga Dasar (Rp)").fill("18000");
+      await sellerPage.getByLabel("Nama Menu").fill("Es Kopi Smoke T9");
+      await sellerPage.getByLabel("Harga (Rp)").fill("18000");
       await sellerPage
         .getByRole("dialog")
-        .getByRole("button", { name: "Tambah Product" })
+        .getByRole("button", { name: "Tambah Menu" })
         .click();
       await expect(
         sellerPage.getByText("Es Kopi Smoke T9", { exact: true }),
@@ -165,7 +165,7 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
         buyerPage.getByText("Lokasi Tidak Aktif (Mode Baca)"),
       ).toBeVisible();
       await buyerPage
-        .getByRole("button", { name: "Simulasikan Lokasi di Building Ini" })
+        .getByRole("button", { name: "Simulasikan Lokasi di Gedung Ini" })
         .click();
       await expect(
         buyerPage.getByText("Lokasi Tidak Aktif (Mode Baca)"),
@@ -186,7 +186,7 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       });
       await checkoutDialog.getByLabel("Nama Lengkap").fill("Buyer Smoke T9");
       await checkoutDialog
-        .getByLabel("Titik Antar (Delivery Point)")
+        .getByLabel("Titik Antar")
         .fill("Lantai 9, Ruang Demo");
       const bgOrderPromise = buyerPage.waitForResponse(
         (res) =>
@@ -214,21 +214,27 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       const bgOrderRes = await bgOrderPromise;
       expect(bgOrderRes.status()).toBe(201);
 
-      // 5. Seller marks Order Paid and Completed directly
+      // 5. Seller sees Buyer Order on /seller/orders without payment switch or completion action
       await sellerPage.goto("/seller/orders");
       const sellerOrderCard = sellerPage.locator('[data-slot="card"]', {
         hasText: orderCode,
       });
       await expect(sellerOrderCard).toBeVisible();
-      await sellerOrderCard
-        .getByRole("switch", { name: `Status pembayaran ${orderCode}` })
-        .click();
-      await sellerOrderCard
-        .getByRole("button", { name: "Selesaikan Order" })
-        .click();
       await expect(
-        sellerOrderCard.getByText("Selesai", { exact: true }),
+        sellerOrderCard.getByText("Tercatat", { exact: true }),
       ).toBeVisible();
+      await expect(sellerOrderCard.getByRole("switch")).toHaveCount(0);
+      await expect(
+        sellerOrderCard.getByRole("button", { name: "Selesaikan Pesanan" }),
+      ).toHaveCount(0);
+
+      await sellerOrderCard.getByRole("button", { name: "Detail" }).click();
+      const detailDialog = sellerPage.getByRole("dialog", {
+        name: `Pesanan ${orderCode}`,
+      });
+      await expect(detailDialog.getByText(/Buyer Smoke T9/)).toBeVisible();
+      await expect(detailDialog.getByText("Es Kopi Smoke T9 × 1")).toBeVisible();
+      await detailDialog.getByRole("button", { name: "Tutup" }).first().click();
     } finally {
       await Promise.all(contexts.map((ctx) => ctx.close()));
     }

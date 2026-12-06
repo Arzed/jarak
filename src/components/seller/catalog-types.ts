@@ -7,17 +7,6 @@ export interface CatalogCategoryItem {
   updatedAt: string;
 }
 
-export interface CatalogProductVariantItem {
-  id: string;
-  productId: string;
-  name: string;
-  price: number;
-  isAvailable: boolean;
-  sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface CatalogProductItem {
   id: string;
   storeId: string;
@@ -29,5 +18,4 @@ export interface CatalogProductItem {
   isAvailable: boolean;
   createdAt: string;
   updatedAt: string;
-  variants: CatalogProductVariantItem[];
 }

@@ -5,9 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 export interface CartLine {
   key: string;
   productId: string;
-  variantId: string | null;
   productName: string;
-  variantName: string | null;
   unitPrice: number;
   quantity: number;
   notes: string;
@@ -34,9 +32,7 @@ export interface CartStoreTarget {
 
 export interface CartLineInput {
   productId: string;
-  variantId: string | null;
   productName: string;
-  variantName: string | null;
   unitPrice: number;
   quantity: number;
   notes: string;
@@ -58,11 +54,8 @@ let currentCart: BuyerCart = EMPTY_CART;
 let cartInitialized = false;
 const listeners = new Set<() => void>();
 
-export function buildCartLineKey(
-  productId: string,
-  variantId: string | null,
-): string {
-  return `${productId}:${variantId ?? "base"}`;
+export function buildCartLineKey(productId: string): string {
+  return productId;
 }
 
 function emitCart(next: BuyerCart) {
@@ -99,31 +92,35 @@ function readSavedCart(): BuyerCart {
     ) {
       return EMPTY_CART;
     }
-    const validLines: CartLine[] = [];
+    const validLinesByProductId = new Map<string, CartLine>();
     for (const line of parsed.lines) {
       if (
         line &&
-        typeof line.key === "string" &&
         typeof line.productId === "string" &&
-        (typeof line.variantId === "string" || line.variantId === null) &&
         typeof line.productName === "string" &&
-        (typeof line.variantName === "string" || line.variantName === null) &&
         typeof line.unitPrice === "number" &&
         typeof line.quantity === "number" &&
         line.quantity > 0
       ) {
-        validLines.push({
-          key: line.key,
-          productId: line.productId,
-          variantId: line.variantId,
-          productName: line.productName,
-          variantName: line.variantName,
-          unitPrice: line.unitPrice,
-          quantity: line.quantity,
-          notes: typeof line.notes === "string" ? line.notes : "",
-        });
+        const normalizedKey = buildCartLineKey(line.productId);
+        const notes = typeof line.notes === "string" ? line.notes : "";
+        const existing = validLinesByProductId.get(normalizedKey);
+        if (existing) {
+          existing.quantity = Math.min(99, existing.quantity + line.quantity);
+          if (!existing.notes && notes) existing.notes = notes;
+        } else {
+          validLinesByProductId.set(normalizedKey, {
+            key: normalizedKey,
+            productId: line.productId,
+            productName: line.productName,
+            unitPrice: line.unitPrice,
+            quantity: Math.min(99, line.quantity),
+            notes,
+          });
+        }
       }
     }
+    const validLines = Array.from(validLinesByProductId.values());
     if (validLines.length === 0) return EMPTY_CART;
     return {
       buildingSlug: parsed.buildingSlug,
@@ -164,7 +161,7 @@ function getServerSnapshot(): BuyerCart {
 }
 
 function mergeLine(existingLines: CartLine[], input: CartLineInput): CartLine[] {
-  const key = buildCartLineKey(input.productId, input.variantId);
+  const key = buildCartLineKey(input.productId);
   const existing = existingLines.find((l) => l.key === key);
   const trimmedNotes = input.notes.trim();
 
@@ -174,9 +171,7 @@ function mergeLine(existingLines: CartLine[], input: CartLineInput): CartLine[] 
       {
         key,
         productId: input.productId,
-        variantId: input.variantId,
         productName: input.productName,
-        variantName: input.variantName,
         unitPrice: input.unitPrice,
         quantity: input.quantity,
         notes: trimmedNotes,
@@ -189,7 +184,6 @@ function mergeLine(existingLines: CartLine[], input: CartLineInput): CartLine[] 
       ? {
           ...line,
           productName: input.productName,
-          variantName: input.variantName,
           unitPrice: input.unitPrice,
           quantity: Math.min(99, line.quantity + input.quantity),
           notes: trimmedNotes || line.notes,
@@ -210,7 +204,7 @@ export function addLineToCart(
   ) {
     return {
       ok: false,
-      conflict: { currentStoreName: active.storeName ?? "Store lain" },
+      conflict: { currentStoreName: active.storeName ?? "Warung lain" },
     };
   }
 

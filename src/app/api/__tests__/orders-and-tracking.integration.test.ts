@@ -12,8 +12,6 @@ import {
   PATCH as patchProduct,
 } from "@/app/api/seller/products/[id]/route";
 import { POST as postProduct } from "@/app/api/seller/products/route";
-import { PATCH as patchVariant } from "@/app/api/seller/products/[id]/variants/[variantId]/route";
-import { POST as postVariant } from "@/app/api/seller/products/[id]/variants/route";
 import {
   PATCH as patchSellerStore,
   POST as postSellerStore,
@@ -164,26 +162,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
     );
     const prodKopi = (await kopiRes.json()).product as { id: string };
 
-    const varRegRes = await postVariant(
-      jsonRequest(`http://localhost/api/seller/products/${prodKopi.id}/variants`, {
-        method: "POST",
-        cookie: cookieA,
-        body: { name: "Regular", price: 18000, isAvailable: true },
-      }),
-      { params: Promise.resolve({ id: prodKopi.id }) },
-    );
-    const varRegular = (await varRegRes.json()).variant as { id: string };
-
-    const varSoldRes = await postVariant(
-      jsonRequest(`http://localhost/api/seller/products/${prodKopi.id}/variants`, {
-        method: "POST",
-        cookie: cookieA,
-        body: { name: "Large", price: 24000, isAvailable: false },
-      }),
-      { params: Promise.resolve({ id: prodKopi.id }) },
-    );
-    const varLargeSoldOut = (await varSoldRes.json()).variant as { id: string };
-
     const rotiRes = await postProduct(
       jsonRequest("http://localhost/api/seller/products", {
         method: "POST",
@@ -286,8 +264,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
       storeClosed,
       storeInactive,
       prodKopi,
-      varRegular,
-      varLargeSoldOut,
       prodRoti,
       prodHabis,
       prodClosed,
@@ -401,14 +377,12 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
     expect(closedStoreRes.status).toBe(409);
   });
 
-  it("Slice 2: validates Product/Variant availability and preserves immutable Order snapshots when catalog changes or deletes", async () => {
+  it("Slice 2: validates Product availability and preserves immutable Order snapshots when catalog changes or deletes", async () => {
     const {
       cookieA,
       building,
       storeA,
       prodKopi,
-      varRegular,
-      varLargeSoldOut,
       prodRoti,
       prodHabis,
       prodClosed,
@@ -447,37 +421,7 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
     );
     expect(unavailProdRes.status).toBe(409);
 
-    // Missing variantId when variants exist -> 400
-    const missingVarRes = await postPublicOrder(
-      jsonRequest("http://localhost/api/public/orders", {
-        method: "POST",
-        body: {
-          ...basePayload,
-          lines: [{ productId: prodKopi.id, quantity: 1 }],
-        },
-      }),
-    );
-    expect(missingVarRes.status).toBe(400);
-
-    // Unavailable Product Variant -> 409
-    const unavailVarRes = await postPublicOrder(
-      jsonRequest("http://localhost/api/public/orders", {
-        method: "POST",
-        body: {
-          ...basePayload,
-          lines: [
-            {
-              productId: prodKopi.id,
-              variantId: varLargeSoldOut.id,
-              quantity: 1,
-            },
-          ],
-        },
-      }),
-    );
-    expect(unavailVarRes.status).toBe(409);
-
-    // Valid checkout with variant line + base-price line + notes
+    // Valid checkout with multi-line Products + notes
     const createRes = await postPublicOrder(
       jsonRequest("http://localhost/api/public/orders", {
         method: "POST",
@@ -487,7 +431,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
           lines: [
             {
               productId: prodKopi.id,
-              variantId: varRegular.id,
               quantity: 2,
               notes: "Es sedikit",
             },
@@ -505,13 +448,11 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
         id: string;
         orderCode: string;
         status: string;
-        paymentStatus: string;
         subtotal: number;
         deliveryFee: number;
         total: number;
         lines: Array<{
           productNameSnapshot: string;
-          variantNameSnapshot: string | null;
           unitPriceSnapshot: number;
           quantity: number;
           lineSubtotal: number;
@@ -521,22 +462,19 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
     };
 
     expect(createdBody.order.status).toBe("PENDING");
-    expect(createdBody.order.paymentStatus).toBe("UNPAID");
+    expect("paymentStatus" in createdBody.order).toBe(false);
     expect(createdBody.order.subtotal).toBe(18000 * 2 + 15000);
     expect(createdBody.order.deliveryFee).toBe(2500);
     expect(createdBody.order.total).toBe(53500);
 
     // Mutate price & name, then delete original Products in Seller catalog
-    await patchVariant(
-      jsonRequest(
-        `http://localhost/api/seller/products/${prodKopi.id}/variants/${varRegular.id}`,
-        {
-          method: "PATCH",
-          cookie: cookieA,
-          body: { name: "Renamed Var", price: 99000 },
-        },
-      ),
-      { params: Promise.resolve({ id: prodKopi.id, variantId: varRegular.id }) },
+    await patchProduct(
+      jsonRequest(`http://localhost/api/seller/products/${prodKopi.id}`, {
+        method: "PATCH",
+        cookie: cookieA,
+        body: { name: "Kopi Baru", basePrice: 99000 },
+      }),
+      { params: Promise.resolve({ id: prodKopi.id }) },
     );
     await patchProduct(
       jsonRequest(`http://localhost/api/seller/products/${prodRoti.id}`, {
@@ -569,7 +507,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
     expect(savedOrder.lines).toEqual([
       expect.objectContaining({
         productNameSnapshot: "Es Kopi Susu",
-        variantNameSnapshot: "Regular",
         unitPriceSnapshot: 18000,
         quantity: 2,
         lineSubtotal: 36000,
@@ -577,7 +514,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
       }),
       expect.objectContaining({
         productNameSnapshot: "Roti Bakar",
-        variantNameSnapshot: null,
         unitPriceSnapshot: 15000,
         quantity: 1,
         lineSubtotal: 15000,
@@ -628,15 +564,15 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
     expect(decodedText).toContain("32.500");
     expect(decodedText).toContain("Ongkir:");
     expect(decodedText).toContain("2.500");
-    expect(decodedText).toContain("*Dibayar* COD");
+    expect(decodedText).toContain("*Dibayar* Bayar di Tempat");
     expect(decodedText).toContain("*Untuk dikirim ke:*");
     expect(decodedText).toContain("Nama: Siti Rahma");
-    expect(decodedText).toContain("Building: Menara T6");
+    expect(decodedText).toContain("Gedung: Menara T6");
     expect(decodedText).toContain("Titik kirim: Ruang Rapat 3B");
     expect(decodedText).toContain("Catatan: Kirim cepat ya");
-    expect(decodedText).toContain("Referensi pesanan: http://localhost");
+    expect(decodedText).not.toContain("Referensi pesanan:");
     expect(decodedText).toContain(`ID pesan: ${clientOrderCode}`);
-    expect(decodedText).toContain("Link Pesanan: http://localhost/seller/orders");
+    expect(decodedText).toContain("Tautan Pesanan: http://localhost/seller/orders");
     expect(decodedText).not.toContain("/track/");
   });
 });

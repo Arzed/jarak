@@ -44,15 +44,15 @@ export default async function SellerCatalogPage() {
             <EmptyMedia variant="icon">
               <StoreIcon />
             </EmptyMedia>
-            <EmptyTitle>Buat Profil Store Terlebih Dahulu</EmptyTitle>
+            <EmptyTitle>Buat Profil Warung Terlebih Dahulu</EmptyTitle>
             <EmptyDescription>
-              Anda perlu menyiapkan Store di Building operasional sebelum
-              menambahkan Product Category dan Product.
+              Anda perlu menyiapkan warung di gedung operasional sebelum
+              menambahkan kategori menu dan menu.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button asChild>
-              <Link href="/seller">Siapkan Store</Link>
+              <Link href="/seller">Siapkan Warung</Link>
             </Button>
           </EmptyContent>
         </Empty>
@@ -75,11 +75,6 @@ export default async function SellerCatalogPage() {
       ...product,
       createdAt: product.createdAt.toISOString(),
       updatedAt: product.updatedAt.toISOString(),
-      variants: product.variants.map((variant) => ({
-        ...variant,
-        createdAt: variant.createdAt.toISOString(),
-        updatedAt: variant.updatedAt.toISOString(),
-      })),
     }),
   );
 

@@ -101,7 +101,7 @@ export function StoresManager({
   const stats = useMemo(() => {
     const activeCount = storeList.filter((s) => s.isActive).length;
     return [
-      { label: "Total Store", value: storeList.length, tone: "text-foreground" },
+      { label: "Total Warung", value: storeList.length, tone: "text-foreground" },
       { label: "Aktif", value: activeCount, tone: "text-primary" },
       {
         label: "Nonaktif",
@@ -151,7 +151,7 @@ export function StoresManager({
         error?: string;
       };
       if (!response.ok || !data.store) {
-        toast.error(data.error ?? "Gagal mengubah status Store");
+        toast.error(data.error ?? "Gagal mengubah status warung");
         return;
       }
       handleSaved(data.store);
@@ -161,7 +161,7 @@ export function StoresManager({
           : `${store.name} dinonaktifkan`,
       );
     } catch {
-      toast.error("Terjadi gangguan jaringan saat mengubah status Store");
+      toast.error("Terjadi gangguan jaringan saat mengubah status warung");
     } finally {
       setTogglingId(null);
     }
@@ -171,11 +171,11 @@ export function StoresManager({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
-          Moderasi Store
+          Moderasi Warung
         </h1>
         <p className="text-sm text-muted-foreground">
-          Aktifkan, nonaktifkan, atau pindahkan Building operasional Store
-          lintas Building.
+          Aktifkan, nonaktifkan, atau pindahkan gedung operasional warung
+          lintas gedung.
         </p>
       </div>
 
@@ -196,10 +196,10 @@ export function StoresManager({
 
       <Card>
         <CardHeader>
-          <CardTitle>Daftar Store</CardTitle>
+          <CardTitle>Daftar Warung</CardTitle>
           <CardDescription>
-            Store baru mulai dalam status Inactive hingga diaktifkan oleh
-            Platform Admin.
+            Warung baru mulai dalam status Nonaktif hingga diaktifkan oleh
+            Admin Platform.
           </CardDescription>
         </CardHeader>
 
@@ -213,21 +213,21 @@ export function StoresManager({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama Store, Seller, atau Building..."
-                aria-label="Cari Store"
+                placeholder="Cari nama warung, penjual, atau gedung..."
+                aria-label="Cari Warung"
               />
             </InputGroup>
 
             <Select value={buildingFilter} onValueChange={setBuildingFilter}>
               <SelectTrigger
-                aria-label="Filter Building"
+                aria-label="Saring gedung"
                 className="min-h-10 w-full sm:w-52"
               >
-                <SelectValue placeholder="Semua Building" />
+                <SelectValue placeholder="Semua Gedung" />
               </SelectTrigger>
               <SelectContent position="popper">
                 <SelectGroup>
-                  <SelectItem value="ALL">Semua Building</SelectItem>
+                  <SelectItem value="ALL">Semua Gedung</SelectItem>
                   {buildings.map((building) => (
                     <SelectItem key={building.id} value={building.id}>
                       {building.name}
@@ -242,7 +242,7 @@ export function StoresManager({
               onValueChange={(value) => setStatusFilter(value as StatusFilter)}
             >
               <SelectTrigger
-                aria-label="Filter status Store"
+                aria-label="Saring status warung"
                 className="min-h-10 w-full sm:w-44"
               >
                 <SelectValue placeholder="Semua Status" />
@@ -263,9 +263,9 @@ export function StoresManager({
                 <EmptyMedia variant="icon">
                   <StoreIcon />
                 </EmptyMedia>
-                <EmptyTitle>Belum ada Store yang cocok</EmptyTitle>
+                <EmptyTitle>Belum ada warung yang cocok</EmptyTitle>
                 <EmptyDescription>
-                  Store yang didaftarkan oleh Seller akan muncul di sini.
+                  Warung yang didaftarkan oleh penjual akan muncul di sini.
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
@@ -280,7 +280,7 @@ export function StoresManager({
                         <div className="flex min-w-0 flex-col gap-1">
                           <CardTitle className="truncate">{store.name}</CardTitle>
                           <CardDescription className="truncate">
-                            Seller: {store.seller.name}
+                            Penjual: {store.seller.name}
                           </CardDescription>
                         </div>
                         <Badge
@@ -297,7 +297,7 @@ export function StoresManager({
                           <span>{store.building.name}</span>
                         </Badge>
                         <Badge variant="outline">
-                          {store.isOpen ? "Open" : "Closed"}
+                          {store.isOpen ? "Buka" : "Tutup"}
                         </Badge>
                       </div>
                       <StoreActions
@@ -318,9 +318,9 @@ export function StoresManager({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Store</TableHead>
-                      <TableHead>Seller</TableHead>
-                      <TableHead>Building</TableHead>
+                      <TableHead>Warung</TableHead>
+                      <TableHead>Penjual</TableHead>
+                      <TableHead>Gedung</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead className="text-right">Aksi</TableHead>
                     </TableRow>
@@ -334,7 +334,7 @@ export function StoresManager({
                               {store.name}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              WA: {store.whatsappNumber} · Fee Rp
+                              WA: {store.whatsappNumber} · Ongkir Rp
                               {store.deliveryFee}
                             </span>
                           </div>
@@ -364,7 +364,7 @@ export function StoresManager({
                               {store.isActive ? "Aktif" : "Nonaktif"}
                             </Badge>
                             <Badge variant="outline">
-                              {store.isOpen ? "Open" : "Closed"}
+                              {store.isOpen ? "Buka" : "Tutup"}
                             </Badge>
                           </div>
                         </TableCell>

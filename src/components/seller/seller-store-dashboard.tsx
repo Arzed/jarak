@@ -84,7 +84,7 @@ export function SellerStoreDashboard({
       const wasActive = storeRef.current.isActive;
       setStore(data.store);
       if (!wasActive && data.store.isActive) {
-        toast.success("Store Anda telah diaktifkan oleh Platform Admin");
+        toast.success("Warung Anda telah diaktifkan oleh Admin Platform");
       }
       return data.store;
     },
@@ -99,13 +99,13 @@ export function SellerStoreDashboard({
       if (!latest) return;
       if (wasActive || !latest.isActive) {
         if (!latest.isActive) {
-          toast.info("Store masih menunggu aktivasi Platform Admin");
+          toast.info("Warung masih menunggu aktivasi Admin Platform");
         } else {
-          toast.success("Status Store diperbarui");
+          toast.success("Status warung diperbarui");
         }
       }
     } catch {
-      toast.error("Gagal memeriksa status Store");
+      toast.error("Gagal memeriksa status warung");
     } finally {
       setCheckingStatus(false);
     }
@@ -172,17 +172,17 @@ export function SellerStoreDashboard({
         error?: string;
       };
       if (!response.ok || !data.store) {
-        toast.error(data.error ?? "Gagal mengubah status operasional Store");
+        toast.error(data.error ?? "Gagal mengubah status operasional warung");
         return;
       }
       setStore(data.store);
       toast.success(
         nextOpen
-          ? "Store dibuka untuk menerima Order"
-          : "Store ditutup sementara",
+          ? "Warung dibuka untuk menerima pesanan"
+          : "Warung ditutup sementara",
       );
     } catch {
-      toast.error("Terjadi gangguan jaringan saat mengubah status Store");
+      toast.error("Terjadi gangguan jaringan saat mengubah status warung");
     } finally {
       setTogglingOpen(false);
     }
@@ -207,11 +207,11 @@ export function SellerStoreDashboard({
         error?: string;
       };
       if (!response.ok || !data.store) {
-        setServerError(data.error ?? "Gagal memperbarui profil Store");
+        setServerError(data.error ?? "Gagal memperbarui profil warung");
         return;
       }
       setStore(data.store);
-      toast.success("Profil Store berhasil diperbarui");
+      toast.success("Profil warung berhasil diperbarui");
     } catch {
       setServerError("Terjadi gangguan jaringan. Silakan coba lagi.");
     }
@@ -225,7 +225,7 @@ export function SellerStoreDashboard({
             {store.name}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola profil Store, Delivery Fee, dan status buka-tutup harian.
+            Kelola profil warung, ongkir, dan status buka-tutup harian.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -233,11 +233,11 @@ export function SellerStoreDashboard({
             <Skeleton className="h-5 w-16 rounded-full" />
           ) : (
             <Badge variant={store.isActive ? "default" : "destructive"}>
-              {store.isActive ? "Active" : "Inactive"}
+              {store.isActive ? "Aktif" : "Nonaktif"}
             </Badge>
           )}
           <Badge variant={store.isOpen ? "secondary" : "outline"}>
-            {store.isOpen ? "Open" : "Closed"}
+            {store.isOpen ? "Buka" : "Tutup"}
           </Badge>
           <Button
             type="button"
@@ -262,7 +262,7 @@ export function SellerStoreDashboard({
           <Button asChild variant="outline" size="sm">
             <Link href="/seller/orders">
               <ClipboardListIcon data-icon="inline-start" />
-              <span>Kelola Order</span>
+              <span>Kelola Pesanan</span>
             </Link>
           </Button>
         </div>
@@ -273,20 +273,20 @@ export function SellerStoreDashboard({
       ) : store.isActive ? (
         <Alert>
           <CheckCircle2Icon />
-          <AlertTitle>Store Aktif</AlertTitle>
+          <AlertTitle>Warung Aktif</AlertTitle>
           <AlertDescription>
-            Store Anda sudah disetujui Platform Admin dan tampil bagi Buyer di{" "}
+            Warung Anda sudah disetujui Admin Platform dan tampil bagi pembeli di{" "}
             {store.building.name}.
           </AlertDescription>
         </Alert>
       ) : (
         <Alert variant="destructive">
           <ClockIcon />
-          <AlertTitle>Menunggu Aktivasi Platform Admin</AlertTitle>
+          <AlertTitle>Menunggu Aktivasi Admin Platform</AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-2">
             <span>
-              Store masih berstatus Inactive sehingga belum muncul di halaman
-              Buyer. Anda tetap dapat melengkapi profil Store sambil menunggu
+              Warung masih berstatus Nonaktif sehingga belum muncul di halaman
+              pembeli. Anda tetap dapat melengkapi profil warung sambil menunggu
               persetujuan.
             </span>
             <Button
@@ -308,15 +308,15 @@ export function SellerStoreDashboard({
           <CardHeader>
             <CardTitle>Status Operasional Harian</CardTitle>
             <CardDescription>
-              Atur kapan Store menerima Order tanpa memengaruhi moderasi admin.
+              Atur kapan warung menerima pesanan tanpa memengaruhi moderasi admin.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Field orientation="horizontal">
               <FieldLabel htmlFor="seller-open-switch" className="flex-1">
                 {store.isOpen
-                  ? "Store sedang Open (menerima Order)"
-                  : "Store sedang Closed (tidak menerima Order)"}
+                  ? "Warung sedang Buka (menerima pesanan)"
+                  : "Warung sedang Tutup (tidak menerima pesanan)"}
               </FieldLabel>
               <Switch
                 id="seller-open-switch"
@@ -332,10 +332,10 @@ export function SellerStoreDashboard({
           <CardHeader>
             <div className="flex items-center gap-2">
               <Building2Icon className="size-4 text-primary" />
-              <CardTitle>Building Operasional</CardTitle>
+              <CardTitle>Gedung Operasional</CardTitle>
             </div>
             <CardDescription>
-              Setiap Store beroperasi eksklusif di satu Building.
+              Setiap warung beroperasi eksklusif di satu gedung.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-1">
@@ -346,7 +346,7 @@ export function SellerStoreDashboard({
               {store.building.address}
             </span>
             <span className="text-xs text-muted-foreground">
-              Hubungi Platform Admin jika Store perlu dipindahkan ke Building
+              Hubungi Admin Platform jika warung perlu dipindahkan ke gedung
               lain.
             </span>
           </CardContent>
@@ -355,10 +355,10 @@ export function SellerStoreDashboard({
 
       <Card>
         <CardHeader>
-          <CardTitle>Profil Store</CardTitle>
+          <CardTitle>Profil Warung</CardTitle>
           <CardDescription>
-            Perbarui nama, deskripsi, nomor WhatsApp checkout, Delivery Fee,
-            atau foto Store Anda.
+            Perbarui nama, deskripsi, nomor WhatsApp pemesanan, ongkir,
+            atau foto warung Anda.
           </CardDescription>
         </CardHeader>
 
@@ -378,8 +378,8 @@ export function SellerStoreDashboard({
                 control={control}
                 errors={errors}
                 idPrefix="edit"
-                whatsappDescription="Nomor tujuan pesan Order dari Buyer (format 62...)."
-                deliveryFeeDescription="Biaya pengantaran tetap per Order."
+                whatsappDescription="Nomor tujuan pesan pesanan dari pembeli (format 62...)."
+                deliveryFeeDescription="Biaya pengantaran tetap per pesanan."
               />
             </FieldGroup>
           </CardContent>
@@ -396,7 +396,7 @@ export function SellerStoreDashboard({
                 <SaveIcon data-icon="inline-start" />
               )}
               <span>
-                {isSubmitting ? "Menyimpan..." : "Simpan Perubahan Store"}
+                {isSubmitting ? "Menyimpan..." : "Simpan Perubahan Warung"}
               </span>
             </Button>
           </CardFooter>

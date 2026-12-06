@@ -136,7 +136,7 @@ function requestBrowserCoordinates(): Promise<
             ok: false,
             status: "denied",
             message:
-              "Izin lokasi ditolak. Anda tetap dapat melihat daftar Store dan katalog Product dalam mode baca.",
+              "Izin lokasi ditolak. Anda tetap dapat melihat daftar warung dan katalog menu dalam mode baca.",
           });
           return;
         }

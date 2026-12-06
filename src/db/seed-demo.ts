@@ -7,16 +7,13 @@ import {
   orders,
   productCategories,
   products,
-  productVariants,
   safeUserColumns,
   stores,
   users,
   type BuildingRow,
   type OrderStatus,
-  type PaymentStatus,
   type ProductCategoryRow,
   type ProductRow,
-  type ProductVariantRow,
   type SafeUser,
   type StoreRow,
 } from "./schema";
@@ -226,42 +223,9 @@ async function ensureProduct(
   return created;
 }
 
-interface EnsureVariantInput {
-  productId: string;
-  name: string;
-  price: number;
-  isAvailable: boolean;
-  sortOrder: number;
-}
-
-async function ensureVariant(
-  db: AppDb,
-  input: EnsureVariantInput,
-): Promise<ProductVariantRow> {
-  const [existing] = await db
-    .select()
-    .from(productVariants)
-    .where(
-      and(
-        eq(productVariants.productId, input.productId),
-        eq(productVariants.name, input.name),
-      ),
-    )
-    .limit(1);
-
-  if (existing) {
-    return existing;
-  }
-
-  const [created] = await db.insert(productVariants).values(input).returning();
-  return created;
-}
-
 interface EnsureOrderLineInput {
   productId: string;
-  variantId: string | null;
   productNameSnapshot: string;
-  variantNameSnapshot: string | null;
   unitPriceSnapshot: number;
   quantity: number;
   notes?: string;
@@ -278,7 +242,6 @@ interface EnsureOrderInput {
   buyerLongitude: number;
   distanceMeters: number;
   status: OrderStatus;
-  paymentStatus: PaymentStatus;
   deliveryFee: number;
   lines: EnsureOrderLineInput[];
 }
@@ -316,7 +279,6 @@ async function ensureOrderWithLines(
       buyerLongitude: input.buyerLongitude,
       distanceMeters: input.distanceMeters,
       status: input.status,
-      paymentStatus: input.paymentStatus,
       subtotal,
       deliveryFee: input.deliveryFee,
       total,
@@ -327,9 +289,7 @@ async function ensureOrderWithLines(
     input.lines.map((line) => ({
       orderId: createdOrder.id,
       productId: line.productId,
-      variantId: line.variantId,
       productNameSnapshot: line.productNameSnapshot,
-      variantNameSnapshot: line.variantNameSnapshot,
       unitPriceSnapshot: line.unitPriceSnapshot,
       quantity: line.quantity,
       lineSubtotal: line.unitPriceSnapshot * line.quantity,
@@ -478,27 +438,6 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
     basePrice: 18000,
     isAvailable: true,
   });
-  const varEsKopiRegular = await ensureVariant(db, {
-    productId: prodEsKopi.id,
-    name: "Regular",
-    price: 18000,
-    isAvailable: true,
-    sortOrder: 0,
-  });
-  await ensureVariant(db, {
-    productId: prodEsKopi.id,
-    name: "Large",
-    price: 24000,
-    isAvailable: true,
-    sortOrder: 1,
-  });
-  await ensureVariant(db, {
-    productId: prodEsKopi.id,
-    name: "Oat Milk",
-    price: 27000,
-    isAvailable: false,
-    sortOrder: 2,
-  });
 
   const prodMatchaLatte = await ensureProduct(db, {
     storeId: storeKopi.id,
@@ -509,20 +448,6 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
       "https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=800&q=80",
     basePrice: 24000,
     isAvailable: true,
-  });
-  await ensureVariant(db, {
-    productId: prodMatchaLatte.id,
-    name: "Regular",
-    price: 24000,
-    isAvailable: true,
-    sortOrder: 0,
-  });
-  const varMatchaLarge = await ensureVariant(db, {
-    productId: prodMatchaLatte.id,
-    name: "Large",
-    price: 30000,
-    isAvailable: true,
-    sortOrder: 1,
   });
 
   const prodCroissant = await ensureProduct(db, {
@@ -559,20 +484,6 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
       "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?auto=format&fit=crop&w=800&q=80",
     basePrice: 28000,
     isAvailable: true,
-  });
-  await ensureVariant(db, {
-    productId: prodNasiAyam.id,
-    name: "Reguler",
-    price: 28000,
-    isAvailable: true,
-    sortOrder: 0,
-  });
-  const varNasiJumbo = await ensureVariant(db, {
-    productId: prodNasiAyam.id,
-    name: "Jumbo",
-    price: 35000,
-    isAvailable: true,
-    sortOrder: 1,
   });
 
   const prodEsTehLeci = await ensureProduct(db, {
@@ -617,7 +528,7 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
     isAvailable: true,
   });
 
-  // Sample Orders across simplified workflow statuses (PENDING, COMPLETED, CANCELLED)
+  // Sample Orders across simplified workflow statuses (PENDING, CANCELLED)
   const orderCodes = [
     "JRK-DEMO-0001",
     "JRK-DEMO-0002",
@@ -635,15 +546,12 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
     buyerLongitude: 106.8096,
     distanceMeters: 15,
     status: "PENDING",
-    paymentStatus: "UNPAID",
     deliveryFee: storeKopi.deliveryFee,
     lines: [
       {
         productId: prodEsKopi.id,
-        variantId: varEsKopiRegular.id,
         productNameSnapshot: prodEsKopi.name,
-        variantNameSnapshot: varEsKopiRegular.name,
-        unitPriceSnapshot: varEsKopiRegular.price,
+        unitPriceSnapshot: prodEsKopi.basePrice,
         quantity: 2,
         notes: "Sedikit es",
       },
@@ -659,23 +567,18 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
     buyerLatitude: -6.2245,
     buyerLongitude: 106.8094,
     distanceMeters: 25,
-    status: "COMPLETED",
-    paymentStatus: "PAID",
+    status: "CANCELLED",
     deliveryFee: storeKopi.deliveryFee,
     lines: [
       {
         productId: prodMatchaLatte.id,
-        variantId: varMatchaLarge.id,
         productNameSnapshot: prodMatchaLatte.name,
-        variantNameSnapshot: varMatchaLarge.name,
-        unitPriceSnapshot: varMatchaLarge.price,
+        unitPriceSnapshot: prodMatchaLatte.basePrice,
         quantity: 1,
       },
       {
         productId: prodCroissant.id,
-        variantId: null,
         productNameSnapshot: prodCroissant.name,
-        variantNameSnapshot: null,
         unitPriceSnapshot: prodCroissant.basePrice,
         quantity: 1,
       },
@@ -691,23 +594,18 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
     buyerLatitude: -6.2216,
     buyerLongitude: 106.8325,
     distanceMeters: 20,
-    status: "COMPLETED",
-    paymentStatus: "PAID",
+    status: "PENDING",
     deliveryFee: storeDapur.deliveryFee,
     lines: [
       {
         productId: prodNasiAyam.id,
-        variantId: varNasiJumbo.id,
         productNameSnapshot: prodNasiAyam.name,
-        variantNameSnapshot: varNasiJumbo.name,
-        unitPriceSnapshot: varNasiJumbo.price,
+        unitPriceSnapshot: prodNasiAyam.basePrice,
         quantity: 1,
       },
       {
         productId: prodEsTehLeci.id,
-        variantId: null,
         productNameSnapshot: prodEsTehLeci.name,
-        variantNameSnapshot: null,
         unitPriceSnapshot: prodEsTehLeci.basePrice,
         quantity: 1,
       },

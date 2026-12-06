@@ -83,7 +83,7 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
       (await catFoodRes.json()) as { category: { id: string } }
     ).category.id;
 
-    const prodCoffeeRes = await openApi.post("/api/seller/products", {
+    await openApi.post("/api/seller/products", {
       data: {
         name: "Es Kopi T5",
         description: "Kopi gula aren spesial",
@@ -91,15 +91,6 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
         basePrice: 18000,
         isAvailable: true,
       },
-    });
-    const prodCoffeeId = (
-      (await prodCoffeeRes.json()) as { product: { id: string } }
-    ).product.id;
-    await openApi.post(`/api/seller/products/${prodCoffeeId}/variants`, {
-      data: { name: "Regular", price: 18000, isAvailable: true },
-    });
-    await openApi.post(`/api/seller/products/${prodCoffeeId}/variants`, {
-      data: { name: "Large", price: 24000, isAvailable: false },
     });
 
     await openApi.post("/api/seller/products", {
@@ -246,11 +237,12 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
     await expect(heroImg).toBeVisible();
     const heroBox = await heroImg.boundingBox();
     expect(heroBox).not.toBeNull();
-    expect(heroBox!.width).toBeGreaterThan(250);
+    expect(heroBox!.x).toBe(0);
+    expect(Math.round(heroBox!.width)).toBe(390);
     expect(heroBox!.height).toBeGreaterThanOrEqual(150);
     await expect(nearHome.locator("input")).toHaveCount(0);
 
-    // Inline quick-add on variant-less product switches to - 1 + stepper (with no card-footer divider)
+    // Inline quick-add on product switches to - 1 + stepper (with no card-footer divider)
     const risolesCard = nearHome.locator('[data-slot="card"]', {
       hasText: "Risoles Mayo",
     });
@@ -268,19 +260,18 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
       nearHome.locator('[data-testid="cart-bar"]').getByText("2 Menu"),
     ).toBeVisible();
 
-    // Variant product opens variant dialog on "+ Tambah"
+    // Clicking card opens ProductDetailDialog without variant radio options, and inline "+ Tambah" adds directly
     const coffeeCard = nearHome.locator('[data-slot="card"]', {
       hasText: "Es Kopi T5",
     });
+    await coffeeCard.getByText("Es Kopi T5").click();
+    const detailDialog = nearHome.getByRole("dialog");
+    await expect(detailDialog.getByRole("radio")).toHaveCount(0);
+    await detailDialog.getByRole("button", { name: "Tutup" }).first().click();
     await coffeeCard.getByRole("button", { name: "Tambah" }).click();
-    const variantDialog = nearHome.getByRole("dialog");
     await expect(
-      variantDialog.getByRole("radio", { name: /Regular/ }),
-    ).toBeChecked();
-    await expect(
-      variantDialog.getByRole("radio", { name: /Large/ }),
-    ).toBeDisabled();
-    await variantDialog.getByRole("button", { name: "Tutup" }).click();
+      nearHome.locator('[data-testid="cart-bar"]').getByText("3 Menu"),
+    ).toBeVisible();
     await nearCtx.close();
 
     // Case B: Outside-radius GPS hides Buildings on Home, shows read-only warning on direct Building/Store URL

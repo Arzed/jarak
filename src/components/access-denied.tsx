@@ -40,7 +40,7 @@ export function AccessDenied({ user }: { user: SafeUser }) {
           </CardContent>
           <CardFooter className="justify-end">
             <Button asChild className="min-h-11 w-full sm:w-auto">
-              <Link href={targetDashboard}>Kembali ke Dashboard</Link>
+              <Link href={targetDashboard}>Kembali ke Dasbor</Link>
             </Button>
           </CardFooter>
         </Card>

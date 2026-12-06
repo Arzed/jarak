@@ -268,7 +268,7 @@ export function SellerCatalogSkeleton() {
 
 export function OrderListSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <div aria-busy="true" aria-label="Memuat daftar Order" className="flex flex-col gap-4">
+    <div aria-busy="true" aria-label="Memuat daftar pesanan" className="flex flex-col gap-4">
       {Array.from({ length: count }).map((_, idx) => (
         <Card key={idx}>
           <CardHeader>
@@ -329,7 +329,7 @@ export function StoreCardSkeletonGrid({ count = 4 }: { count?: number }) {
   return (
     <div
       aria-busy="true"
-      aria-label="Memuat daftar Store"
+      aria-label="Memuat daftar warung"
       className="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
       {Array.from({ length: count }).map((_, idx) => (

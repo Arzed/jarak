@@ -22,15 +22,10 @@ import {
   GET as getProductById,
   PATCH as patchProduct,
 } from "@/app/api/seller/products/[id]/route";
-import { POST as postVariant } from "@/app/api/seller/products/[id]/variants/route";
-import {
-  DELETE as deleteVariant,
-  PATCH as patchVariant,
-} from "@/app/api/seller/products/[id]/variants/[variantId]/route";
 import { POST as postSellerStore } from "@/app/api/seller/store/route";
 import { POST as postUpload } from "@/app/api/uploads/route";
 import type { AppDb } from "@/db";
-import { products, productVariants } from "@/db/schema";
+import { products } from "@/db/schema";
 import { seedSuperAdmin } from "@/db/seed-super-admin";
 import {
   createInMemoryMediaStorage,
@@ -38,7 +33,7 @@ import {
 } from "@/lib/media/storage";
 import { createTestDb, extractCookieHeader, jsonRequest } from "@/test/db";
 
-describe("Seller Store Catalog Management (Category, Product, Variant) integration", () => {
+describe("Seller Store Catalog Management (Category & Product) integration", () => {
   let db: AppDb;
   let cleanup: () => Promise<void>;
 
@@ -395,14 +390,13 @@ describe("Seller Store Catalog Management (Category, Product, Variant) integrati
       imageUrl: string | null;
       basePrice: number;
       isAvailable: boolean;
-      variants: unknown[];
     };
     expect(created.storeId).toBe(storeA.id);
     expect(created.categoryId).toBe(category.id);
     expect(created.imageUrl).toBe(uploadedUrl);
     expect(created.basePrice).toBe(18000);
     expect(created.isAvailable).toBe(true);
-    expect(created.variants).toEqual([]);
+    expect("variants" in created).toBe(false);
 
     // List & Get single product
     const listRes = await getProducts(
@@ -468,10 +462,9 @@ describe("Seller Store Catalog Management (Category, Product, Variant) integrati
     expect(afterDelGet.status).toBe(404);
   });
 
-  it("Slice 3: Seller can manage 0..N single-level Product Variant per Product with individual prices and cascade delete", async () => {
+  it("Slice 3: Seller can fetch single Product without variants field and delete Product", async () => {
     const { sellerACookie } = await setupCatalogTestActors();
 
-    // Product starts with 0 variants -> basePrice applies
     const pRes = await postProduct(
       jsonRequest("http://localhost/api/seller/products", {
         method: "POST",
@@ -480,131 +473,38 @@ describe("Seller Store Catalog Management (Category, Product, Variant) integrati
       }),
     );
     expect(pRes.status).toBe(201);
-    const product = (await pRes.json()).product as {
-      id: string;
-      basePrice: number;
-      variants: unknown[];
-    };
+    const product = (await pRes.json()).product as Record<string, unknown>;
     expect(product.basePrice).toBe(22000);
-    expect(product.variants).toEqual([]);
+    expect("variants" in product).toBe(false);
 
-    // Invalid variant price rejected
-    const badPrice = await postVariant(
-      jsonRequest(`http://localhost/api/seller/products/${product.id}/variants`, {
-        method: "POST",
-        cookie: sellerACookie,
-        body: { name: "Small", price: -500 },
-      }),
-      { params: Promise.resolve({ id: product.id }) },
-    );
-    expect(badPrice.status).toBe(400);
-
-    // Add 2 variants
-    const v1Res = await postVariant(
-      jsonRequest(`http://localhost/api/seller/products/${product.id}/variants`, {
-        method: "POST",
-        cookie: sellerACookie,
-        body: { name: "Regular", price: 22000 },
-      }),
-      { params: Promise.resolve({ id: product.id }) },
-    );
-    expect(v1Res.status).toBe(201);
-    const v1 = (await v1Res.json()).variant as {
-      id: string;
-      name: string;
-      price: number;
-      isAvailable: boolean;
-      sortOrder: number;
-    };
-    expect(v1.sortOrder).toBe(0);
-    expect(v1.isAvailable).toBe(true);
-
-    const v2Res = await postVariant(
-      jsonRequest(`http://localhost/api/seller/products/${product.id}/variants`, {
-        method: "POST",
-        cookie: sellerACookie,
-        body: { name: "Large", price: 28000 },
-      }),
-      { params: Promise.resolve({ id: product.id }) },
-    );
-    expect(v2Res.status).toBe(201);
-    const v2 = (await v2Res.json()).variant as typeof v1;
-    expect(v2.sortOrder).toBe(1);
-
-    // Duplicate variant name on same product -> 409
-    const dupVar = await postVariant(
-      jsonRequest(`http://localhost/api/seller/products/${product.id}/variants`, {
-        method: "POST",
-        cookie: sellerACookie,
-        body: { name: "Regular", price: 23000 },
-      }),
-      { params: Promise.resolve({ id: product.id }) },
-    );
-    expect(dupVar.status).toBe(409);
-
-    // Edit variant name/price and toggle availability
-    const patchV2 = await patchVariant(
-      jsonRequest(
-        `http://localhost/api/seller/products/${product.id}/variants/${v2.id}`,
-        {
-          method: "PATCH",
-          cookie: sellerACookie,
-          body: { name: "Jumbo", price: 30000, isAvailable: false },
-        },
-      ),
-      { params: Promise.resolve({ id: product.id, variantId: v2.id }) },
-    );
-    expect(patchV2.status).toBe(200);
-    const updatedV2 = (await patchV2.json()).variant as typeof v1;
-    expect(updatedV2.name).toBe("Jumbo");
-    expect(updatedV2.price).toBe(30000);
-    expect(updatedV2.isAvailable).toBe(false);
-
-    // Fetching product returns nested variants
     const fetchedProduct = await getProductById(
-      jsonRequest(`http://localhost/api/seller/products/${product.id}`, {
+      jsonRequest(`http://localhost/api/seller/products/${String(product.id)}`, {
         method: "GET",
         cookie: sellerACookie,
       }),
-      { params: Promise.resolve({ id: product.id }) },
+      { params: Promise.resolve({ id: String(product.id) }) },
     );
     expect(fetchedProduct.status).toBe(200);
-    const fetchedBody = (await fetchedProduct.json()).product as {
-      variants: Array<{ id: string; name: string; price: number }>;
-    };
-    expect(fetchedBody.variants.map((v) => v.name)).toEqual([
-      "Regular",
-      "Jumbo",
-    ]);
+    const fetchedBody = (await fetchedProduct.json()).product as Record<
+      string,
+      unknown
+    >;
+    expect("variants" in fetchedBody).toBe(false);
 
-    // Delete single variant
-    const delV1 = await deleteVariant(
-      jsonRequest(
-        `http://localhost/api/seller/products/${product.id}/variants/${v1.id}`,
-        {
-          method: "DELETE",
-          cookie: sellerACookie,
-        },
-      ),
-      { params: Promise.resolve({ id: product.id, variantId: v1.id }) },
-    );
-    expect(delV1.status).toBe(200);
-
-    // Deleting parent product cascades remaining variants
     const delParent = await deleteProduct(
-      jsonRequest(`http://localhost/api/seller/products/${product.id}`, {
+      jsonRequest(`http://localhost/api/seller/products/${String(product.id)}`, {
         method: "DELETE",
         cookie: sellerACookie,
       }),
-      { params: Promise.resolve({ id: product.id }) },
+      { params: Promise.resolve({ id: String(product.id) }) },
     );
     expect(delParent.status).toBe(200);
 
-    const remainingVariants = await db
+    const remainingProducts = await db
       .select()
-      .from(productVariants)
-      .where(eq(productVariants.productId, product.id));
-    expect(remainingVariants).toEqual([]);
+      .from(products)
+      .where(eq(products.id, String(product.id)));
+    expect(remainingProducts).toEqual([]);
   });
 
   it("Slice 4: enforces strict cross-Store isolation, RBAC, and Store requirement", async () => {
@@ -683,7 +583,7 @@ describe("Seller Store Catalog Management (Category, Product, Variant) integrati
       ).status,
     ).toBe(404);
 
-    // Seller A creates category, product, and variant
+    // Seller A creates category and product
     const catARes = await postCategory(
       jsonRequest("http://localhost/api/seller/categories", {
         method: "POST",
@@ -705,16 +605,6 @@ describe("Seller Store Catalog Management (Category, Product, Variant) integrati
       }),
     );
     const prodA = (await prodARes.json()).product as { id: string };
-
-    const varARes = await postVariant(
-      jsonRequest(`http://localhost/api/seller/products/${prodA.id}/variants`, {
-        method: "POST",
-        cookie: sellerACookie,
-        body: { name: "Varian A", price: 17000 },
-      }),
-      { params: Promise.resolve({ id: prodA.id }) },
-    );
-    const varA = (await varARes.json()).variant as { id: string };
 
     // Seller B creates own category and product
     const catBRes = await postCategory(
@@ -860,53 +750,6 @@ describe("Seller Store Catalog Management (Category, Product, Variant) integrati
             cookie: sellerBCookie,
           }),
           { params: Promise.resolve({ id: prodA.id }) },
-        )
-      ).status,
-    ).toBe(404);
-
-    expect(
-      (
-        await postVariant(
-          jsonRequest(
-            `http://localhost/api/seller/products/${prodA.id}/variants`,
-            {
-              method: "POST",
-              cookie: sellerBCookie,
-              body: { name: "Hijack Variant", price: 5000 },
-            },
-          ),
-          { params: Promise.resolve({ id: prodA.id }) },
-        )
-      ).status,
-    ).toBe(404);
-
-    expect(
-      (
-        await patchVariant(
-          jsonRequest(
-            `http://localhost/api/seller/products/${prodA.id}/variants/${varA.id}`,
-            {
-              method: "PATCH",
-              cookie: sellerBCookie,
-              body: { price: 1 },
-            },
-          ),
-          { params: Promise.resolve({ id: prodA.id, variantId: varA.id }) },
-        )
-      ).status,
-    ).toBe(404);
-
-    expect(
-      (
-        await deleteVariant(
-          jsonRequest(
-            `http://localhost/api/seller/products/${prodA.id}/variants/${varA.id}`,
-            {
-              method: "DELETE",
-              cookie: sellerBCookie,
-            },
-          ),
-          { params: Promise.resolve({ id: prodA.id, variantId: varA.id }) },
         )
       ).status,
     ).toBe(404);

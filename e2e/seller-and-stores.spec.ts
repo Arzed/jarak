@@ -59,23 +59,23 @@ test.describe("Seller Onboarding, Store Setup, & Admin Moderation E2E", () => {
     await sellerPage.goto("/register/seller");
     await sellerPage.getByLabel("Nama Lengkap").fill("Rina Kopi");
     await sellerPage.getByLabel("Email").fill("seller-t3@jarak.id");
-    await sellerPage.getByLabel("Password").fill("password123");
+    await sellerPage.getByLabel("Kata Sandi").fill("password123");
     await sellerPage
-      .getByRole("button", { name: "Daftar & Lanjut Setup Store" })
+      .getByRole("button", { name: "Daftar & Lanjut Atur Warung" })
       .click();
     await expect(sellerPage).toHaveURL(/\/seller$/);
     await expect(
-      sellerPage.getByText("Lengkapi Profil Store Anda"),
+      sellerPage.getByText("Lengkapi Profil Warung Anda"),
     ).toBeVisible();
 
     // 2. Seller fills Store setup form + uploads logo PNG
     await sellerPage
-      .getByRole("combobox", { name: "Building Tempat Beroperasi" })
+      .getByRole("combobox", { name: "Gedung Tempat Beroperasi" })
       .click();
     await sellerPage.getByRole("option", { name: "Tower Alpha T3" }).click();
-    await sellerPage.getByLabel("Nama Store").fill("Kopi Lantai 3");
+    await sellerPage.getByLabel("Nama Warung").fill("Kopi Lantai 3");
     await sellerPage.getByLabel("Nomor WhatsApp").fill("081277776666");
-    await sellerPage.getByLabel("Delivery Fee (Rp)").fill("2000");
+    await sellerPage.getByLabel("Ongkir (Rp)").fill("2000");
 
     await sellerPage.locator("#store-logo-file").setInputFiles({
       name: "logo.png",
@@ -83,23 +83,23 @@ test.describe("Seller Onboarding, Store Setup, & Admin Moderation E2E", () => {
       buffer: PNG_1X1_BUFFER,
     });
     await expect(
-      sellerPage.getByText("Foto Store berhasil diunggah"),
+      sellerPage.getByText("Foto warung berhasil diunggah"),
     ).toBeVisible();
 
-    await sellerPage.getByRole("button", { name: "Buat Store" }).click();
+    await sellerPage.getByRole("button", { name: "Buat Warung" }).click();
     await expect(
-      sellerPage.getByText("Menunggu Aktivasi Platform Admin", { exact: true }),
+      sellerPage.getByText("Menunggu Aktivasi Admin Platform", { exact: true }),
     ).toBeVisible();
 
     // Toggle Open/Closed & update Delivery Fee
     await sellerPage.getByRole("switch").click();
-    await expect(sellerPage.getByText("Closed", { exact: true })).toBeVisible();
-    await sellerPage.getByLabel("Delivery Fee (Rp)").fill("3000");
+    await expect(sellerPage.getByText("Tutup", { exact: true })).toBeVisible();
+    await sellerPage.getByLabel("Ongkir (Rp)").fill("3000");
     await sellerPage
-      .getByRole("button", { name: "Simpan Perubahan Store" })
+      .getByRole("button", { name: "Simpan Perubahan Warung" })
       .click();
     await expect(
-      sellerPage.getByText("Profil Store berhasil diperbarui"),
+      sellerPage.getByText("Profil warung berhasil diperbarui"),
     ).toBeVisible();
 
     // 3. Platform Admin opens /admin/stores, activates & moves Store to Tower Beta T3
@@ -107,13 +107,13 @@ test.describe("Seller Onboarding, Store Setup, & Admin Moderation E2E", () => {
     const opsPage = await opsContext.newPage();
     await opsPage.goto("/login");
     await opsPage.getByLabel("Email atau Nomor HP").fill("platform-t3@jarak.id");
-    await opsPage.getByLabel("Password").fill("password123");
+    await opsPage.getByLabel("Kata Sandi").fill("password123");
     await opsPage.getByRole("button", { name: "Masuk" }).click();
     await expect(opsPage).toHaveURL(/\/admin\/buildings$/);
 
     await opsPage.goto("/admin/stores");
     await expect(
-      opsPage.getByRole("heading", { name: "Moderasi Store" }),
+      opsPage.getByRole("heading", { name: "Moderasi Warung" }),
     ).toBeVisible();
 
     const storesTable = opsPage.getByRole("table");
@@ -123,21 +123,21 @@ test.describe("Seller Onboarding, Store Setup, & Admin Moderation E2E", () => {
     await expect(storeRow.getByText("Nonaktif")).toBeVisible();
 
     await storeRow.getByRole("button", { name: "Kelola" }).click();
-    const dialog = opsPage.getByRole("dialog", { name: "Kelola Store" });
+    const dialog = opsPage.getByRole("dialog", { name: "Kelola Warung" });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("combobox", { name: "Building" }).click();
+    await dialog.getByRole("combobox", { name: "Gedung" }).click();
     await opsPage.getByRole("option", { name: "Tower Beta T3" }).click();
-    await dialog.getByRole("switch", { name: "Status Store Aktif" }).click();
+    await dialog.getByRole("switch", { name: "Status Warung Aktif" }).click();
     await dialog.getByRole("button", { name: "Simpan Perubahan" }).click();
     await expect(dialog).toBeHidden();
 
     await expect(storeRow.getByText("Tower Beta T3")).toBeVisible();
     await expect(storeRow.getByText("Aktif")).toBeVisible();
 
-    // 4. Seller reloads /seller -> sees Store Aktif & Tower Beta T3
+    // 4. Seller reloads /seller -> sees Warung Aktif & Tower Beta T3
     await sellerPage.reload();
     await expect(
-      sellerPage.getByText("Store Aktif", { exact: true }),
+      sellerPage.getByText("Warung Aktif", { exact: true }),
     ).toBeVisible();
     await expect(
       sellerPage.getByText("Tower Beta T3", { exact: true }),

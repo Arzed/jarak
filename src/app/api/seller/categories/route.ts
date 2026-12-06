@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const body = await parseJsonBody(
     request,
     createCategorySchema,
-    "Data Product Category tidak valid",
+    "Data kategori menu tidak valid",
   );
   if (!body.ok) return body.response;
 
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   } catch (err) {
     if (isUniqueViolation(err)) {
       return NextResponse.json(
-        { error: "Product Category dengan nama tersebut sudah ada di Store ini" },
+        { error: "Kategori menu dengan nama tersebut sudah ada di warung ini" },
         { status: 409 },
       );
     }

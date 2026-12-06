@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const body = await parseJsonBody(
     request,
     createStoreSchema,
-    "Data Store tidak valid",
+    "Data warung tidak valid",
   );
   if (!body.ok) return body.response;
 
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 
   if (existingStore) {
     return NextResponse.json(
-      { error: "Akun Seller sudah memiliki satu Store" },
+      { error: "Akun penjual sudah memiliki satu warung" },
       { status: 409 },
     );
   }
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 
   if (!targetBuilding) {
     return NextResponse.json(
-      { error: "Building tidak ditemukan atau sedang nonaktif" },
+      { error: "Gedung tidak ditemukan atau sedang nonaktif" },
       { status: 400 },
     );
   }
@@ -99,7 +99,7 @@ export async function POST(request: Request) {
   } catch (err) {
     if (isUniqueViolation(err)) {
       return NextResponse.json(
-        { error: "Akun Seller sudah memiliki satu Store" },
+        { error: "Akun penjual sudah memiliki satu warung" },
         { status: 409 },
       );
     }
@@ -127,7 +127,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Perubahan Building atau status moderasi hanya dapat dilakukan oleh Platform Admin",
+            "Perubahan gedung atau status moderasi hanya dapat dilakukan oleh Admin Platform",
         },
         { status: 403 },
       );
@@ -137,7 +137,7 @@ export async function PATCH(request: Request) {
   const parsed = updateSellerStoreSchema.safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Data Store tidak valid" },
+      { error: parsed.error.issues[0]?.message ?? "Data warung tidak valid" },
       { status: 400 },
     );
   }
@@ -150,7 +150,7 @@ export async function PATCH(request: Request) {
 
   if (!existingStore) {
     return NextResponse.json(
-      { error: "Store belum dibuat" },
+      { error: "Warung belum dibuat" },
       { status: 404 },
     );
   }

@@ -22,7 +22,7 @@ export async function GET(
   const building = await getCachedPublicBuildingBySlug(slug);
   if (!building) {
     return NextResponse.json(
-      { error: "Building tidak ditemukan atau sedang nonaktif" },
+      { error: "Gedung tidak ditemukan atau sedang nonaktif" },
       { status: 404 },
     );
   }

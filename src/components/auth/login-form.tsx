@@ -93,13 +93,13 @@ export function LoginForm() {
       : undefined;
     const subtitle =
       redirectState.userName && roleLabel
-        ? `Halo ${redirectState.userName}, memuat dashboard ${roleLabel}...`
-        : "Mengambil data terbaru sebelum membuka dashboard...";
+        ? `Halo ${redirectState.userName}, memuat dasbor ${roleLabel}...`
+        : "Mengambil data terbaru sebelum membuka dasbor...";
 
     return (
       <AuthRedirectLoading
-        badgeLabel="Login berhasil"
-        title="Menyiapkan Dashboard Anda..."
+        badgeLabel="Masuk berhasil"
+        title="Menyiapkan Dasbor Anda..."
         subtitle={subtitle}
       />
     );
@@ -110,7 +110,7 @@ export function LoginForm() {
       <CardHeader>
         <CardTitle>Masuk ke jarak.id</CardTitle>
         <CardDescription>
-          Gunakan email atau nomor HP yang terdaftar beserta password Anda.
+          Gunakan email atau nomor HP yang terdaftar beserta kata sandi Anda.
         </CardDescription>
       </CardHeader>
 
@@ -140,12 +140,12 @@ export function LoginForm() {
             </Field>
 
             <Field data-invalid={Boolean(errors.password) || undefined}>
-              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <FieldLabel htmlFor="password">Kata Sandi</FieldLabel>
               <Input
                 id="password"
                 type="password"
                 autoComplete="current-password"
-                placeholder="Masukkan password"
+                placeholder="Masukkan kata sandi"
                 className="min-h-11"
                 aria-invalid={Boolean(errors.password)}
                 {...register("password")}
@@ -169,12 +169,12 @@ export function LoginForm() {
             <span>{isSubmitting ? "Memproses..." : "Masuk"}</span>
           </Button>
           <p className="text-center text-sm text-muted-foreground">
-            Ingin berjualan di Building Anda?{" "}
+            Ingin berjualan di gedung Anda?{" "}
             <Link
               href="/register/seller"
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
-              Daftar sebagai Seller
+              Daftar sebagai Penjual
             </Link>
           </p>
         </CardFooter>

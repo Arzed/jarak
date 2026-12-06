@@ -81,7 +81,7 @@ const userDialogSchema = z
     if (data.mode === "create" && data.password.length < 8) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Password minimal 8 karakter",
+        message: "Kata sandi minimal 8 karakter",
         path: ["password"],
       });
     }
@@ -92,7 +92,7 @@ const userDialogSchema = z
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Password baru minimal 8 karakter",
+        message: "Kata sandi baru minimal 8 karakter",
         path: ["password"],
       });
     }
@@ -231,12 +231,12 @@ function UserFormDialogBody({
     <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {mode === "create" ? "Tambah Pengguna" : "Edit Pengguna"}
+            {mode === "create" ? "Tambah Pengguna" : "Ubah Pengguna"}
           </DialogTitle>
           <DialogDescription>
             {mode === "create"
-              ? "Buat akun baru seperti Platform Admin atau pengguna terdaftar lainnya."
-              : "Perbarui profil, role, atau status keaktifan pengguna."}
+              ? "Buat akun baru seperti Admin Platform atau pengguna terdaftar lainnya."
+              : "Perbarui profil, peran, atau status keaktifan pengguna."}
           </DialogDescription>
         </DialogHeader>
 
@@ -295,8 +295,8 @@ function UserFormDialogBody({
               <Field data-invalid={Boolean(errors.password) || undefined}>
                 <FieldLabel htmlFor="user-password">
                   {mode === "create"
-                    ? "Password"
-                    : "Password Baru (Opsional)"}
+                    ? "Kata Sandi"
+                    : "Kata Sandi Baru (Opsional)"}
                 </FieldLabel>
                 <Input
                   id="user-password"
@@ -317,7 +317,7 @@ function UserFormDialogBody({
                 data-invalid={Boolean(errors.role) || undefined}
                 data-disabled={isSelf || undefined}
               >
-                <FieldLabel htmlFor="user-role">Role</FieldLabel>
+                <FieldLabel htmlFor="user-role">Peran</FieldLabel>
                 <Controller
                   name="role"
                   control={control}
@@ -332,7 +332,7 @@ function UserFormDialogBody({
                         className="min-h-10 w-full"
                         aria-invalid={Boolean(errors.role)}
                       >
-                        <SelectValue placeholder="Pilih role" />
+                        <SelectValue placeholder="Pilih peran" />
                       </SelectTrigger>
                       <SelectContent position="popper">
                         <SelectGroup>

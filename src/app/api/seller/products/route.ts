@@ -4,7 +4,7 @@ import { requireSellerStore } from "@/lib/auth/guards";
 import { invalidateCatalogPublicCache } from "@/lib/cache/public-cache";
 import {
   findStoreCategoryById,
-  listStoreProductsWithVariants,
+  listStoreProducts,
 } from "@/lib/catalog/queries";
 import { parseJsonBody } from "@/lib/http";
 import { createProductSchema } from "@/lib/validators/catalog";
@@ -13,10 +13,7 @@ export async function GET(request: Request) {
   const auth = await requireSellerStore(request);
   if (!auth.ok) return auth.response;
 
-  const storeProducts = await listStoreProductsWithVariants(
-    auth.db,
-    auth.store.id,
-  );
+  const storeProducts = await listStoreProducts(auth.db, auth.store.id);
   return NextResponse.json({ products: storeProducts });
 }
 
@@ -27,7 +24,7 @@ export async function POST(request: Request) {
   const body = await parseJsonBody(
     request,
     createProductSchema,
-    "Data Product tidak valid",
+    "Data menu tidak valid",
   );
   if (!body.ok) return body.response;
 
@@ -39,7 +36,7 @@ export async function POST(request: Request) {
     );
     if (!ownedCategory) {
       return NextResponse.json(
-        { error: "Product Category tidak ditemukan di Store ini" },
+        { error: "Kategori menu tidak ditemukan di warung ini" },
         { status: 404 },
       );
     }
@@ -63,8 +60,5 @@ export async function POST(request: Request) {
     buildingId: auth.store.buildingId,
   });
 
-  return NextResponse.json(
-    { product: { ...created, variants: [] } },
-    { status: 201 },
-  );
+  return NextResponse.json({ product: created }, { status: 201 });
 }

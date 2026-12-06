@@ -11,7 +11,6 @@ import {
   orders,
   productCategories,
   products,
-  productVariants,
   stores,
   users,
 } from "@/db/schema";
@@ -39,7 +38,6 @@ describe("Demo Seed Script Idempotency & 4-Role Readiness", () => {
       storeRows,
       categoryRows,
       productRows,
-      variantRows,
       orderRows,
       orderItemRows,
     ] = await Promise.all([
@@ -48,7 +46,6 @@ describe("Demo Seed Script Idempotency & 4-Role Readiness", () => {
       db.select().from(stores),
       db.select().from(productCategories),
       db.select().from(products),
-      db.select().from(productVariants),
       db.select().from(orders),
       db.select().from(orderItems),
     ]);
@@ -59,7 +56,6 @@ describe("Demo Seed Script Idempotency & 4-Role Readiness", () => {
       stores: storeRows.length,
       productCategories: categoryRows.length,
       products: productRows.length,
-      productVariants: variantRows.length,
       orders: orderRows.length,
       orderItems: orderItemRows.length,
     };
@@ -93,7 +89,6 @@ describe("Demo Seed Script Idempotency & 4-Role Readiness", () => {
       stores: 4,
       productCategories: 6,
       products: 7,
-      productVariants: 7,
       orders: 3,
       orderItems: 5,
     });
@@ -107,19 +102,17 @@ describe("Demo Seed Script Idempotency & 4-Role Readiness", () => {
       expect(s.logoUrl).toMatch(/^https:\/\//);
     }
 
-    // Products include demo image URLs and variant availability states
+    // Products include demo image URLs
     const seededProducts = await db.select().from(products);
     for (const p of seededProducts) {
       expect(p.imageUrl).toMatch(/^https:\/\//);
     }
-    const seededVariants = await db.select().from(productVariants);
-    expect(seededVariants.some((v) => !v.isAvailable)).toBe(true);
 
     // Orders cover simplified lifecycle statuses with consistent totals
     const seededOrders = await db.select().from(orders);
     expect(seededOrders.map((o) => o.status).sort()).toEqual([
-      "COMPLETED",
-      "COMPLETED",
+      "CANCELLED",
+      "PENDING",
       "PENDING",
     ]);
     for (const o of seededOrders) {

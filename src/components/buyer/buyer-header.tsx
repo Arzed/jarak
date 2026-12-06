@@ -45,7 +45,7 @@ export function BuyerHeader({
                 {ROLE_LABELS[user.role]}
               </Badge>
               <Button asChild variant="outline" size="sm" className="min-h-9">
-                <Link href={ROLE_DASHBOARD_PATH[user.role]}>Dashboard</Link>
+                <Link href={ROLE_DASHBOARD_PATH[user.role]}>Dasbor</Link>
               </Button>
             </>
           )}
