@@ -59,6 +59,8 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
         name: "Kopi T5 Buka",
         description: "Kopi harian gedung",
         whatsappNumber: "081255551111",
+        logoUrl:
+          "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iMzIwIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZGEyOTFjIi8+PC9zdmc+",
         deliveryFee: 2000,
       },
     });
@@ -171,6 +173,12 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
       nearHome.getByRole("heading", { name: "Pilih Lokasimu" }),
     ).toBeVisible();
     await expect(nearHome.locator("input")).toHaveCount(0);
+    await expect(
+      nearHome.getByRole("banner").getByRole("link", { name: "Masuk" }),
+    ).toHaveCount(0);
+    const footer = nearHome.getByRole("contentinfo");
+    await expect(footer.getByText(/Halaman khusus warung/)).toBeVisible();
+    await expect(footer.getByRole("link", { name: "Masuk" })).toBeVisible();
     await expect(nearHome.getByText("Tower T5 Dekat")).toBeVisible();
     await expect(nearHome.getByText("Tower T5 Jauh")).toHaveCount(0);
     const nearCard = nearHome.locator('[data-slot="card"]', {
@@ -214,8 +222,12 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
       `[data-testid="store-top-products-${openStoreId}"]`,
     );
     await expect(topProductsBox.getByText("Menu Terlaris")).toBeVisible();
-    await expect(topProductsBox.getByText("Es Kopi T5")).toBeVisible();
-    await expect(topProductsBox.getByText("Risoles Mayo")).toBeVisible();
+    const topScrollStrip = nearHome.locator(
+      `[data-testid="store-top-products-scroll-${openStoreId}"]`,
+    );
+    await expect(topScrollStrip).toHaveClass(/overflow-x-auto/);
+    await expect(topScrollStrip.getByText("Es Kopi T5")).toBeVisible();
+    await expect(topScrollStrip.getByText("Risoles Mayo")).toBeVisible();
 
     // Open Store catalog: compact mobile geofence banner, no search box, inline quick-add
     await nearHome
@@ -228,12 +240,23 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
     await expect(
       nearHome.locator('[data-testid="geofence-in-range-compact"]'),
     ).toBeVisible();
+    const storeHeroThumb = nearHome.locator('[data-testid="store-hero-thumbnail"]');
+    await expect(storeHeroThumb).toBeVisible();
+    const heroImg = storeHeroThumb.getByRole("img", { name: "Kopi T5 Buka" });
+    await expect(heroImg).toBeVisible();
+    const heroBox = await heroImg.boundingBox();
+    expect(heroBox).not.toBeNull();
+    expect(heroBox!.width).toBeGreaterThan(250);
+    expect(heroBox!.height).toBeGreaterThanOrEqual(150);
     await expect(nearHome.locator("input")).toHaveCount(0);
 
-    // Inline quick-add on variant-less product switches to - 1 + stepper
+    // Inline quick-add on variant-less product switches to - 1 + stepper (with no card-footer divider)
     const risolesCard = nearHome.locator('[data-slot="card"]', {
       hasText: "Risoles Mayo",
     });
+    await expect(risolesCard.locator('[data-slot="card-footer"]')).toHaveCount(
+      0,
+    );
     await risolesCard.getByRole("button", { name: "Tambah" }).click();
     await expect(
       risolesCard.getByRole("button", { name: "Tambah Risoles Mayo" }),

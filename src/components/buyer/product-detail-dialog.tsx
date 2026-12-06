@@ -87,6 +87,7 @@ function ProductDetailBody({
     buildingName: building.name,
     storeId: store.id,
     storeName: store.name,
+    storeWhatsapp: store.whatsappNumber,
     deliveryFee: store.deliveryFee,
   };
 

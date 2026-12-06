@@ -486,7 +486,7 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     ]);
     expect(insideBody.stores.map((s) => s.isOpen)).toEqual([true, false]);
     expect(insideBody.stores[0].sellerId).toBeUndefined();
-    expect(insideBody.stores[0].whatsappNumber).toBeUndefined();
+    expect(insideBody.stores[0].whatsappNumber).toBe("6281211111111");
 
     // Outside radius -> geofence.withinRadius is false, catalog still readable
     const outsideRes = await getPublicBuilding(
@@ -698,10 +698,17 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     const initialBody = (await initialRes.json()) as {
       stores: Array<{
         id: string;
-        topProducts: Array<{ id: string; name: string; price: number }>;
+        whatsappNumber: string;
+        topProducts: Array<{
+          id: string;
+          name: string;
+          imageUrl: string | null;
+          price: number;
+        }>;
       }>;
     };
     const initialStore = initialBody.stores.find((s) => s.id === storeOpen.id);
+    expect(initialStore?.whatsappNumber).toBe("6281211111111");
     expect(initialStore?.topProducts.map((p) => p.name)).toEqual([
       "Croissant Mentega",
       "Donat Gula",

@@ -201,7 +201,8 @@ export async function POST(request: Request) {
 
   let createdOrderId = "";
   for (let attempt = 0; attempt < 3; attempt++) {
-    const orderCode = generateOrderCode();
+    const orderCode =
+      attempt === 0 && input.orderCode ? input.orderCode : generateOrderCode();
     try {
       const insertedId = await db.transaction(async (tx) => {
         const [insertedOrder] = await tx
@@ -245,7 +246,8 @@ export async function POST(request: Request) {
 
   invalidateBestsellerPublicCache({ buildingId: building.id });
 
-  const created = await getPublicCreatedOrderById(db, createdOrderId);
+  const origin = new URL(request.url).origin;
+  const created = await getPublicCreatedOrderById(db, createdOrderId, origin);
   if (!created) {
     return NextResponse.json(
       { error: "Gagal memuat Order yang baru dibuat" },

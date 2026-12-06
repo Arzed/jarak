@@ -225,12 +225,37 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
       .click();
     await expect(cartBar.getByText(/Rp\s*25\.000/)).toBeVisible();
 
-    // 4. Open checkout -> no WhatsApp number field -> adjust qty to 2 -> 1-click Pesan via WhatsApp
+    // 4. Open checkout -> read-only Building, compact layout fits mobile without scroll, green WA button -> 1-click Pesan via WhatsApp
+    await page.setViewportSize({ width: 390, height: 844 });
     await cartBar.getByRole("button").click();
     const checkoutDialog = page.getByRole("dialog", {
       name: "Keranjang & Pesan via WhatsApp",
     });
     await expect(checkoutDialog.getByLabel("Nomor WhatsApp")).toHaveCount(0);
+
+    const buildingInput = checkoutDialog.getByLabel("Building");
+    await expect(buildingInput).toHaveValue("Tower T6");
+    await expect(buildingInput).toHaveAttribute("readonly", "");
+
+    const waSubmitButton = checkoutDialog.getByRole("button", {
+      name: /Pesan via WhatsApp/,
+    });
+    await expect(waSubmitButton).toBeInViewport();
+    await expect(waSubmitButton.locator("svg")).toBeVisible();
+    const waBgColor = await waSubmitButton.evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    );
+    expect(waBgColor).toBe("rgb(37, 211, 102)");
+
+    const scrollMetrics = await checkoutDialog
+      .getByTestId("cart-dialog-scroll-area")
+      .evaluate((el) => ({
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+      }));
+    expect(scrollMetrics.scrollHeight).toBeLessThanOrEqual(
+      scrollMetrics.clientHeight,
+    );
 
     await checkoutDialog.getByRole("button", { name: "Tambah Soto T6" }).click();
     await expect(checkoutDialog.getByText(/Rp\s*51\.000/).first()).toBeVisible();
@@ -240,13 +265,20 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
       .getByLabel("Titik Antar (Delivery Point)")
       .fill("Lantai 8 Ruang 8B");
     await checkoutDialog
+      .getByRole("button", { name: /Tambah catatan pesanan/i })
+      .click();
+    await checkoutDialog
       .getByLabel("Catatan Pesanan (Opsional)")
       .fill("Tolong bawa sendok");
-    await checkoutDialog
-      .getByRole("button", { name: /Pesan via WhatsApp/ })
-      .click();
+    const bgOrderPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes("/api/public/orders") &&
+        res.request().method() === "POST",
+    );
+    await waSubmitButton.click();
+    await page.setViewportSize({ width: 1280, height: 720 });
 
-    // Fallback confirmation modal displays order code and simplified wa.me link
+    // Instant confirmation modal displays order code and updated wa.me link without waiting for API
     const confirmDialog = page.getByRole("dialog", { name: "Pesanan Tercatat" });
     await expect(confirmDialog).toBeVisible();
     const openedWaUrls = await page.evaluate(
@@ -260,13 +292,27 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     expect(waHref).toBeTruthy();
     expect(waHref!.startsWith("https://wa.me/6281266662222?text=")).toBe(true);
     const decodedText = new URL(waHref!).searchParams.get("text") ?? "";
-    expect(decodedText).toContain("Halo Warung T6 B, saya pesan:");
+    expect(decodedText).toContain("Halo *Warung T6 B*");
+    expect(decodedText).toContain("*Saya pesan:*");
     expect(decodedText).toContain("1. Soto T6 x2");
-    expect(decodedText).toContain("Atas nama: Andi Wijaya");
-    expect(decodedText).toContain("untuk dikirim ke: Lantai 8 Ruang 8B");
+    expect(decodedText).toContain("*Dibayar* COD");
+    expect(decodedText).toContain("*Untuk dikirim ke:*");
+    expect(decodedText).toContain("Nama: Andi Wijaya");
+    expect(decodedText).toContain("Building: Tower T6");
+    expect(decodedText).toContain("Titik kirim: Lantai 8 Ruang 8B");
     expect(decodedText).toContain("Catatan: Tolong bawa sendok");
-    expect(decodedText).toContain("Referensi pesanan: JRK-");
+    expect(decodedText).toMatch(/Referensi pesanan: https?:\/\/[^\s]+/);
+    expect(decodedText).toContain("ID pesan: JRK-");
+    expect(decodedText).toMatch(/Link Pesanan: https?:\/\/[^\s]+\/seller\/orders/);
     expect(decodedText).not.toContain("/track/");
+
+    // Background order persistence completes with 201 and matching orderCode
+    const bgOrderRes = await bgOrderPromise;
+    expect(bgOrderRes.status()).toBe(201);
+    const bgOrderPayload = (await bgOrderRes.json()) as {
+      order: { orderCode: string };
+    };
+    expect(decodedText).toContain(`ID pesan: ${bgOrderPayload.order.orderCode}`);
 
     await confirmDialog.getByRole("button", { name: "Tutup" }).click();
 
@@ -303,6 +349,9 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     });
     await expect(otherBuildingCheckout.getByLabel("Nama Lengkap")).toHaveValue(
       "Andi Wijaya",
+    );
+    await expect(otherBuildingCheckout.getByLabel("Building")).toHaveValue(
+      "Tower T6 Dua",
     );
     await expect(
       otherBuildingCheckout.getByLabel("Titik Antar (Delivery Point)"),

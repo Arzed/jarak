@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeftIcon, LogInIcon, MapPinIcon } from "lucide-react";
+import { ArrowLeftIcon, MapPinIcon } from "lucide-react";
 import type { SafeUser } from "@/db/schema";
 import { ROLE_DASHBOARD_PATH, ROLE_LABELS } from "@/lib/auth/roles";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +39,7 @@ export function BuyerHeader({
         </div>
 
         <div className="flex items-center gap-2">
-          {user ? (
+          {user && (
             <>
               <Badge variant="secondary" className="hidden sm:inline-flex">
                 {ROLE_LABELS[user.role]}
@@ -48,13 +48,6 @@ export function BuyerHeader({
                 <Link href={ROLE_DASHBOARD_PATH[user.role]}>Dashboard</Link>
               </Button>
             </>
-          ) : (
-            <Button asChild variant="outline" size="sm" className="min-h-9">
-              <Link href="/login">
-                <LogInIcon data-icon="inline-start" />
-                <span>Masuk</span>
-              </Link>
-            </Button>
           )}
         </div>
       </div>

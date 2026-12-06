@@ -40,6 +40,11 @@ export const createOrderLineSchema = z.object({
 });
 
 export const createOrderSchema = z.object({
+  orderCode: z
+    .string()
+    .trim()
+    .regex(/^JRK-\d{6}-[A-F0-9]{4}$/, "Kode Order tidak valid")
+    .optional(),
   buildingSlug: z.string().trim().min(1, "Building tidak valid"),
   storeId: z.string().uuid("ID Store tidak valid"),
   buyerName: z

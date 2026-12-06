@@ -6,6 +6,7 @@ import {
 } from "@/lib/buyer/queries";
 import { isDemoLocationEnabled } from "@/lib/geo/demo-mode";
 import { BuildingStoreBrowser } from "@/components/buyer/building-store-browser";
+import { BuyerFooter } from "@/components/buyer/buyer-footer";
 import { BuyerHeader } from "@/components/buyer/buyer-header";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +39,7 @@ export default async function BuildingPage({
           demoEnabled={demoEnabled}
         />
       </main>
+      <BuyerFooter user={user} />
     </div>
   );
 }

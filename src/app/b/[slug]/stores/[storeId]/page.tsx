@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getServerSessionUser } from "@/lib/auth/session";
 import { getCachedPublicStoreCatalog } from "@/lib/buyer/queries";
 import { isDemoLocationEnabled } from "@/lib/geo/demo-mode";
+import { BuyerFooter } from "@/components/buyer/buyer-footer";
 import { BuyerHeader } from "@/components/buyer/buyer-header";
 import { StoreCatalogBrowser } from "@/components/buyer/store-catalog-browser";
 
@@ -47,6 +48,7 @@ export default async function PublicStorePage({
           demoEnabled={demoEnabled}
         />
       </main>
+      <BuyerFooter user={user} />
     </div>
   );
 }

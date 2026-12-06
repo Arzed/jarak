@@ -18,6 +18,7 @@ export interface BuyerCart {
   buildingName: string | null;
   storeId: string | null;
   storeName: string | null;
+  storeWhatsapp: string | null;
   deliveryFee: number;
   lines: CartLine[];
 }
@@ -27,6 +28,7 @@ export interface CartStoreTarget {
   buildingName: string;
   storeId: string;
   storeName: string;
+  storeWhatsapp?: string | null;
   deliveryFee: number;
 }
 
@@ -47,6 +49,7 @@ const EMPTY_CART: BuyerCart = {
   buildingName: null,
   storeId: null,
   storeName: null,
+  storeWhatsapp: null,
   deliveryFee: 0,
   lines: [],
 };
@@ -127,6 +130,8 @@ function readSavedCart(): BuyerCart {
       buildingName: parsed.buildingName,
       storeId: parsed.storeId,
       storeName: parsed.storeName,
+      storeWhatsapp:
+        typeof parsed.storeWhatsapp === "string" ? parsed.storeWhatsapp : null,
       deliveryFee: parsed.deliveryFee,
       lines: validLines,
     };
@@ -214,6 +219,7 @@ export function addLineToCart(
     buildingName: target.buildingName,
     storeId: target.storeId,
     storeName: target.storeName,
+    storeWhatsapp: target.storeWhatsapp ?? active.storeWhatsapp ?? null,
     deliveryFee: target.deliveryFee,
     lines: mergeLine(active.lines, line),
   });
@@ -230,6 +236,7 @@ export function replaceCartAndAddLine(
     buildingName: target.buildingName,
     storeId: target.storeId,
     storeName: target.storeName,
+    storeWhatsapp: target.storeWhatsapp ?? null,
     deliveryFee: target.deliveryFee,
     lines: mergeLine([], line),
   });

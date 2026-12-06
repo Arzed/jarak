@@ -45,6 +45,7 @@ export interface PublicStoreHeader {
   buildingId: string;
   name: string;
   description: string | null;
+  whatsappNumber: string;
   logoUrl: string | null;
   deliveryFee: number;
   isOpen: boolean;
@@ -53,6 +54,7 @@ export interface PublicStoreHeader {
 export interface PublicBestsellerProductRecord {
   id: string;
   name: string;
+  imageUrl: string | null;
   price: number;
 }
 
@@ -150,6 +152,7 @@ export async function listPublicBuildingStores(
       buildingId: stores.buildingId,
       name: stores.name,
       description: stores.description,
+      whatsappNumber: stores.whatsappNumber,
       logoUrl: stores.logoUrl,
       deliveryFee: stores.deliveryFee,
       isOpen: stores.isOpen,
@@ -167,6 +170,7 @@ export async function listPublicBuildingStores(
       storeId: products.storeId,
       name: products.name,
       description: products.description,
+      imageUrl: products.imageUrl,
       basePrice: products.basePrice,
       isAvailable: products.isAvailable,
     })
@@ -274,6 +278,7 @@ export async function listPublicBuildingStores(
         return {
           id: product.id,
           name: product.name,
+          imageUrl: product.imageUrl,
           price: stats?.minAvailablePrice ?? product.basePrice,
         };
       });
@@ -338,6 +343,7 @@ export async function getPublicStoreCatalog(
       buildingId: stores.buildingId,
       name: stores.name,
       description: stores.description,
+      whatsappNumber: stores.whatsappNumber,
       logoUrl: stores.logoUrl,
       deliveryFee: stores.deliveryFee,
       isOpen: stores.isOpen,

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRightIcon, FlameIcon, StoreIcon } from "lucide-react";
+import { ArrowRightIcon, FlameIcon, ImageIcon, StoreIcon } from "lucide-react";
 import { useBuyerCart } from "@/lib/buyer/cart";
 import { formatRupiah } from "@/lib/format";
 import { useBuyerLocation } from "@/lib/geo/client-location";
@@ -148,27 +148,47 @@ export function BuildingStoreBrowser({
                 {store.topProducts.length > 0 && (
                   <div
                     data-testid={`store-top-products-${store.id}`}
-                    className="flex flex-col gap-1.5 rounded-lg border bg-muted/40 p-2.5"
+                    className="flex flex-col gap-2"
                   >
                     <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
                       <FlameIcon className="size-3.5 text-primary" />
                       <span>Menu Terlaris</span>
                     </span>
-                    <ul className="flex flex-col gap-1 text-xs">
+                    <div
+                      data-testid={`store-top-products-scroll-${store.id}`}
+                      className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1.5"
+                    >
                       {store.topProducts.map((product) => (
-                        <li
+                        <Link
                           key={product.id}
-                          className="flex items-center justify-between gap-2"
+                          href={`/b/${building.slug}/stores/${store.id}`}
+                          className="flex w-32 shrink-0 snap-start flex-col overflow-hidden rounded-lg border bg-card transition hover:border-primary/40"
                         >
-                          <span className="truncate text-foreground">
-                            {product.name}
-                          </span>
-                          <span className="shrink-0 font-medium tabular-nums text-muted-foreground">
-                            {formatRupiah(product.price)}
-                          </span>
-                        </li>
+                          <div className="flex h-20 w-full items-center justify-center overflow-hidden bg-muted">
+                            {product.imageUrl ? (
+                              <Image
+                                src={product.imageUrl}
+                                alt={product.name}
+                                width={128}
+                                height={80}
+                                unoptimized
+                                className="h-20 w-full object-cover"
+                              />
+                            ) : (
+                              <ImageIcon className="size-5 text-muted-foreground" />
+                            )}
+                          </div>
+                          <div className="flex flex-col gap-0.5 p-2">
+                            <span className="truncate text-xs font-medium text-foreground">
+                              {product.name}
+                            </span>
+                            <span className="text-xs font-semibold tabular-nums text-primary">
+                              {formatRupiah(product.price)}
+                            </span>
+                          </div>
+                        </Link>
                       ))}
-                    </ul>
+                    </div>
                   </div>
                 )}
               </CardContent>
@@ -200,6 +220,7 @@ export function BuildingStoreBrowser({
         locationState={state}
         canOrderByGeofence={canOrderByGeofence}
         storeIsOpen={cartStore ? cartStore.isOpen : true}
+        storeWhatsapp={cartStore?.whatsappNumber ?? cart.storeWhatsapp}
         onOpenChange={setCartOpen}
       />
     </div>

@@ -188,6 +188,11 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       await checkoutDialog
         .getByLabel("Titik Antar (Delivery Point)")
         .fill("Lantai 9, Ruang Demo");
+      const bgOrderPromise = buyerPage.waitForResponse(
+        (res) =>
+          res.url().includes("/api/public/orders") &&
+          res.request().method() === "POST",
+      );
       await checkoutDialog
         .getByRole("button", { name: /Pesan via WhatsApp/ })
         .click();
@@ -205,6 +210,9 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       const orderCodeMatch = dialogText.match(/JRK-[A-Z0-9-]+/);
       expect(orderCodeMatch).toBeTruthy();
       const orderCode = orderCodeMatch![0];
+
+      const bgOrderRes = await bgOrderPromise;
+      expect(bgOrderRes.status()).toBe(201);
 
       // 5. Seller marks Order Paid and Completed directly
       await sellerPage.goto("/seller/orders");

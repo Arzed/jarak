@@ -120,6 +120,7 @@ async function queryOrderLinesByOrderIds(
 export async function getPublicCreatedOrderById(
   db: AppDb,
   orderId: string,
+  appOrigin?: string,
 ): Promise<{
   order: PublicCreatedOrder;
   whatsappUrl: string;
@@ -146,11 +147,13 @@ export async function getPublicCreatedOrderById(
   const message = buildWhatsAppOrderMessage({
     orderCode: row.order.orderCode,
     storeName: row.storeName,
+    buildingName: row.buildingName,
     buyerName: row.order.buyerName,
     deliveryPoint: row.order.deliveryPoint,
     notes: row.order.notes,
     deliveryFee: row.order.deliveryFee,
     total: row.order.total,
+    appUrl: appOrigin,
     lines: lines.map((line) => ({
       productName: line.productNameSnapshot,
       variantName: line.variantNameSnapshot,

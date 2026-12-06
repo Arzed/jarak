@@ -586,13 +586,15 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
     ]);
   });
 
-  it("Slice 3: builds simplified wa.me Seller link without Buyer WhatsApp or tracking URL", async () => {
+  it("Slice 3: builds simplified wa.me Seller link with updated template and persists client-supplied orderCode", async () => {
     const { building, storeA, prodRoti } = await seedCheckoutFixture();
+    const clientOrderCode = "JRK-261206-ABCD";
 
     const createRes = await postPublicOrder(
       jsonRequest("http://localhost/api/public/orders", {
         method: "POST",
         body: {
+          orderCode: clientOrderCode,
           buildingSlug: building.slug,
           storeId: storeA.id,
           buyerName: "Siti Rahma",
@@ -611,23 +613,30 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
       whatsappUrl: string;
     };
 
+    expect(payload.order.orderCode).toBe(clientOrderCode);
     expect(payload.whatsappUrl.startsWith("https://wa.me/6281266661111?text=")).toBe(
       true,
     );
 
     const parsedWa = new URL(payload.whatsappUrl);
     const decodedText = parsedWa.searchParams.get("text") ?? "";
-    expect(decodedText).toContain("Halo Kopi T6, saya pesan:");
+    expect(decodedText).toContain("Halo *Kopi T6*");
+    expect(decodedText).toContain("*Saya pesan:*");
     expect(decodedText).toContain("1. Roti Bakar x2");
     expect(decodedText).toContain("Tanpa keju");
     expect(decodedText).toContain("Total:");
     expect(decodedText).toContain("32.500");
     expect(decodedText).toContain("Ongkir:");
     expect(decodedText).toContain("2.500");
-    expect(decodedText).toContain("Atas nama: Siti Rahma");
-    expect(decodedText).toContain("untuk dikirim ke: Ruang Rapat 3B");
+    expect(decodedText).toContain("*Dibayar* COD");
+    expect(decodedText).toContain("*Untuk dikirim ke:*");
+    expect(decodedText).toContain("Nama: Siti Rahma");
+    expect(decodedText).toContain("Building: Menara T6");
+    expect(decodedText).toContain("Titik kirim: Ruang Rapat 3B");
     expect(decodedText).toContain("Catatan: Kirim cepat ya");
-    expect(decodedText).toContain(`Referensi pesanan: ${payload.order.orderCode}`);
+    expect(decodedText).toContain("Referensi pesanan: http://localhost");
+    expect(decodedText).toContain(`ID pesan: ${clientOrderCode}`);
+    expect(decodedText).toContain("Link Pesanan: http://localhost/seller/orders");
     expect(decodedText).not.toContain("/track/");
   });
 });
