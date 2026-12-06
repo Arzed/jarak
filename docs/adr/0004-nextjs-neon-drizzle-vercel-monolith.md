@@ -6,9 +6,9 @@
 
 - **Frontend SPA terpisah + Backend API mandiri (misal Go/Express + React)**: Ditolak karena menambah kompleksitas deployment, duplikasi tipe, dan setup infrastruktur berlebih untuk cakupan produk dan kebutuhan demo cepat.
 - **WebSocket persisten untuk pembaruan status Order**: Ditolak karena tidak cocok dengan model serverless Vercel dan tidak esensial saat **Seller** sudah menerima notifikasi langsung lewat WhatsApp **Buyer**; diganti auto-refresh/polling berkala.
-- **Layanan auth pihak ketiga / JWT stateless**: Ditolak demi fleksibilitas login email atau nomor HP sekaligus pencabutan sesi instan di database ketika **Super Admin** menonaktifkan akun **Seller** atau **Courier**.
+- **Layanan auth pihak ketiga / JWT stateless**: Ditolak demi fleksibilitas login email atau nomor HP sekaligus pencabutan sesi instan di database ketika **Super Admin** menonaktifkan akun **Seller**.
 
 ## Consequences
 
-- Pembaruan status **Order** di dashboard **Seller**, antrean **Courier**, dan halaman tracking **Buyer** memiliki jeda sesuai interval polling (bukan sub-detik real-time).
+- Pembaruan status **Order** di dashboard **Seller** memiliki jeda sesuai interval polling (bukan sub-detik real-time).
 - Upload media bergantung pada **Vercel Blob** karena filesystem serverless Vercel bersifat stateless.

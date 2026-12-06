@@ -30,7 +30,7 @@ export function BuyerHeader({
               href="/"
               className="flex shrink-0 items-center gap-2 font-heading text-base font-bold tracking-tight text-foreground"
             >
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-secondary">
                 <MapPinIcon className="size-4" />
               </span>
               <span>jarak.id</span>

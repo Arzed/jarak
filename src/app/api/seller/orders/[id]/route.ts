@@ -1,7 +1,8 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { orders } from "@/db/schema";
 import { requireSellerStore } from "@/lib/auth/guards";
+import { invalidateBestsellerPublicCache } from "@/lib/cache/public-cache";
 import { parseJsonBody, parseUuidParam } from "@/lib/http";
 import { getSellerStoreOrderById } from "@/lib/orders/queries";
 import { validateSellerOrderUpdate } from "@/lib/orders/state-machine";
@@ -56,8 +57,6 @@ export async function PATCH(
       id: orders.id,
       status: orders.status,
       paymentStatus: orders.paymentStatus,
-      isSelfDelivered: orders.isSelfDelivered,
-      courierId: orders.courierId,
     })
     .from(orders)
     .where(and(eq(orders.id, parsedId.id), eq(orders.storeId, auth.store.id)))
@@ -80,13 +79,6 @@ export async function PATCH(
     paymentStatus: validation.nextPaymentStatus,
     updatedAt: new Date(),
   };
-  if (validation.setSelfDelivered) {
-    updateFields.isSelfDelivered = true;
-  }
-  if (validation.clearDeliveryAssignment) {
-    updateFields.courierId = null;
-    updateFields.isSelfDelivered = false;
-  }
 
   const whereConditions = [
     eq(orders.id, current.id),
@@ -94,19 +86,6 @@ export async function PATCH(
     eq(orders.status, current.status),
     eq(orders.paymentStatus, current.paymentStatus),
   ];
-  if (validation.setSelfDelivered) {
-    whereConditions.push(isNull(orders.courierId));
-  }
-  if (validation.clearDeliveryAssignment) {
-    if (current.courierId !== null) {
-      whereConditions.push(eq(orders.courierId, current.courierId));
-    } else {
-      whereConditions.push(
-        isNull(orders.courierId),
-        eq(orders.isSelfDelivered, current.isSelfDelivered),
-      );
-    }
-  }
 
   const [updated] = await auth.db
     .update(orders)
@@ -119,6 +98,13 @@ export async function PATCH(
       { error: "Status Order sudah berubah, silakan muat ulang daftar Order" },
       { status: 409 },
     );
+  }
+
+  if (validation.nextStatus !== current.status) {
+    invalidateBestsellerPublicCache({
+      storeId: auth.store.id,
+      buildingId: auth.store.buildingId,
+    });
   }
 
   const refreshed = await getSellerStoreOrderById(

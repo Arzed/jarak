@@ -6,7 +6,6 @@ import {
   ClipboardListIcon,
   EyeIcon,
   MapPinIcon,
-  MessageCircleIcon,
   RefreshCwIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -62,9 +61,6 @@ type FilterValue = "ALL" | OrderStatus;
 const STATUS_FILTER_OPTIONS: Array<{ value: FilterValue; label: string }> = [
   { value: "ALL", label: "Semua" },
   { value: "PENDING", label: ORDER_STATUS_LABELS.PENDING },
-  { value: "PREPARING", label: ORDER_STATUS_LABELS.PREPARING },
-  { value: "READY", label: ORDER_STATUS_LABELS.READY },
-  { value: "DELIVERING", label: ORDER_STATUS_LABELS.DELIVERING },
   { value: "COMPLETED", label: ORDER_STATUS_LABELS.COMPLETED },
   { value: "CANCELLED", label: ORDER_STATUS_LABELS.CANCELLED },
 ];
@@ -349,12 +345,6 @@ export function SellerOrdersDashboard({
                       <MapPinIcon className="size-3.5 text-primary" />
                       <span>{order.buildingName}</span>
                     </span>
-                    {order.courierName && (
-                      <>
-                        <span>·</span>
-                        <span>Courier: {order.courierName}</span>
-                      </>
-                    )}
                     <span>·</span>
                     <span>
                       Total{" "}
@@ -409,16 +399,6 @@ export function SellerOrdersDashboard({
                     >
                       <EyeIcon data-icon="inline-start" />
                       <span>Detail</span>
-                    </Button>
-                    <Button asChild variant="ghost" size="sm">
-                      <a
-                        href={order.buyerWhatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <MessageCircleIcon data-icon="inline-start" />
-                        <span>WhatsApp Buyer</span>
-                      </a>
                     </Button>
                     {!isCancelled && !isCompleted && (
                       <Button

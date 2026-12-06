@@ -1,7 +1,20 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import type { AppDb } from "@/db";
-import { buildings, products, productVariants, stores } from "@/db/schema";
+import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { getDb, type AppDb } from "@/db";
+import {
+  buildings,
+  orderItems,
+  orders,
+  products,
+  productVariants,
+  stores,
+} from "@/db/schema";
 import { filterCatalogProducts } from "@/lib/buyer/filters";
+import {
+  PUBLIC_BESTSELLERS_TTL_SECONDS,
+  PUBLIC_CACHE_TAGS,
+  PUBLIC_CATALOG_TTL_SECONDS,
+  runCachedPublicQuery,
+} from "@/lib/cache/public-cache";
 import {
   listStoreCategories,
   listStoreProductsWithVariants,
@@ -37,8 +50,15 @@ export interface PublicStoreHeader {
   isOpen: boolean;
 }
 
+export interface PublicBestsellerProductRecord {
+  id: string;
+  name: string;
+  price: number;
+}
+
 export interface PublicStoreRecord extends PublicStoreHeader {
   productCount: number;
+  topProducts: PublicBestsellerProductRecord[];
   matchedProducts: PublicMatchedProductRecord[];
 }
 
@@ -157,7 +177,7 @@ export async function listPublicBuildingStores(
   const productIds = productRows.map((p) => p.id);
   const variantPriceStats = new Map<
     string,
-    { count: number; minPrice: number }
+    { count: number; minPrice: number; minAvailablePrice: number | null }
   >();
 
   if (productIds.length > 0) {
@@ -165,6 +185,7 @@ export async function listPublicBuildingStores(
       .select({
         productId: productVariants.productId,
         price: productVariants.price,
+        isAvailable: productVariants.isAvailable,
       })
       .from(productVariants)
       .where(inArray(productVariants.productId, productIds));
@@ -172,12 +193,46 @@ export async function listPublicBuildingStores(
     for (const v of variants) {
       const prev = variantPriceStats.get(v.productId);
       if (!prev) {
-        variantPriceStats.set(v.productId, { count: 1, minPrice: v.price });
+        variantPriceStats.set(v.productId, {
+          count: 1,
+          minPrice: v.price,
+          minAvailablePrice: v.isAvailable ? v.price : null,
+        });
       } else {
         variantPriceStats.set(v.productId, {
           count: prev.count + 1,
           minPrice: Math.min(prev.minPrice, v.price),
+          minAvailablePrice: v.isAvailable
+            ? prev.minAvailablePrice === null
+              ? v.price
+              : Math.min(prev.minAvailablePrice, v.price)
+            : prev.minAvailablePrice,
         });
+      }
+    }
+  }
+
+  const soldQtyByProductId = new Map<string, number>();
+  if (productIds.length > 0) {
+    const salesRows = await db
+      .select({
+        productId: orderItems.productId,
+        totalQty: sql<number>`coalesce(sum(${orderItems.quantity}), 0)::int`,
+      })
+      .from(orderItems)
+      .innerJoin(orders, eq(orderItems.orderId, orders.id))
+      .where(
+        and(
+          inArray(orders.storeId, storeIds),
+          ne(orders.status, "CANCELLED"),
+          isNotNull(orderItems.productId),
+        ),
+      )
+      .groupBy(orderItems.productId);
+
+    for (const row of salesRows) {
+      if (row.productId) {
+        soldQtyByProductId.set(row.productId, Number(row.totalQty));
       }
     }
   }
@@ -197,10 +252,31 @@ export async function listPublicBuildingStores(
 
   for (const store of storeRows) {
     const storeProducts = productsByStore.get(store.id) ?? [];
+    const topProducts: PublicBestsellerProductRecord[] = storeProducts
+      .filter((product) => product.isAvailable)
+      .sort((a, b) => {
+        const diff =
+          (soldQtyByProductId.get(b.id) ?? 0) -
+          (soldQtyByProductId.get(a.id) ?? 0);
+        if (diff !== 0) return diff;
+        return a.name.localeCompare(b.name);
+      })
+      .slice(0, 3)
+      .map((product) => {
+        const stats = variantPriceStats.get(product.id);
+        return {
+          id: product.id,
+          name: product.name,
+          price:
+            stats?.minAvailablePrice ?? stats?.minPrice ?? product.basePrice,
+        };
+      });
+
     if (!needle) {
       results.push({
         ...store,
         productCount: storeProducts.length,
+        topProducts,
         matchedProducts: [],
       });
       continue;
@@ -232,6 +308,7 @@ export async function listPublicBuildingStores(
       results.push({
         ...store,
         productCount: storeProducts.length,
+        topProducts,
         matchedProducts,
       });
     }
@@ -283,5 +360,99 @@ export async function getPublicStoreCatalog(
     store,
     categories,
     products: filteredProducts,
+  };
+}
+
+export async function getCachedPublicActiveBuildings(): Promise<
+  PublicBuildingRecord[]
+> {
+  return runCachedPublicQuery(
+    ["public-active-buildings"],
+    {
+      tags: [PUBLIC_CACHE_TAGS.buildings, PUBLIC_CACHE_TAGS.stores],
+      revalidate: PUBLIC_CATALOG_TTL_SECONDS,
+    },
+    async () => {
+      const db = await getDb();
+      return listPublicActiveBuildings(db);
+    },
+  );
+}
+
+export async function getCachedPublicBuildingBySlug(
+  slug: string,
+): Promise<PublicBuildingRecord | null> {
+  return runCachedPublicQuery(
+    ["public-building-by-slug", slug],
+    {
+      tags: [
+        PUBLIC_CACHE_TAGS.buildings,
+        PUBLIC_CACHE_TAGS.building(slug),
+        PUBLIC_CACHE_TAGS.stores,
+      ],
+      revalidate: PUBLIC_CATALOG_TTL_SECONDS,
+    },
+    async () => {
+      const db = await getDb();
+      return getPublicBuildingBySlug(db, slug);
+    },
+  );
+}
+
+export async function getCachedPublicBuildingStores(
+  buildingId: string,
+  options: { q?: string } = {},
+): Promise<PublicStoreRecord[]> {
+  const needle = options.q?.trim();
+  if (needle) {
+    const db = await getDb();
+    return listPublicBuildingStores(db, buildingId, { q: needle });
+  }
+
+  return runCachedPublicQuery(
+    ["public-building-stores", buildingId],
+    {
+      tags: [
+        PUBLIC_CACHE_TAGS.stores,
+        PUBLIC_CACHE_TAGS.buildingStores(buildingId),
+        PUBLIC_CACHE_TAGS.bestsellers,
+      ],
+      revalidate: PUBLIC_BESTSELLERS_TTL_SECONDS,
+    },
+    async () => {
+      const db = await getDb();
+      return listPublicBuildingStores(db, buildingId);
+    },
+  );
+}
+
+export async function getCachedPublicStoreCatalog(
+  buildingSlug: string,
+  storeId: string,
+  options: { categoryId?: string; q?: string } = {},
+) {
+  const baseCatalog = await runCachedPublicQuery(
+    ["public-store-catalog", buildingSlug, storeId],
+    {
+      tags: [
+        PUBLIC_CACHE_TAGS.buildings,
+        PUBLIC_CACHE_TAGS.building(buildingSlug),
+        PUBLIC_CACHE_TAGS.stores,
+        PUBLIC_CACHE_TAGS.catalogs,
+        PUBLIC_CACHE_TAGS.storeCatalog(storeId),
+      ],
+      revalidate: PUBLIC_CATALOG_TTL_SECONDS,
+    },
+    async () => {
+      const db = await getDb();
+      return getPublicStoreCatalog(db, buildingSlug, storeId);
+    },
+  );
+
+  if (!baseCatalog) return null;
+
+  return {
+    ...baseCatalog,
+    products: filterCatalogProducts(baseCatalog.products, options),
   };
 }

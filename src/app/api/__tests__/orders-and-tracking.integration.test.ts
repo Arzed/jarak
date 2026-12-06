@@ -6,7 +6,7 @@ import { POST as postAdminUser } from "@/app/api/admin/users/route";
 import { POST as postLogin } from "@/app/api/auth/login/route";
 import { POST as postRegisterSeller } from "@/app/api/auth/register-seller/route";
 import { POST as postPublicOrder } from "@/app/api/public/orders/route";
-import { GET as getPublicOrderByToken } from "@/app/api/public/orders/[trackingToken]/route";
+import { GET as getSellerOrderById } from "@/app/api/seller/orders/[id]/route";
 import {
   DELETE as deleteProduct,
   PATCH as patchProduct,
@@ -22,7 +22,7 @@ import type { AppDb } from "@/db";
 import { seedSuperAdmin } from "@/db/seed-super-admin";
 import { createTestDb, extractCookieHeader, jsonRequest } from "@/test/db";
 
-describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer Tracking API integration", () => {
+describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified WhatsApp Handoff API integration", () => {
   let db: AppDb;
   let cleanup: () => Promise<void>;
 
@@ -325,7 +325,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
           buildingSlug: building.slug,
           storeId: storeA.id,
           buyerName: "Andi",
-          buyerWhatsapp: "081200001111",
           deliveryPoint: "Lantai 5",
           lines: [{ productId: prodRoti.id, quantity: 1 }],
         },
@@ -341,7 +340,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
           buildingSlug: building.slug,
           storeId: storeA.id,
           buyerName: "Andi",
-          buyerWhatsapp: "081200001111",
           deliveryPoint: "Lantai 5",
           latitude: -6.21,
           longitude: 106.82,
@@ -359,7 +357,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
           buildingSlug: inactiveBuilding.slug,
           storeId: storeA.id,
           buyerName: "Andi",
-          buyerWhatsapp: "081200001111",
           deliveryPoint: "Lantai 5",
           latitude: -6.22,
           longitude: 106.82,
@@ -377,7 +374,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
           buildingSlug: building.slug,
           storeId: storeInactive.id,
           buyerName: "Andi",
-          buyerWhatsapp: "081200001111",
           deliveryPoint: "Lantai 5",
           latitude: -6.22,
           longitude: 106.82,
@@ -395,7 +391,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
           buildingSlug: building.slug,
           storeId: storeClosed.id,
           buyerName: "Andi",
-          buyerWhatsapp: "081200001111",
           deliveryPoint: "Lantai 5",
           latitude: -6.22,
           longitude: 106.82,
@@ -423,7 +418,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
       buildingSlug: building.slug,
       storeId: storeA.id,
       buyerName: "Budi Santoso",
-      buyerWhatsapp: "081299998888",
       deliveryPoint: "Lobby Resepsionis Lt. 1",
       latitude: -6.2202,
       longitude: 106.82,
@@ -508,8 +502,8 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
     expect(createRes.status).toBe(201);
     const createdBody = (await createRes.json()) as {
       order: {
+        id: string;
         orderCode: string;
-        trackingToken: string;
         status: string;
         paymentStatus: string;
         subtotal: number;
@@ -560,19 +554,19 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
       { params: Promise.resolve({ id: prodKopi.id }) },
     );
 
-    // Public tracking still reflects original immutable snapshot prices & names
-    const trackRes = await getPublicOrderByToken(
-      jsonRequest(
-        `http://localhost/api/public/orders/${createdBody.order.trackingToken}`,
-        { method: "GET" },
-      ),
-      { params: Promise.resolve({ trackingToken: createdBody.order.trackingToken }) },
+    // Seller Order detail still reflects original immutable snapshot prices & names
+    const sellerOrderRes = await getSellerOrderById(
+      jsonRequest(`http://localhost/api/seller/orders/${createdBody.order.id}`, {
+        method: "GET",
+        cookie: cookieA,
+      }),
+      { params: Promise.resolve({ id: createdBody.order.id }) },
     );
-    expect(trackRes.status).toBe(200);
-    const tracked = (await trackRes.json()).order as typeof createdBody.order;
-    expect(tracked.subtotal).toBe(51000);
-    expect(tracked.total).toBe(53500);
-    expect(tracked.lines).toEqual([
+    expect(sellerOrderRes.status).toBe(200);
+    const savedOrder = (await sellerOrderRes.json()).order as typeof createdBody.order;
+    expect(savedOrder.subtotal).toBe(51000);
+    expect(savedOrder.total).toBe(53500);
+    expect(savedOrder.lines).toEqual([
       expect.objectContaining({
         productNameSnapshot: "Es Kopi Susu",
         variantNameSnapshot: "Regular",
@@ -592,16 +586,8 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
     ]);
   });
 
-  it("Slice 3: builds wa.me Seller link with complete Order summary and resolves public token tracking (404 on unknown token)", async () => {
+  it("Slice 3: builds simplified wa.me Seller link without Buyer WhatsApp or tracking URL", async () => {
     const { building, storeA, prodRoti } = await seedCheckoutFixture();
-
-    const notFoundRes = await getPublicOrderByToken(
-      jsonRequest("http://localhost/api/public/orders/nonexistent-token-123", {
-        method: "GET",
-      }),
-      { params: Promise.resolve({ trackingToken: "nonexistent-token-123" }) },
-    );
-    expect(notFoundRes.status).toBe(404);
 
     const createRes = await postPublicOrder(
       jsonRequest("http://localhost/api/public/orders", {
@@ -610,7 +596,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
           buildingSlug: building.slug,
           storeId: storeA.id,
           buyerName: "Siti Rahma",
-          buyerWhatsapp: "081377776666",
           deliveryPoint: "Ruang Rapat 3B",
           notes: "Kirim cepat ya",
           latitude: -6.22,
@@ -622,25 +607,27 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Public Buyer 
     expect(createRes.status).toBe(201);
 
     const payload = (await createRes.json()) as {
-      order: { orderCode: string; trackingToken: string; total: number };
-      trackingUrl: string;
+      order: { orderCode: string; total: number };
       whatsappUrl: string;
     };
 
-    expect(payload.trackingUrl).toContain(`/track/${payload.order.trackingToken}`);
     expect(payload.whatsappUrl.startsWith("https://wa.me/6281266661111?text=")).toBe(
       true,
     );
 
     const parsedWa = new URL(payload.whatsappUrl);
     const decodedText = parsedWa.searchParams.get("text") ?? "";
-    expect(decodedText).toContain(payload.order.orderCode);
-    expect(decodedText).toContain("Roti Bakar x2");
+    expect(decodedText).toContain("Halo Kopi T6, saya pesan:");
+    expect(decodedText).toContain("1. Roti Bakar x2");
     expect(decodedText).toContain("Tanpa keju");
-    expect(decodedText).toContain("Ruang Rapat 3B");
-    expect(decodedText).toContain("Kirim cepat ya");
-    expect(decodedText).toContain("2.500");
+    expect(decodedText).toContain("Total:");
     expect(decodedText).toContain("32.500");
-    expect(decodedText).toContain(payload.trackingUrl);
+    expect(decodedText).toContain("Ongkir:");
+    expect(decodedText).toContain("2.500");
+    expect(decodedText).toContain("Atas nama: Siti Rahma");
+    expect(decodedText).toContain("untuk dikirim ke: Ruang Rapat 3B");
+    expect(decodedText).toContain("Catatan: Kirim cepat ya");
+    expect(decodedText).toContain(`Referensi pesanan: ${payload.order.orderCode}`);
+    expect(decodedText).not.toContain("/track/");
   });
 });

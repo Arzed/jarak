@@ -1,6 +1,6 @@
 # Jarak
 
-Layanan pengantaran hiper-lokal di dalam dan sekitar gedung yang memungkinkan **Store** mengelola **Product**, **Order**, serta pengantaran sendiri atau melalui **Courier** internalnya.
+Layanan pengantaran hiper-lokal di dalam dan sekitar gedung yang memungkinkan **Store** mengelola **Product**, **Order**, serta pengantaran langsung oleh **Seller**.
 
 ## Language
 
@@ -11,12 +11,8 @@ Pelanggan tanpa akun terdaftar yang memilih **Building** dan membuat **Order** k
 _Avoid_: Pembeli, Customer, Guest
 
 **Seller**:
-Pengguna terdaftar yang memiliki dan mengelola tepat satu **Store**, akun **Courier** internalnya, katalog **Product**, serta **Order** yang masuk, dan dapat mengantar sendiri atau menyerahkan pengantaran ke **Courier**.
+Pengguna terdaftar yang memiliki dan mengelola tepat satu **Store**, katalog **Product**, serta **Order** yang masuk, sekaligus melakukan pengantaran langsung ke **Buyer**.
 _Avoid_: Penjual, Merchant, Vendor
-
-**Courier**:
-Pengguna terdaftar yang dibuat dan dikelola oleh **Seller** milik sebuah **Store**, bertugas mengambil **Order** siap antar dari **Store** tersebut lalu mengantarkannya ke **Buyer**.
-_Avoid_: Kurir, Driver, Rider
 
 **Platform Admin**:
 Pengguna terdaftar dengan cakupan global yang mengelola seluruh **Building** serta mengatur status moderasi **Store**.
@@ -57,5 +53,5 @@ Keterangan titik antar spesifik di dalam **Building** (seperti lantai, ruangan, 
 _Avoid_: Address, Floor, Room
 
 **Order**:
-Permintaan pembelian dari seorang **Buyer** atas satu atau lebih **Product** dari satu **Store** menuju satu **Delivery Point**, mengikuti siklus `Pending` → `Preparing` → `Ready` → `Delivering` → `Completed` (atau `Cancelled`) dengan status pembayaran terpisah (`Unpaid`/`Paid`) yang diselesaikan di luar sistem.
+Permintaan pembelian dari seorang **Buyer** atas satu atau lebih **Product** dari satu **Store** menuju satu **Delivery Point**, mengikuti siklus `Pending` → `Completed` (atau `Cancelled`) dengan status pembayaran terpisah (`Unpaid`/`Paid`) yang diselesaikan di luar sistem.
 _Avoid_: Pesanan, Transaction, Checkout

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { products } from "@/db/schema";
 import { requireSellerStore } from "@/lib/auth/guards";
+import { invalidateCatalogPublicCache } from "@/lib/cache/public-cache";
 import {
   findStoreCategoryById,
   listStoreProductsWithVariants,
@@ -56,6 +57,11 @@ export async function POST(request: Request) {
       isAvailable: body.data.isAvailable ?? true,
     })
     .returning();
+
+  invalidateCatalogPublicCache({
+    storeId: auth.store.id,
+    buildingId: auth.store.buildingId,
+  });
 
   return NextResponse.json(
     { product: { ...created, variants: [] } },

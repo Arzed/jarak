@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
-  test("Seller processes Orders through self-delivery, toggles Paid, cancels ghost order, and completes in-flight Order after Store deactivation", async ({
+test.describe("Seller Simplified Order Dashboard E2E", () => {
+  test("Seller completes Orders directly, toggles Paid, cancels ghost order, sees no Courier/Buyer WA/tracking chrome, and completes in-flight Order after Store deactivation", async ({
     browser,
     playwright,
   }) => {
@@ -66,7 +66,7 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
     const variantId = ((await varRes.json()) as { variant: { id: string } })
       .variant.id;
 
-    // Seed 2 Buyer Orders
+    // Seed 2 Buyer Orders (without buyerWhatsapp)
     const buyerApi = await playwright.request.newContext({
       baseURL: "http://localhost:3100",
     });
@@ -75,7 +75,6 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
         buildingSlug: "tower-t7",
         storeId,
         buyerName: "Dewi Pertama",
-        buyerWhatsapp: "081311112222",
         deliveryPoint: "Lantai 10 Suite 10A",
         notes: "Tolong kabari di lobi",
         latitude: -6.22,
@@ -88,7 +87,7 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
     expect(order1Res.status()).toBe(201);
     const order1 = (
       (await order1Res.json()) as {
-        order: { orderCode: string; trackingToken: string };
+        order: { orderCode: string };
       }
     ).order;
 
@@ -97,7 +96,6 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
         buildingSlug: "tower-t7",
         storeId,
         buyerName: "Budi Ghost",
-        buyerWhatsapp: "081333334444",
         deliveryPoint: "Ruang 2B",
         latitude: -6.22,
         longitude: 106.82,
@@ -107,11 +105,11 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
     expect(order2Res.status()).toBe(201);
     const order2 = (
       (await order2Res.json()) as {
-        order: { orderCode: string; trackingToken: string };
+        order: { orderCode: string };
       }
     ).order;
 
-    // 1. Seller logs in and navigates to /seller/orders
+    // 1. Seller logs in and navigates to /seller/orders (no Courier nav link)
     const sellerContext = await browser.newContext();
     const page = await sellerContext.newPage();
     await page.goto("/login");
@@ -119,6 +117,7 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
     await page.getByLabel("Password").fill("password123");
     await page.getByRole("button", { name: "Masuk" }).click();
     await expect(page).toHaveURL(/\/seller$/);
+    await expect(page.getByRole("link", { name: "Courier" })).toHaveCount(0);
 
     await page.getByRole("link", { name: "Order", exact: true }).click();
     await expect(page).toHaveURL(/\/seller\/orders$/);
@@ -126,11 +125,14 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
       page.getByRole("heading", { name: "Dashboard Order" }),
     ).toBeVisible();
 
-    // 2. Open Order 1 Detail dialog -> check snapshot, notes, and WhatsApp Buyer link
+    // 2. Open Order 1 Detail dialog -> check snapshot, notes, and absence of Buyer WA / Tracking links
     const order1Card = page.locator('[data-slot="card"]', {
       hasText: order1.orderCode,
     });
     await expect(order1Card).toBeVisible();
+    await expect(
+      order1Card.getByRole("link", { name: "WhatsApp Buyer" }),
+    ).toHaveCount(0);
     await order1Card.getByRole("button", { name: "Detail" }).click();
 
     const detailDialog = page.getByRole("dialog", {
@@ -144,55 +146,25 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
       detailDialog.getByText("Es Kopi T7 (Large) × 2"),
     ).toBeVisible();
     await expect(detailDialog.getByText("Catatan: Gula sedikit")).toBeVisible();
-    const waBuyerHref = await detailDialog
-      .getByRole("link", { name: "WhatsApp Buyer" })
-      .getAttribute("href");
-    expect(waBuyerHref).toContain("https://wa.me/6281311112222");
+    await expect(
+      detailDialog.getByRole("link", { name: "WhatsApp Buyer" }),
+    ).toHaveCount(0);
+    await expect(
+      detailDialog.getByRole("link", { name: "Lihat Tracking Buyer" }),
+    ).toHaveCount(0);
     await detailDialog.getByRole("button", { name: "Tutup" }).click();
 
-    // 3. Complete full self-delivery flow & mark Paid on Order 1
-    await order1Card.getByRole("button", { name: "Terima & Siapkan" }).click();
-    await expect(
-      order1Card.getByText("Sedang Disiapkan", { exact: true }),
-    ).toBeVisible();
-
-    await order1Card
-      .getByRole("button", { name: "Tandai Siap Diantar" })
-      .click();
-    await expect(
-      order1Card.getByText("Siap Diantar", { exact: true }),
-    ).toBeVisible();
-
-    await order1Card.getByRole("button", { name: "Antar Sendiri" }).click();
-    await expect(
-      order1Card.getByText("Dalam Pengantaran", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      order1Card.getByText("Diantar Sendiri", { exact: true }),
-    ).toBeVisible();
-
+    // 3. Toggle Paid & complete Order 1 directly (PENDING -> COMPLETED)
     const paySwitch = order1Card.getByRole("switch", {
       name: `Status pembayaran ${order1.orderCode}`,
     });
     await paySwitch.click();
     await expect(paySwitch).toBeChecked();
 
-    await order1Card.getByRole("button", { name: "Selesaikan Antar" }).click();
+    await order1Card.getByRole("button", { name: "Selesaikan Order" }).click();
     await expect(
       order1Card.getByText("Selesai", { exact: true }),
     ).toBeVisible();
-
-    // Verify public tracking reflects Selesai & Paid
-    const publicBuyerCtx = await browser.newContext();
-    const publicBuyerPage = await publicBuyerCtx.newPage();
-    await publicBuyerPage.goto(`/track/${order1.trackingToken}`);
-    await expect(
-      publicBuyerPage.getByText("Paid", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      publicBuyerPage.locator('[data-slot="badge"]', { hasText: "Selesai" }),
-    ).toBeVisible();
-    await publicBuyerCtx.close();
 
     // 4. Cancel ghost Order 2 via AlertDialog
     const order2Card = page.locator('[data-slot="card"]', {
@@ -218,7 +190,6 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
         buildingSlug: "tower-t7",
         storeId,
         buyerName: "Inflight Buyer",
-        buyerWhatsapp: "081355556666",
         deliveryPoint: "Resepsionis Lt. 1",
         latitude: -6.22,
         longitude: 106.82,
@@ -239,7 +210,6 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
         buildingSlug: "tower-t7",
         storeId,
         buyerName: "Blocked Buyer",
-        buyerWhatsapp: "081377778888",
         deliveryPoint: "Lobby",
         latitude: -6.22,
         longitude: 106.82,
@@ -254,12 +224,7 @@ test.describe("Seller Order Dashboard & Self-Delivery E2E", () => {
     const order3Card = page.locator('[data-slot="card"]', {
       hasText: order3.orderCode,
     });
-    await order3Card.getByRole("button", { name: "Terima & Siapkan" }).click();
-    await order3Card
-      .getByRole("button", { name: "Tandai Siap Diantar" })
-      .click();
-    await order3Card.getByRole("button", { name: "Antar Sendiri" }).click();
-    await order3Card.getByRole("button", { name: "Selesaikan Antar" }).click();
+    await order3Card.getByRole("button", { name: "Selesaikan Order" }).click();
     await expect(
       order3Card.getByText("Selesai", { exact: true }),
     ).toBeVisible();

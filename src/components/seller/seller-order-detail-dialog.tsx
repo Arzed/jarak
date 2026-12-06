@@ -1,11 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import {
-  ExternalLinkIcon,
-  MapPinIcon,
-  MessageCircleIcon,
-} from "lucide-react";
+import { MapPinIcon } from "lucide-react";
 import type { OrderStatus, PaymentStatus } from "@/db/schema";
 import { formatRupiah } from "@/lib/format";
 import type { SellerOrderRecord } from "@/lib/orders/queries";
@@ -64,7 +59,7 @@ export function SellerOrderDetailDialog({
         <div className="flex flex-col gap-4 py-1 text-sm">
           <div className="flex flex-col gap-1.5 rounded-lg border p-3">
             <span className="font-medium text-foreground">
-              Buyer: {order.buyerName} ({order.buyerWhatsapp})
+              Buyer: {order.buyerName}
             </span>
             <span className="flex items-center gap-1.5 text-muted-foreground">
               <MapPinIcon className="size-4 shrink-0 text-primary" />
@@ -75,32 +70,6 @@ export function SellerOrderDetailDialog({
                 Catatan Order: {order.notes}
               </span>
             )}
-            {order.courierName && (
-              <span className="text-muted-foreground">
-                Courier: {order.courierName}
-              </span>
-            )}
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button asChild variant="outline" size="sm">
-                <a
-                  href={order.buyerWhatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MessageCircleIcon data-icon="inline-start" />
-                  <span>WhatsApp Buyer</span>
-                </a>
-              </Button>
-              <Button asChild variant="ghost" size="sm">
-                <Link
-                  href={`/track/${encodeURIComponent(order.trackingToken)}`}
-                  target="_blank"
-                >
-                  <ExternalLinkIcon data-icon="inline-start" />
-                  <span>Lihat Tracking Buyer</span>
-                </Link>
-              </Button>
-            </div>
           </div>
 
           <div className="flex flex-col gap-2">

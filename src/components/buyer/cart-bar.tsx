@@ -1,17 +1,8 @@
 "use client";
 
-import { ShoppingBagIcon } from "lucide-react";
+import { ChevronRightIcon, ShoppingBagIcon } from "lucide-react";
 import type { BuyerCart } from "@/lib/buyer/cart";
 import { formatRupiah } from "@/lib/format";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
 export function CartBar({
   cart,
@@ -36,36 +27,40 @@ export function CartBar({
   return (
     <div
       data-testid="cart-bar"
-      className="sticky bottom-4 z-20 mx-auto w-full max-w-4xl"
+      className="pointer-events-none fixed inset-x-0 bottom-3 z-30 px-4"
     >
-      <Card size="sm" className="shadow-lg">
-        <CardHeader>
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <ShoppingBagIcon className="size-5" />
+      <button
+        type="button"
+        onClick={onOpenCart}
+        aria-label={`Buka keranjang ${cart.storeName}, ${totalQuantity} menu, ${formatRupiah(subtotal)}`}
+        className="pointer-events-auto mx-auto flex min-h-14 w-full max-w-4xl cursor-pointer items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-left text-primary-foreground shadow-lg ring-1 ring-black/10 transition hover:bg-primary/95 active:scale-[0.99]"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
+            <ShoppingBagIcon className="size-4" />
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="text-xs font-semibold text-secondary">
+              {totalQuantity} Menu
             </span>
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <CardTitle>{cart.storeName}</CardTitle>
-                <Badge variant="secondary">{totalQuantity} Product</Badge>
-              </div>
-              <CardDescription>
-                Subtotal {formatRupiah(subtotal)} (belum termasuk Delivery Fee)
-              </CardDescription>
-            </div>
+            <span className="truncate text-sm font-bold text-primary-foreground">
+              {cart.storeName}
+            </span>
           </div>
-          <CardAction>
-            <Button
-              type="button"
-              className="min-h-10 w-full sm:w-auto"
-              onClick={onOpenCart}
-            >
-              <ShoppingBagIcon data-icon="inline-start" />
-              <span>Lihat Keranjang</span>
-            </Button>
-          </CardAction>
-        </CardHeader>
-      </Card>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex flex-col items-end">
+            <span className="text-sm font-bold tabular-nums text-primary-foreground">
+              {formatRupiah(subtotal)}
+            </span>
+            <span className="text-[11px] font-medium text-primary-foreground/85">
+              Keranjang
+            </span>
+          </div>
+          <ChevronRightIcon className="size-5 shrink-0 text-secondary" />
+        </div>
+      </button>
     </div>
   );
 }

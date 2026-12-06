@@ -40,6 +40,8 @@ export function GeofenceBanner({
   locationState,
   demoEnabled,
   storeClosed = false,
+  hideWhenInRange = false,
+  compactInRange = false,
   onRefreshGps,
   onSimulateBuildingLocation,
 }: {
@@ -47,6 +49,8 @@ export function GeofenceBanner({
   locationState: BuyerLocationState;
   demoEnabled: boolean;
   storeClosed?: boolean;
+  hideWhenInRange?: boolean;
+  compactInRange?: boolean;
   onRefreshGps: () => void;
   onSimulateBuildingLocation: () => void;
 }) {
@@ -87,7 +91,44 @@ export function GeofenceBanner({
   }
 
   if (locationState.status === "ready" && geofence?.withinRadius) {
+    if (hideWhenInRange) {
+      return null;
+    }
     const isDemo = locationState.location.source === "demo";
+    if (compactInRange) {
+      return (
+        <div
+          role="status"
+          data-testid="geofence-in-range-compact"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-3 py-2 text-xs text-card-foreground"
+        >
+          <div className="flex min-w-0 items-center gap-1.5">
+            <CheckCircle2Icon className="size-3.5 shrink-0 text-primary" />
+            <span className="truncate font-medium">
+              Dalam Jangkauan {building.name}
+            </span>
+            {isDemo && (
+              <Badge variant="secondary" className="text-[10px]">
+                Demo
+              </Badge>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={onRefreshGps}
+          >
+            {isDemo ? (
+              <RotateCcwIcon data-icon="inline-start" />
+            ) : (
+              <LocateFixedIcon data-icon="inline-start" />
+            )}
+            <span>{isDemo ? "Reset GPS" : "Perbarui"}</span>
+          </Button>
+        </div>
+      );
+    }
     return (
       <Alert>
         <CheckCircle2Icon />

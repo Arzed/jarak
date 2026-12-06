@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { buildings } from "@/db/schema";
 import { isUniqueViolation, requirePlatformOrSuperAdmin } from "@/lib/auth/guards";
+import { invalidateBuildingPublicCache } from "@/lib/cache/public-cache";
 import { parseJsonBody, parseUuidParam } from "@/lib/http";
 import { updateBuildingSchema } from "@/lib/validators/buildings";
 
@@ -56,6 +57,7 @@ export async function PATCH(
       );
     }
 
+    invalidateBuildingPublicCache(updated.slug);
     return NextResponse.json({ building: updated });
   } catch (err) {
     if (isUniqueViolation(err)) {

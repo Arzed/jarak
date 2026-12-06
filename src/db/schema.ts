@@ -18,7 +18,6 @@ export const userRoleEnum = pgEnum("user_role", [
   "SUPER_ADMIN",
   "PLATFORM_ADMIN",
   "SELLER",
-  "COURIER",
 ]);
 
 export const users = pgTable(
@@ -237,9 +236,6 @@ export type ProductVariantRow = typeof productVariants.$inferSelect;
 
 export const orderStatusEnum = pgEnum("order_status", [
   "PENDING",
-  "PREPARING",
-  "READY",
-  "DELIVERING",
   "COMPLETED",
   "CANCELLED",
 ]);
@@ -255,19 +251,13 @@ export const orders = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     orderCode: text("order_code").notNull().unique(),
-    trackingToken: text("tracking_token").notNull().unique(),
     buildingId: uuid("building_id")
       .notNull()
       .references(() => buildings.id, { onDelete: "restrict" }),
     storeId: uuid("store_id")
       .notNull()
       .references(() => stores.id, { onDelete: "restrict" }),
-    courierId: uuid("courier_id").references(() => users.id, {
-      onDelete: "set null",
-    }),
-    isSelfDelivered: boolean("is_self_delivered").notNull().default(false),
     buyerName: text("buyer_name").notNull(),
-    buyerWhatsapp: text("buyer_whatsapp").notNull(),
     deliveryPoint: text("delivery_point").notNull(),
     notes: text("notes"),
     buyerLatitude: doublePrecision("buyer_latitude").notNull(),
@@ -294,7 +284,6 @@ export const orders = pgTable(
     check("orders_distance_check", sql`${table.distanceMeters} >= 0`),
     index("orders_store_status_idx").on(table.storeId, table.status),
     index("orders_building_id_idx").on(table.buildingId),
-    index("orders_courier_id_idx").on(table.courierId),
   ],
 );
 
@@ -332,23 +321,3 @@ export const orderItems = pgTable(
 );
 
 export type OrderItemRow = typeof orderItems.$inferSelect;
-
-export const storeCouriers = pgTable(
-  "store_couriers",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    storeId: uuid("store_id")
-      .notNull()
-      .references(() => stores.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .unique()
-      .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [index("store_couriers_store_id_idx").on(table.storeId)],
-);
-
-export type StoreCourierRow = typeof storeCouriers.$inferSelect;

@@ -10,7 +10,6 @@ import {
   MapPinIcon,
   PackageIcon,
   StoreIcon,
-  TruckIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -63,18 +62,6 @@ const NAV_ITEMS: NavItem[] = [
     label: "Order",
     roles: ["SELLER"],
     icon: ClipboardListIcon,
-  },
-  {
-    href: "/seller/couriers",
-    label: "Courier",
-    roles: ["SELLER"],
-    icon: TruckIcon,
-  },
-  {
-    href: "/courier",
-    label: "Antrean",
-    roles: ["COURIER"],
-    icon: TruckIcon,
   },
 ];
 
@@ -140,7 +127,7 @@ export function AppShell({
               href="/"
               className="flex shrink-0 items-center gap-2 font-heading text-base font-bold tracking-tight text-foreground"
             >
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-secondary">
                 <MapPinIcon className="size-4" />
               </span>
               <span>jarak.id</span>

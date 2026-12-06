@@ -1,9 +1,6 @@
 import { z } from "zod";
-import { isValidWhatsapp, normalizeWhatsapp } from "@/lib/validators/stores";
 
 const BUYER_NAME_ERROR = "Nama lengkap minimal 2 karakter";
-const WHATSAPP_ERROR =
-  "Nomor WhatsApp harus format Indonesia yang valid (misal 0812... atau 62812...)";
 const DELIVERY_POINT_ERROR = "Delivery Point wajib diisi (minimal 2 karakter)";
 
 const optionalNotesSchema = z
@@ -50,11 +47,6 @@ export const createOrderSchema = z.object({
     .trim()
     .min(2, BUYER_NAME_ERROR)
     .max(100, "Nama lengkap maksimal 100 karakter"),
-  buyerWhatsapp: z
-    .string()
-    .trim()
-    .refine(isValidWhatsapp, WHATSAPP_ERROR)
-    .transform(normalizeWhatsapp),
   deliveryPoint: z
     .string()
     .trim()
@@ -85,7 +77,6 @@ export const checkoutFormSchema = z.object({
     .trim()
     .min(2, BUYER_NAME_ERROR)
     .max(100, "Nama lengkap maksimal 100 karakter"),
-  buyerWhatsapp: z.string().trim().refine(isValidWhatsapp, WHATSAPP_ERROR),
   deliveryPoint: z
     .string()
     .trim()
@@ -99,18 +90,13 @@ export type CheckoutFormValues = z.infer<typeof checkoutFormSchema>;
 export const sellerOrderStatusFilterSchema = z.enum([
   "ALL",
   "PENDING",
-  "PREPARING",
-  "READY",
-  "DELIVERING",
   "COMPLETED",
   "CANCELLED",
 ]);
 
 export const sellerUpdateOrderSchema = z
   .object({
-    status: z
-      .enum(["PREPARING", "READY", "DELIVERING", "COMPLETED", "CANCELLED"])
-      .optional(),
+    status: z.enum(["COMPLETED", "CANCELLED"]).optional(),
     paymentStatus: z.enum(["UNPAID", "PAID"]).optional(),
   })
   .refine(

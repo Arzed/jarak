@@ -390,21 +390,6 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
     );
     const { store } = await storeRes.json();
 
-    // Courier account for RBAC check
-    await postAdminUser(
-      jsonRequest("http://localhost/api/admin/users", {
-        method: "POST",
-        cookie: superCookie,
-        body: {
-          name: "Kurir Citra",
-          email: "kurir@snack.id",
-          password: "password123",
-          role: "COURIER",
-        },
-      }),
-    );
-    const courierCookie = await loginAs("kurir@snack.id", "password123");
-
     // Unauthenticated & non-admin RBAC on /api/admin/stores
     expect(
       (
@@ -413,7 +398,7 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
         )
       ).status,
     ).toBe(401);
-    for (const nonAdminCookie of [sellerCookie, courierCookie]) {
+    for (const nonAdminCookie of [sellerCookie]) {
       expect(
         (
           await getAdminStores(
@@ -439,7 +424,7 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
     }
 
     // Non-Seller RBAC on /api/seller/store
-    for (const nonSellerCookie of [platformCookie, courierCookie]) {
+    for (const nonSellerCookie of [platformCookie]) {
       expect(
         (
           await getSellerStore(
@@ -451,26 +436,6 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
         ).status,
       ).toBe(403);
     }
-
-    // Courier cannot upload Store/Product images (403)
-    const courierUploadForm = new FormData();
-    courierUploadForm.append(
-      "file",
-      new File([Uint8Array.from([0x89, 0x50, 0x4e, 0x47])], "logo.png", {
-        type: "image/png",
-      }),
-    );
-    expect(
-      (
-        await postUpload(
-          new Request("http://localhost/api/uploads", {
-            method: "POST",
-            headers: { cookie: courierCookie },
-            body: courierUploadForm,
-          }),
-        )
-      ).status,
-    ).toBe(403);
 
     // Platform Admin lists all Stores, activates Snack Citra, and moves Building to Tower Beta
     const listRes = await getAdminStores(

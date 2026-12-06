@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { productCategories } from "@/db/schema";
 import { isUniqueViolation, requireSellerStore } from "@/lib/auth/guards";
+import { invalidateCatalogPublicCache } from "@/lib/cache/public-cache";
 import { listStoreCategories } from "@/lib/catalog/queries";
 import { parseJsonBody } from "@/lib/http";
 import { createCategorySchema } from "@/lib/validators/catalog";
@@ -46,6 +47,10 @@ export async function POST(request: Request) {
       })
       .returning();
 
+    invalidateCatalogPublicCache({
+      storeId: auth.store.id,
+      buildingId: auth.store.buildingId,
+    });
     return NextResponse.json({ category: created }, { status: 201 });
   } catch (err) {
     if (isUniqueViolation(err)) {

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/db";
-import { listPublicActiveBuildings } from "@/lib/buyer/queries";
+import { getCachedPublicActiveBuildings } from "@/lib/buyer/queries";
 import {
   parseCoordinatesQuery,
   sortBuildingsByDistance,
@@ -17,8 +16,7 @@ export async function GET(request?: Request) {
     coords = parsedCoords.coords;
   }
 
-  const db = await getDb();
-  const rows = await listPublicActiveBuildings(db);
+  const rows = await getCachedPublicActiveBuildings();
 
   if (coords) {
     return NextResponse.json({

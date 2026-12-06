@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { getDb, type AppDb } from "@/db";
 import {
   products,
-  storeCouriers,
   stores,
   type ProductRow,
   type SafeUser,
@@ -146,36 +145,6 @@ export async function requireSellerStoreProduct(
     product,
     db: auth.db,
   };
-}
-
-export type CourierStoreGuardContext =
-  | { ok: true; user: SafeUser; store: StoreRow; db: AppDb }
-  | { ok: false; response: NextResponse };
-
-export async function requireCourierStore(
-  request: Request,
-): Promise<CourierStoreGuardContext> {
-  const auth = await requireRole(request, ["COURIER"]);
-  if (!auth.ok) return auth;
-
-  const [row] = await auth.db
-    .select({ store: stores })
-    .from(storeCouriers)
-    .innerJoin(stores, eq(storeCouriers.storeId, stores.id))
-    .where(eq(storeCouriers.userId, auth.user.id))
-    .limit(1);
-
-  if (!row) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: "Akun Courier tidak terhubung ke Store mana pun" },
-        { status: 403 },
-      ),
-    };
-  }
-
-  return { ok: true, user: auth.user, store: row.store, db: auth.db };
 }
 
 export function requireAuthenticated(

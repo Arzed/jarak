@@ -2,6 +2,7 @@ import { and, desc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { buildings } from "@/db/schema";
 import { isUniqueViolation, requirePlatformOrSuperAdmin } from "@/lib/auth/guards";
+import { invalidateBuildingPublicCache } from "@/lib/cache/public-cache";
 import { parseJsonBody } from "@/lib/http";
 import { createBuildingSchema } from "@/lib/validators/buildings";
 
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
       })
       .returning();
 
+    invalidateBuildingPublicCache(created.slug);
     return NextResponse.json({ building: created }, { status: 201 });
   } catch (err) {
     if (isUniqueViolation(err)) {

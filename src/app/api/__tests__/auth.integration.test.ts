@@ -145,20 +145,12 @@ describe("Auth API integration", () => {
         role: "SELLER",
         isActive: true,
       },
-      {
-        name: "Courier User",
-        email: "courier-r@jarak.id",
-        passwordHash,
-        role: "COURIER",
-        isActive: true,
-      },
     ]);
 
     const cases = [
       ["super-r@jarak.id", "/admin/users"],
       ["platform-r@jarak.id", "/admin/buildings"],
       ["seller-r@jarak.id", "/seller"],
-      ["courier-r@jarak.id", "/courier"],
     ] as const;
 
     for (const [identifier, expectedRedirect] of cases) {

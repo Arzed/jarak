@@ -85,20 +85,6 @@ describe("Seller Store Catalog Management (Category, Product, Variant) integrati
     );
     const platformCookie = await loginAs("platform@jarak.id", "password123");
 
-    await postAdminUser(
-      jsonRequest("http://localhost/api/admin/users", {
-        method: "POST",
-        cookie: superCookie,
-        body: {
-          name: "Courier Satu",
-          email: "courier@jarak.id",
-          password: "password123",
-          role: "COURIER",
-        },
-      }),
-    );
-    const courierCookie = await loginAs("courier@jarak.id", "password123");
-
     const buildingRes = await postAdminBuilding(
       jsonRequest("http://localhost/api/admin/buildings", {
         method: "POST",
@@ -186,7 +172,6 @@ describe("Seller Store Catalog Management (Category, Product, Variant) integrati
     return {
       superCookie,
       platformCookie,
-      courierCookie,
       building,
       sellerACookie,
       storeA,
@@ -626,7 +611,6 @@ describe("Seller Store Catalog Management (Category, Product, Variant) integrati
     const {
       superCookie,
       platformCookie,
-      courierCookie,
       sellerACookie,
       sellerBCookie,
       sellerNoStoreCookie,
@@ -653,7 +637,7 @@ describe("Seller Store Catalog Management (Category, Product, Variant) integrati
     ).toBe(401);
 
     // Non-SELLER roles rejected (403)
-    for (const cookie of [superCookie, platformCookie, courierCookie]) {
+    for (const cookie of [superCookie, platformCookie]) {
       expect(
         (
           await getCategories(

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/db";
 import { UNCATEGORIZED_CATEGORY_FILTER } from "@/lib/buyer/filters";
-import { getPublicStoreCatalog } from "@/lib/buyer/queries";
+import { getCachedPublicStoreCatalog } from "@/lib/buyer/queries";
 import { parseUuidParam } from "@/lib/http";
 
 export async function GET(
@@ -23,8 +22,7 @@ export async function GET(
   }
 
   const q = url.searchParams.get("q") ?? undefined;
-  const db = await getDb();
-  const catalog = await getPublicStoreCatalog(db, slug, parsedStoreId.id, {
+  const catalog = await getCachedPublicStoreCatalog(slug, parsedStoreId.id, {
     categoryId: rawCategoryId,
     q,
   });

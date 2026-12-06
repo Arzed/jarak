@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { productCategories } from "@/db/schema";
 import { isUniqueViolation, requireSellerStore } from "@/lib/auth/guards";
+import { invalidateCatalogPublicCache } from "@/lib/cache/public-cache";
 import { parseJsonBody, parseUuidParam } from "@/lib/http";
 import { updateCategorySchema } from "@/lib/validators/catalog";
 
@@ -52,6 +53,10 @@ export async function PATCH(
       );
     }
 
+    invalidateCatalogPublicCache({
+      storeId: auth.store.id,
+      buildingId: auth.store.buildingId,
+    });
     return NextResponse.json({ category: updated });
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -92,5 +97,9 @@ export async function DELETE(
     );
   }
 
+  invalidateCatalogPublicCache({
+    storeId: auth.store.id,
+    buildingId: auth.store.buildingId,
+  });
   return NextResponse.json({ category: deleted });
 }

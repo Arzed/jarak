@@ -2,9 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET as getAdminStores } from "@/app/api/admin/stores/route";
 import { GET as getAdminUsers } from "@/app/api/admin/users/route";
 import { POST as postLogin } from "@/app/api/auth/login/route";
-import { GET as getCourierOrders } from "@/app/api/courier/orders/route";
 import { GET as getPublicBuilding } from "@/app/api/public/buildings/[slug]/route";
-import { GET as getPublicOrder } from "@/app/api/public/orders/[trackingToken]/route";
 import { GET as getSellerOrders } from "@/app/api/seller/orders/route";
 import type { AppDb } from "@/db";
 import {
@@ -14,18 +12,13 @@ import {
   productCategories,
   products,
   productVariants,
-  storeCouriers,
   stores,
   users,
 } from "@/db/schema";
-import {
-  DEMO_ACCOUNTS,
-  DEMO_ORDER_TOKENS,
-  seedDemoData,
-} from "@/db/seed-demo";
+import { DEMO_ACCOUNTS, seedDemoData } from "@/db/seed-demo";
 import { createTestDb, extractCookieHeader, jsonRequest } from "@/test/db";
 
-describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
+describe("Demo Seed Script Idempotency & 4-Role Readiness", () => {
   let db: AppDb;
   let cleanup: () => Promise<void>;
 
@@ -44,7 +37,6 @@ describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
       userRows,
       buildingRows,
       storeRows,
-      courierRows,
       categoryRows,
       productRows,
       variantRows,
@@ -54,7 +46,6 @@ describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
       db.select().from(users),
       db.select().from(buildings),
       db.select().from(stores),
-      db.select().from(storeCouriers),
       db.select().from(productCategories),
       db.select().from(products),
       db.select().from(productVariants),
@@ -66,7 +57,6 @@ describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
       users: userRows.length,
       buildings: buildingRows.length,
       stores: storeRows.length,
-      storeCouriers: courierRows.length,
       productCategories: categoryRows.length,
       products: productRows.length,
       productVariants: variantRows.length,
@@ -94,20 +84,18 @@ describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
       "wisma-satrio",
     ]);
     expect(first.storeIds).toHaveLength(4);
-    expect(first.courierCount).toBe(3);
-    expect(first.orderCodes).toHaveLength(5);
+    expect(first.orderCodes).toHaveLength(3);
 
     const countsAfterFirst = await snapshotCounts();
     expect(countsAfterFirst).toEqual({
-      users: 9,
+      users: 6,
       buildings: 3,
       stores: 4,
-      storeCouriers: 3,
       productCategories: 6,
       products: 7,
       productVariants: 7,
-      orders: 5,
-      orderItems: 7,
+      orders: 3,
+      orderItems: 5,
     });
 
     // Store state diversity: Active+Open, Active+Closed, Inactive
@@ -127,14 +115,12 @@ describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
     const seededVariants = await db.select().from(productVariants);
     expect(seededVariants.some((v) => !v.isAvailable)).toBe(true);
 
-    // Orders cover all 5 active lifecycle statuses with consistent totals
+    // Orders cover simplified lifecycle statuses with consistent totals
     const seededOrders = await db.select().from(orders);
     expect(seededOrders.map((o) => o.status).sort()).toEqual([
       "COMPLETED",
-      "DELIVERING",
+      "COMPLETED",
       "PENDING",
-      "PREPARING",
-      "READY",
     ]);
     for (const o of seededOrders) {
       expect(o.subtotal + o.deliveryFee).toBe(o.total);
@@ -148,7 +134,7 @@ describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
     expect(countsAfterSecond).toEqual(countsAfterFirst);
   });
 
-  it("supports all 5 roles via real API endpoints on seeded demo records", async () => {
+  it("supports all 4 roles via real API endpoints on seeded demo records", async () => {
     await seedDemoData(db);
 
     // 1. Buyer (unauthenticated) discovers Menara Sudirman & public order tracking
@@ -176,20 +162,6 @@ describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
     // Inactive Store "Matcha Baru" must remain hidden from Buyers
     expect(kuninganBody.stores.map((s) => s.name)).toEqual(["Dapur Nusantara"]);
 
-    const trackRes = await getPublicOrder(
-      new Request(
-        `http://localhost/api/public/orders/${DEMO_ORDER_TOKENS.completed}`,
-      ),
-      { params: Promise.resolve({ trackingToken: DEMO_ORDER_TOKENS.completed }) },
-    );
-    expect(trackRes.status).toBe(200);
-    const trackBody = (await trackRes.json()) as {
-      order: { status: string; paymentStatus: string; orderCode: string };
-    };
-    expect(trackBody.order.orderCode).toBe("JRK-DEMO-0005");
-    expect(trackBody.order.status).toBe("COMPLETED");
-    expect(trackBody.order.paymentStatus).toBe("PAID");
-
     // 2. Super Admin
     const superCookie = await loginAs(
       DEMO_ACCOUNTS.superAdmin.email,
@@ -203,7 +175,7 @@ describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
     );
     expect(usersRes.status).toBe(200);
     const usersBody = (await usersRes.json()) as { users: Array<{ role: string }> };
-    expect(usersBody.users).toHaveLength(9);
+    expect(usersBody.users).toHaveLength(6);
 
     // 3. Platform Admin sees Inactive Store awaiting moderation
     const platformCookie = await loginAs(
@@ -222,7 +194,7 @@ describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
     };
     expect(storesBody.stores.map((s) => s.name)).toEqual(["Matcha Baru"]);
 
-    // 4. Seller views seeded Store Orders across PENDING..DELIVERING
+    // 4. Seller views seeded Store Orders across simplified statuses
     const sellerCookie = await loginAs(
       DEMO_ACCOUNTS.sellers.kopi.email,
       DEMO_ACCOUNTS.sellers.kopi.password,
@@ -237,30 +209,6 @@ describe("Demo Seed Script Idempotency & 5-Role Readiness", () => {
     const sellerOrdersBody = (await sellerOrdersRes.json()) as {
       orders: Array<{ orderCode: string; status: string }>;
     };
-    expect(sellerOrdersBody.orders).toHaveLength(4);
-
-    // 5. Courier views available READY Order and active DELIVERING Order
-    const courierCookie = await loginAs(
-      DEMO_ACCOUNTS.couriers.kopi1.email,
-      DEMO_ACCOUNTS.couriers.kopi1.password,
-    );
-    const courierOrdersRes = await getCourierOrders(
-      jsonRequest("http://localhost/api/courier/orders", {
-        method: "GET",
-        cookie: courierCookie,
-      }),
-    );
-    expect(courierOrdersRes.status).toBe(200);
-    const courierBody = (await courierOrdersRes.json()) as {
-      storeName: string;
-      orders: Array<{ orderCode: string; status: string; courierId: string | null }>;
-    };
-    expect(courierBody.storeName).toBe("Kopi Lantai 3");
-    expect(
-      courierBody.orders.map((o) => [o.orderCode, o.status]).sort(),
-    ).toEqual([
-      ["JRK-DEMO-0003", "READY"],
-      ["JRK-DEMO-0004", "DELIVERING"],
-    ]);
+    expect(sellerOrdersBody.orders).toHaveLength(2);
   });
 });

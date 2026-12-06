@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { products } from "@/db/schema";
 import { requireSellerStore } from "@/lib/auth/guards";
+import { invalidateCatalogPublicCache } from "@/lib/cache/public-cache";
 import {
   findStoreCategoryById,
   getStoreProductWithVariants,
@@ -102,6 +103,11 @@ export async function PATCH(
     );
   }
 
+  invalidateCatalogPublicCache({
+    storeId: auth.store.id,
+    buildingId: auth.store.buildingId,
+  });
+
   const product = await getStoreProductWithVariants(
     auth.db,
     auth.store.id,
@@ -134,6 +140,11 @@ export async function DELETE(
       { status: 404 },
     );
   }
+
+  invalidateCatalogPublicCache({
+    storeId: auth.store.id,
+    buildingId: auth.store.buildingId,
+  });
 
   return NextResponse.json({ product: deleted });
 }

@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
 
-test.describe("5-Role End-to-End Platform Smoke Test", () => {
-  test("Super Admin -> Platform Admin -> Seller -> Buyer (Demo Mode) -> Courier complete full Order lifecycle", async ({
+test.describe("4-Role End-to-End Platform Smoke Test", () => {
+  test("Super Admin -> Platform Admin -> Seller -> Buyer (Demo Mode) -> Seller complete full Order lifecycle", async ({
     browser,
   }) => {
     test.setTimeout(90_000);
@@ -110,7 +110,7 @@ test.describe("5-Role End-to-End Platform Smoke Test", () => {
       await expect(manageDialog).toBeHidden();
       await expect(storeRow.getByText("Aktif")).toBeVisible();
 
-      // Seller adds Product in /seller/catalog and Courier in /seller/couriers
+      // Seller adds Product in /seller/catalog
       await sellerPage.reload();
       await expect(
         sellerPage.getByText("Store Aktif", { exact: true }),
@@ -133,28 +133,10 @@ test.describe("5-Role End-to-End Platform Smoke Test", () => {
         sellerPage.getByText("Es Kopi Smoke T9", { exact: true }),
       ).toBeVisible();
 
-      await sellerPage.getByRole("link", { name: "Courier", exact: true }).click();
-      await expect(sellerPage).toHaveURL(/\/seller\/couriers$/);
-      await sellerPage
-        .getByRole("button", { name: "Tambah Courier" })
-        .first()
-        .click();
-      const courierDialog = sellerPage.getByRole("dialog", {
-        name: "Tambah Akun Courier",
-      });
-      await courierDialog.getByLabel("Nama Courier").fill("Courier Smoke T9");
-      await courierDialog
-        .getByLabel("Email (Opsional)")
-        .fill("courier-smoke-t9@jarak.id");
-      await courierDialog.getByLabel("Password").fill("password123");
-      await courierDialog.getByRole("button", { name: "Simpan Courier" }).click();
-      await expect(
-        sellerPage.getByText("Courier Smoke T9", { exact: true }),
-      ).toBeVisible();
-
-      // 4. Buyer discovers Building via /b/tower-smoke-t9 in Demo Mode & places Order
+      // 4. Buyer discovers Building via /b/tower-smoke-t9 in Demo Mode & places 1-click WA Order
       const buyerCtx = await newManagedContext();
       await buyerCtx.addInitScript(() => {
+        window.open = () => null;
         Object.defineProperty(navigator, "geolocation", {
           configurable: true,
           value: {
@@ -186,106 +168,58 @@ test.describe("5-Role End-to-End Platform Smoke Test", () => {
         .getByRole("button", { name: "Simulasikan Lokasi di Building Ini" })
         .click();
       await expect(
-        buyerPage.getByText("Dalam Jangkauan Tower Smoke T9"),
-      ).toBeVisible();
+        buyerPage.getByText("Lokasi Tidak Aktif (Mode Baca)"),
+      ).toHaveCount(0);
 
       await buyerPage
         .locator('[data-slot="card"]', { hasText: "Kopi Smoke T9" })
-        .getByRole("link", { name: "Lihat Katalog" })
+        .getByRole("link", { name: "Lihat Menu" })
         .click();
       await buyerPage
         .locator('[data-slot="card"]', { hasText: "Es Kopi Smoke T9" })
-        .getByRole("button", { name: "Lihat Detail" })
+        .getByRole("button", { name: "Tambah" })
         .click();
-      await buyerPage.getByRole("button", { name: /Tambah ke Keranjang/ }).click();
 
-      await buyerPage.getByRole("button", { name: "Lihat Keranjang" }).click();
+      await buyerPage.locator('[data-testid="cart-bar"]').getByRole("button").click();
       const checkoutDialog = buyerPage.getByRole("dialog", {
-        name: "Keranjang & Checkout Order",
+        name: "Keranjang & Pesan via WhatsApp",
       });
       await checkoutDialog.getByLabel("Nama Lengkap").fill("Buyer Smoke T9");
-      await checkoutDialog.getByLabel("Nomor WhatsApp").fill("081900000209");
       await checkoutDialog
-        .getByLabel("Delivery Point")
+        .getByLabel("Titik Antar (Delivery Point)")
         .fill("Lantai 9, Ruang Demo");
-      await checkoutDialog.getByRole("button", { name: /Buat Order/ }).click();
+      await checkoutDialog
+        .getByRole("button", { name: /Pesan via WhatsApp/ })
+        .click();
 
-      await expect(buyerPage).toHaveURL(/\/track\/.+\?created=1$/);
-      const trackPath = new URL(buyerPage.url()).pathname;
-      await expect(
-        buyerPage.getByText("Menunggu Konfirmasi").first(),
-      ).toBeVisible();
-      const waHref = await buyerPage
-        .getByRole("link", { name: "Kirim Order via WhatsApp" })
+      const confirmDialog = buyerPage.getByRole("dialog", {
+        name: "Pesanan Tercatat",
+      });
+      await expect(confirmDialog).toBeVisible();
+      const waHref = await confirmDialog
+        .getByRole("link", { name: "Buka WhatsApp" })
         .getAttribute("href");
       expect(waHref).toContain("https://wa.me/6281900000109?text=");
 
-      // Extract generated order code from tracking page for targeted matching
-      const orderHeadingText = await buyerPage
-        .getByText(/JRK-[A-Z0-9-]+/)
-        .first()
-        .innerText();
-      const orderCodeMatch = orderHeadingText.match(/JRK-[A-Z0-9-]+/);
+      const dialogText = await confirmDialog.innerText();
+      const orderCodeMatch = dialogText.match(/JRK-[A-Z0-9-]+/);
       expect(orderCodeMatch).toBeTruthy();
       const orderCode = orderCodeMatch![0];
 
-      // 5. Seller moves Order Pending -> Preparing -> Ready
+      // 5. Seller marks Order Paid and Completed directly
       await sellerPage.goto("/seller/orders");
       const sellerOrderCard = sellerPage.locator('[data-slot="card"]', {
         hasText: orderCode,
       });
       await expect(sellerOrderCard).toBeVisible();
       await sellerOrderCard
-        .getByRole("button", { name: "Terima & Siapkan" })
+        .getByRole("switch", { name: `Status pembayaran ${orderCode}` })
         .click();
-      await expect(
-        sellerOrderCard.getByText("Sedang Disiapkan", { exact: true }),
-      ).toBeVisible();
       await sellerOrderCard
-        .getByRole("button", { name: "Tandai Siap Diantar" })
+        .getByRole("button", { name: "Selesaikan Order" })
         .click();
       await expect(
-        sellerOrderCard.getByText("Siap Diantar", { exact: true }),
-      ).toBeVisible();
-
-      // 6. Courier claims Order -> completes delivery with COD Paid -> Buyer sees Completed + Paid
-      const courierCtx = await newManagedContext();
-      const courierPage = await courierCtx.newPage();
-      await courierPage.goto("/login");
-      await courierPage
-        .getByLabel("Email atau Nomor HP")
-        .fill("courier-smoke-t9@jarak.id");
-      await courierPage.getByLabel("Password").fill("password123");
-      await courierPage.getByRole("button", { name: "Masuk" }).click();
-      await expect(courierPage).toHaveURL(/\/courier$/);
-
-      const courierCard = courierPage.locator('[data-slot="card"]', {
-        hasText: orderCode,
-      });
-      await expect(courierCard).toBeVisible();
-      await courierCard.getByRole("button", { name: "Ambil Order" }).click();
-      await expect(
-        courierPage.getByRole("heading", { name: "Tugas Aktif Anda (1)" }),
-      ).toBeVisible();
-
-      await courierCard.getByRole("button", { name: "Selesaikan Antar" }).click();
-      const completeDialog = courierPage.getByRole("alertdialog");
-      await completeDialog
-        .getByRole("switch", {
-          name: "Tandai Paid (pembayaran COD telah diterima)",
-        })
-        .click();
-      await completeDialog
-        .getByRole("button", { name: "Konfirmasi Selesai" })
-        .click();
-      await expect(
-        courierPage.getByRole("heading", { name: "Tugas Aktif Anda (0)" }),
-      ).toBeVisible();
-
-      await buyerPage.goto(trackPath);
-      await expect(buyerPage.getByText("Paid", { exact: true })).toBeVisible();
-      await expect(
-        buyerPage.locator('[data-slot="badge"]', { hasText: "Selesai" }),
+        sellerOrderCard.getByText("Selesai", { exact: true }),
       ).toBeVisible();
     } finally {
       await Promise.all(contexts.map((ctx) => ctx.close()));

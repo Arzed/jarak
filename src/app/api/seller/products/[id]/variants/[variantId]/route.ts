@@ -5,6 +5,7 @@ import {
   isUniqueViolation,
   requireSellerStoreProduct,
 } from "@/lib/auth/guards";
+import { invalidateCatalogPublicCache } from "@/lib/cache/public-cache";
 import { parseJsonBody, parseUuidParam } from "@/lib/http";
 import { updateVariantSchema } from "@/lib/validators/catalog";
 
@@ -60,6 +61,10 @@ export async function PATCH(
       );
     }
 
+    invalidateCatalogPublicCache({
+      storeId: auth.store.id,
+      buildingId: auth.store.buildingId,
+    });
     return NextResponse.json({ variant: updated });
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -103,5 +108,9 @@ export async function DELETE(
     );
   }
 
+  invalidateCatalogPublicCache({
+    storeId: auth.store.id,
+    buildingId: auth.store.buildingId,
+  });
   return NextResponse.json({ variant: deleted });
 }

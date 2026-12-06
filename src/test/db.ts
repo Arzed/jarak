@@ -5,6 +5,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import { setTestDb, type AppDb } from "@/db";
 import * as schema from "@/db/schema";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/session";
+import { resetFallbackPublicCache } from "@/lib/cache/public-cache";
 
 export async function createTestDb(): Promise<{
   db: AppDb;
@@ -16,11 +17,13 @@ export async function createTestDb(): Promise<{
     migrationsFolder: path.resolve(process.cwd(), "drizzle"),
   });
   const db = pgliteDb as unknown as AppDb;
+  resetFallbackPublicCache();
   setTestDb(db);
 
   return {
     db,
     cleanup: async () => {
+      resetFallbackPublicCache();
       setTestDb(null);
       await client.close();
     },

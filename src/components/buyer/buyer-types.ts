@@ -1,4 +1,5 @@
 export type {
+  PublicBestsellerProductRecord as PublicBestsellerProductItem,
   PublicBuildingRecord as PublicBuildingItem,
   PublicMatchedProductRecord as PublicMatchedProductItem,
   PublicStoreHeader,

@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { productCategories } from "@/db/schema";
 import { requireSellerStore } from "@/lib/auth/guards";
+import { invalidateCatalogPublicCache } from "@/lib/cache/public-cache";
 import { listStoreCategories } from "@/lib/catalog/queries";
 import { parseJsonBody } from "@/lib/http";
 import { reorderCategoriesSchema } from "@/lib/validators/catalog";
@@ -51,6 +52,10 @@ export async function PATCH(request: Request) {
     }
   });
 
+  invalidateCatalogPublicCache({
+    storeId: auth.store.id,
+    buildingId: auth.store.buildingId,
+  });
   const categories = await listStoreCategories(auth.db, auth.store.id);
   return NextResponse.json({ categories });
 }

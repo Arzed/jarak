@@ -2,24 +2,21 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import {
-  ArrowRightIcon,
-  MapPinIcon,
-  SearchIcon,
-  StoreIcon,
-} from "lucide-react";
+import { useState } from "react";
+import { ArrowRightIcon, FlameIcon, StoreIcon } from "lucide-react";
 import { useBuyerCart } from "@/lib/buyer/cart";
-import { formatDistanceMeters, formatRupiah } from "@/lib/format";
+import { formatRupiah } from "@/lib/format";
 import { useBuyerLocation } from "@/lib/geo/client-location";
 import type {
   PublicBuildingItem,
   PublicStoreItem,
 } from "@/components/buyer/buyer-types";
 import { CartBar } from "@/components/buyer/cart-bar";
-import { GeofenceBanner } from "@/components/buyer/geofence-banner";
-import { StoreCardSkeletonGrid } from "@/components/skeletons/page-skeletons";
+import { CartCheckoutDialog } from "@/components/buyer/cart-checkout-dialog";
+import {
+  GeofenceBanner,
+  useBuildingGeofenceStatus,
+} from "@/components/buyer/geofence-banner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,12 +35,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-import { Spinner } from "@/components/ui/spinner";
 
 export function BuildingStoreBrowser({
   building,
@@ -54,63 +45,25 @@ export function BuildingStoreBrowser({
   initialStores: PublicStoreItem[];
   demoEnabled: boolean;
 }) {
-  const router = useRouter();
   const cart = useBuyerCart();
   const { state, refreshGps, simulateLocation } = useBuyerLocation({
     demoEnabled,
     autoRequest: true,
   });
+  const { canOrder: canOrderByGeofence } = useBuildingGeofenceStatus(
+    building,
+    state,
+  );
+  const [cartOpen, setCartOpen] = useState(false);
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [stores, setStores] = useState<PublicStoreItem[]>(initialStores);
-  const [searching, setSearching] = useState(false);
-
-  useEffect(() => {
-    const trimmed = searchQuery.trim();
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      if (!trimmed) {
-        setStores(initialStores);
-        setSearching(false);
-        return;
-      }
-
-      setSearching(true);
-      try {
-        const res = await fetch(
-          `/api/public/buildings/${encodeURIComponent(building.slug)}?q=${encodeURIComponent(trimmed)}`,
-          { signal: controller.signal },
-        );
-        if (!res.ok) return;
-        const data = (await res.json()) as { stores?: PublicStoreItem[] };
-        if (data.stores) {
-          setStores(data.stores);
-        }
-      } catch (err) {
-        if ((err as { name?: string }).name !== "AbortError") {
-          setSearching(false);
-        }
-      } finally {
-        setSearching(false);
-      }
-    }, 200);
-
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [building.slug, initialStores, searchQuery]);
+  const cartStore = initialStores.find((s) => s.id === cart.storeId);
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-2">
+    <div className="flex flex-col gap-5 pb-20">
+      <section className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline">
-            <MapPinIcon data-icon="inline-start" />
-            <span>Radius {formatDistanceMeters(building.radiusMeters)}</span>
-          </Badge>
           <Badge variant="secondary">
-            {building.activeStoreCount} Store Aktif
+            {building.activeStoreCount} Warung Aktif
           </Badge>
         </div>
         <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -123,46 +76,28 @@ export function BuildingStoreBrowser({
         building={building}
         locationState={state}
         demoEnabled={demoEnabled}
+        hideWhenInRange
         onRefreshGps={refreshGps}
         onSimulateBuildingLocation={() =>
           simulateLocation(building.latitude, building.longitude)
         }
       />
 
-      <InputGroup className="min-h-11">
-        <InputGroupAddon align="inline-start">
-          {searching ? <Spinner /> : <SearchIcon />}
-        </InputGroupAddon>
-        <InputGroupInput
-          placeholder="Cari nama Store atau Product di Building ini..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-      </InputGroup>
-
-      {searching ? (
-        <StoreCardSkeletonGrid count={4} />
-      ) : stores.length === 0 ? (
+      {initialStores.length === 0 ? (
         <Empty className="border bg-card py-10">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <StoreIcon />
             </EmptyMedia>
-            <EmptyTitle>
-              {initialStores.length === 0
-                ? "Belum Ada Store Aktif"
-                : "Store atau Product Tidak Ditemukan"}
-            </EmptyTitle>
+            <EmptyTitle>Belum Ada Warung Aktif</EmptyTitle>
             <EmptyDescription>
-              {initialStores.length === 0
-                ? "Belum ada Store yang disetujui beroperasi di Building ini."
-                : "Coba kata kunci lain untuk mencari Store atau Product."}
+              Belum ada warung yang beroperasi di lokasi ini.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {stores.map((store) => (
+          {initialStores.map((store) => (
             <Card key={store.id}>
               <CardHeader>
                 <div className="flex min-w-0 items-start gap-3">
@@ -196,10 +131,10 @@ export function BuildingStoreBrowser({
                 </CardAction>
               </CardHeader>
 
-              <CardContent className="flex flex-col gap-2">
+              <CardContent className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span>
-                    Delivery Fee:{" "}
+                    Ongkir:{" "}
                     <strong className="text-foreground">
                       {store.deliveryFee === 0
                         ? "Gratis"
@@ -207,19 +142,33 @@ export function BuildingStoreBrowser({
                     </strong>
                   </span>
                   <span>·</span>
-                  <span>{store.productCount} Product</span>
+                  <span>{store.productCount} Menu</span>
                 </div>
 
-                {store.matchedProducts.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {store.matchedProducts.slice(0, 3).map((product) => (
-                      <Badge key={product.id} variant="outline">
-                        {product.name} ·{" "}
-                        {formatRupiah(
-                          product.minVariantPrice ?? product.basePrice,
-                        )}
-                      </Badge>
-                    ))}
+                {store.topProducts.length > 0 && (
+                  <div
+                    data-testid={`store-top-products-${store.id}`}
+                    className="flex flex-col gap-1.5 rounded-lg border bg-muted/40 p-2.5"
+                  >
+                    <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
+                      <FlameIcon className="size-3.5 text-primary" />
+                      <span>Menu Terlaris</span>
+                    </span>
+                    <ul className="flex flex-col gap-1 text-xs">
+                      {store.topProducts.map((product) => (
+                        <li
+                          key={product.id}
+                          className="flex items-center justify-between gap-2"
+                        >
+                          <span className="truncate text-foreground">
+                            {product.name}
+                          </span>
+                          <span className="shrink-0 font-medium tabular-nums text-muted-foreground">
+                            {formatRupiah(product.price)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </CardContent>
@@ -231,7 +180,7 @@ export function BuildingStoreBrowser({
                   className="min-h-10 w-full sm:w-auto"
                 >
                   <Link href={`/b/${building.slug}/stores/${store.id}`}>
-                    <span>Lihat Katalog</span>
+                    <span>Lihat Menu</span>
                     <ArrowRightIcon data-icon="inline-end" />
                   </Link>
                 </Button>
@@ -242,13 +191,17 @@ export function BuildingStoreBrowser({
       )}
 
       {cart.buildingSlug === building.slug && cart.storeId && (
-        <CartBar
-          cart={cart}
-          onOpenCart={() =>
-            router.push(`/b/${building.slug}/stores/${cart.storeId}`)
-          }
-        />
+        <CartBar cart={cart} onOpenCart={() => setCartOpen(true)} />
       )}
+
+      <CartCheckoutDialog
+        open={cartOpen}
+        cart={cart}
+        locationState={state}
+        canOrderByGeofence={canOrderByGeofence}
+        storeIsOpen={cartStore ? cartStore.isOpen : true}
+        onOpenChange={setCartOpen}
+      />
     </div>
   );
 }

@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/db";
 import {
-  getPublicBuildingBySlug,
-  listPublicBuildingStores,
+  getCachedPublicBuildingBySlug,
+  getCachedPublicBuildingStores,
 } from "@/lib/buyer/queries";
 import {
   evaluateBuildingGeofence,
@@ -20,8 +19,7 @@ export async function GET(
     return NextResponse.json({ error: parsedCoords.error }, { status: 400 });
   }
 
-  const db = await getDb();
-  const building = await getPublicBuildingBySlug(db, slug);
+  const building = await getCachedPublicBuildingBySlug(slug);
   if (!building) {
     return NextResponse.json(
       { error: "Building tidak ditemukan atau sedang nonaktif" },
@@ -30,7 +28,9 @@ export async function GET(
   }
 
   const q = url.searchParams.get("q") ?? undefined;
-  const buildingStores = await listPublicBuildingStores(db, building.id, { q });
+  const buildingStores = await getCachedPublicBuildingStores(building.id, {
+    q,
+  });
   const geofence = parsedCoords.coords
     ? evaluateBuildingGeofence(parsedCoords.coords, building)
     : null;

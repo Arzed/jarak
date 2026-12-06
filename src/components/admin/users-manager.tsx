@@ -191,7 +191,7 @@ export function UsersManager({
             Manajemen Pengguna
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola akun Platform Admin, Seller, Courier, dan Super Admin beserta
+            Kelola akun Platform Admin, Seller, dan Super Admin beserta
             status keaktifannya.
           </p>
         </div>

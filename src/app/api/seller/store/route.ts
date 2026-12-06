@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { buildings, stores } from "@/db/schema";
 import { isUniqueViolation, requireSeller } from "@/lib/auth/guards";
+import { invalidateStorePublicCache } from "@/lib/cache/public-cache";
 import { parseJsonBody } from "@/lib/http";
 import { findSellerStoreWithBuilding } from "@/lib/stores/queries";
 import {
@@ -80,6 +81,11 @@ export async function POST(request: Request) {
         isOpen: true,
       })
       .returning();
+
+    invalidateStorePublicCache({
+      storeId: created.id,
+      buildingId: targetBuilding.id,
+    });
 
     return NextResponse.json(
       {
@@ -175,5 +181,10 @@ export async function PATCH(request: Request) {
     .where(eq(stores.id, existingStore.id));
 
   const updated = await findSellerStoreWithBuilding(auth.db, auth.user.id);
+  invalidateStorePublicCache({
+    storeId: existingStore.id,
+    buildingId: updated?.buildingId,
+  });
+
   return NextResponse.json({ store: updated });
 }

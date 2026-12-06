@@ -346,8 +346,8 @@ describe("Admin Buildings & QR API integration", () => {
       ).status,
     ).toBe(401);
 
-    // SELLER and COURIER -> 403
-    for (const role of ["SELLER", "COURIER"] as const) {
+    // SELLER -> 403
+    for (const role of ["SELLER"] as const) {
       const email = `${role.toLowerCase()}-b@jarak.id`;
       await postAdminUser(
         jsonRequest("http://localhost/api/admin/users", {

@@ -1,17 +1,14 @@
-import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import {
   buildings,
   orderItems,
   orders,
   stores,
-  users,
   type OrderStatus,
   type PaymentStatus,
 } from "@/db/schema";
 import {
-  buildBuyerWhatsAppContactUrl,
-  buildOrderTrackingUrl,
   buildWhatsAppOrderMessage,
   buildWhatsAppOrderUrl,
 } from "@/lib/orders/whatsapp";
@@ -28,12 +25,9 @@ export interface OrderLineRecord {
   notes: string | null;
 }
 
-export type PublicTrackedOrderLine = OrderLineRecord;
-
-export interface PublicTrackedOrder {
+export interface PublicCreatedOrder {
   id: string;
   orderCode: string;
-  trackingToken: string;
   buildingName: string;
   buildingSlug: string;
   storeId: string;
@@ -46,7 +40,6 @@ export interface PublicTrackedOrder {
   subtotal: number;
   deliveryFee: number;
   total: number;
-  isSelfDelivered: boolean;
   createdAt: string;
   updatedAt: string;
   lines: OrderLineRecord[];
@@ -55,21 +48,15 @@ export interface PublicTrackedOrder {
 export interface SellerOrderRecord {
   id: string;
   orderCode: string;
-  trackingToken: string;
   buildingName: string;
   buildingIsActive: boolean;
   storeName: string;
   storeIsActive: boolean;
   buyerName: string;
-  buyerWhatsapp: string;
-  buyerWhatsappUrl: string;
   deliveryPoint: string;
   notes: string | null;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
-  isSelfDelivered: boolean;
-  courierId: string | null;
-  courierName: string | null;
   subtotal: number;
   deliveryFee: number;
   total: number;
@@ -130,18 +117,13 @@ async function queryOrderLinesByOrderIds(
   return linesByOrderId;
 }
 
-export async function getPublicOrderByTrackingToken(
+export async function getPublicCreatedOrderById(
   db: AppDb,
-  trackingToken: string,
-  origin?: string,
+  orderId: string,
 ): Promise<{
-  order: PublicTrackedOrder;
-  trackingUrl: string;
+  order: PublicCreatedOrder;
   whatsappUrl: string;
 } | null> {
-  const token = trackingToken.trim();
-  if (!token) return null;
-
   const [row] = await db
     .select({
       order: orders,
@@ -153,7 +135,7 @@ export async function getPublicOrderByTrackingToken(
     .from(orders)
     .innerJoin(buildings, eq(orders.buildingId, buildings.id))
     .innerJoin(stores, eq(orders.storeId, stores.id))
-    .where(eq(orders.trackingToken, token))
+    .where(eq(orders.id, orderId))
     .limit(1);
 
   if (!row) return null;
@@ -161,19 +143,14 @@ export async function getPublicOrderByTrackingToken(
   const linesMap = await queryOrderLinesByOrderIds(db, [row.order.id]);
   const lines = linesMap.get(row.order.id) ?? [];
 
-  const trackingUrl = buildOrderTrackingUrl(row.order.trackingToken, origin);
   const message = buildWhatsAppOrderMessage({
     orderCode: row.order.orderCode,
     storeName: row.storeName,
-    buildingName: row.buildingName,
     buyerName: row.order.buyerName,
-    buyerWhatsapp: row.order.buyerWhatsapp,
     deliveryPoint: row.order.deliveryPoint,
     notes: row.order.notes,
-    subtotal: row.order.subtotal,
     deliveryFee: row.order.deliveryFee,
     total: row.order.total,
-    trackingUrl,
     lines: lines.map((line) => ({
       productName: line.productNameSnapshot,
       variantName: line.variantNameSnapshot,
@@ -189,7 +166,6 @@ export async function getPublicOrderByTrackingToken(
     order: {
       id: row.order.id,
       orderCode: row.order.orderCode,
-      trackingToken: row.order.trackingToken,
       buildingName: row.buildingName,
       buildingSlug: row.buildingSlug,
       storeId: row.order.storeId,
@@ -202,12 +178,10 @@ export async function getPublicOrderByTrackingToken(
       subtotal: row.order.subtotal,
       deliveryFee: row.order.deliveryFee,
       total: row.order.total,
-      isSelfDelivered: row.order.isSelfDelivered,
       createdAt: row.order.createdAt.toISOString(),
       updatedAt: row.order.updatedAt.toISOString(),
       lines,
     },
-    trackingUrl,
     whatsappUrl,
   };
 }
@@ -223,12 +197,10 @@ async function querySellerOrders(
       buildingIsActive: buildings.isActive,
       storeName: stores.name,
       storeIsActive: stores.isActive,
-      courierName: users.name,
     })
     .from(orders)
     .innerJoin(buildings, eq(orders.buildingId, buildings.id))
     .innerJoin(stores, eq(orders.storeId, stores.id))
-    .leftJoin(users, eq(orders.courierId, users.id))
     .where(whereClause)
     .orderBy(desc(orders.createdAt), desc(orders.id));
 
@@ -242,25 +214,15 @@ async function querySellerOrders(
   return rows.map((row) => ({
     id: row.order.id,
     orderCode: row.order.orderCode,
-    trackingToken: row.order.trackingToken,
     buildingName: row.buildingName,
     buildingIsActive: row.buildingIsActive,
     storeName: row.storeName,
     storeIsActive: row.storeIsActive,
     buyerName: row.order.buyerName,
-    buyerWhatsapp: row.order.buyerWhatsapp,
-    buyerWhatsappUrl: buildBuyerWhatsAppContactUrl(
-      row.order.buyerWhatsapp,
-      row.order.orderCode,
-      row.storeName,
-    ),
     deliveryPoint: row.order.deliveryPoint,
     notes: row.order.notes,
     status: row.order.status,
     paymentStatus: row.order.paymentStatus,
-    isSelfDelivered: row.order.isSelfDelivered,
-    courierId: row.order.courierId,
-    courierName: row.courierName ?? null,
     subtotal: row.order.subtotal,
     deliveryFee: row.order.deliveryFee,
     total: row.order.total,
@@ -300,9 +262,6 @@ export async function countSellerStoreOrdersByStatus(
 ): Promise<Record<OrderStatus, number>> {
   const counts: Record<OrderStatus, number> = {
     PENDING: 0,
-    PREPARING: 0,
-    READY: 0,
-    DELIVERING: 0,
     COMPLETED: 0,
     CANCELLED: 0,
   };
@@ -321,30 +280,4 @@ export async function countSellerStoreOrdersByStatus(
   }
 
   return counts;
-}
-
-export async function listCourierQueueOrders(
-  db: AppDb,
-  storeId: string,
-  courierUserId: string,
-): Promise<SellerOrderRecord[]> {
-  const condition = and(
-    eq(orders.storeId, storeId),
-    or(
-      and(eq(orders.status, "READY"), isNull(orders.courierId)),
-      and(
-        eq(orders.status, "DELIVERING"),
-        eq(orders.courierId, courierUserId),
-      ),
-    ),
-  );
-
-  const matched = await querySellerOrders(db, condition);
-  // Active delivering tasks first, then READY tasks oldest-first (FIFO)
-  return matched.sort((a, b) => {
-    if (a.status !== b.status) {
-      return a.status === "DELIVERING" ? -1 : 1;
-    }
-    return a.createdAt.localeCompare(b.createdAt);
-  });
 }

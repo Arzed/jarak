@@ -10,13 +10,11 @@ import {
   stores,
 } from "@/db/schema";
 import { isUniqueViolation } from "@/lib/auth/guards";
+import { invalidateBestsellerPublicCache } from "@/lib/cache/public-cache";
 import { evaluateBuildingGeofence } from "@/lib/geo/haversine";
 import { parseJsonBody } from "@/lib/http";
-import { getPublicOrderByTrackingToken } from "@/lib/orders/queries";
-import {
-  generateOrderCode,
-  generateTrackingToken,
-} from "@/lib/orders/whatsapp";
+import { getPublicCreatedOrderById } from "@/lib/orders/queries";
+import { generateOrderCode } from "@/lib/orders/whatsapp";
 import { createOrderSchema } from "@/lib/validators/orders";
 
 export async function POST(request: Request) {
@@ -201,21 +199,18 @@ export async function POST(request: Request) {
   const deliveryFee = store.deliveryFee;
   const total = subtotal + deliveryFee;
 
-  let createdToken = "";
+  let createdOrderId = "";
   for (let attempt = 0; attempt < 3; attempt++) {
     const orderCode = generateOrderCode();
-    const trackingToken = generateTrackingToken();
     try {
-      await db.transaction(async (tx) => {
+      const insertedId = await db.transaction(async (tx) => {
         const [insertedOrder] = await tx
           .insert(orders)
           .values({
             orderCode,
-            trackingToken,
             buildingId: building.id,
             storeId: store.id,
             buyerName: input.buyerName,
-            buyerWhatsapp: input.buyerWhatsapp,
             deliveryPoint: input.deliveryPoint,
             notes: input.notes ?? null,
             buyerLatitude: input.latitude,
@@ -235,8 +230,10 @@ export async function POST(request: Request) {
             ...line,
           })),
         );
+
+        return insertedOrder.id;
       });
-      createdToken = trackingToken;
+      createdOrderId = insertedId;
       break;
     } catch (err) {
       if (isUniqueViolation(err) && attempt < 2) {
@@ -246,14 +243,18 @@ export async function POST(request: Request) {
     }
   }
 
-  const origin = new URL(request.url).origin;
-  const tracked = await getPublicOrderByTrackingToken(db, createdToken, origin);
-  if (!tracked) {
+  invalidateBestsellerPublicCache({
+    storeId: store.id,
+    buildingId: building.id,
+  });
+
+  const created = await getPublicCreatedOrderById(db, createdOrderId);
+  if (!created) {
     return NextResponse.json(
       { error: "Gagal memuat Order yang baru dibuat" },
       { status: 500 },
     );
   }
 
-  return NextResponse.json(tracked, { status: 201 });
+  return NextResponse.json(created, { status: 201 });
 }

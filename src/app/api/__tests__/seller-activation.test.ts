@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db";
 import {
   buildings,
-  sessions,
   stores,
   users,
 } from "@/db/schema";
@@ -72,8 +71,6 @@ const SUPER_ADMIN_ID = "11111111-1111-4111-8111-111111111111";
 const SELLER_ID = "22222222-2222-4222-8222-222222222222";
 const STORE_ID = "33333333-3333-4333-8333-333333333333";
 const BUILDING_ID = "44444444-4444-4444-8444-444444444444";
-const COURIER_1_ID = "55555555-5555-4555-8555-555555555555";
-const COURIER_2_ID = "66666666-6666-4666-8666-666666666666";
 
 function makeJsonReq(url: string, method: string, body?: unknown): Request {
   return new Request(url, {
@@ -89,7 +86,7 @@ function makeSellerUser(overrides: Partial<{
   name: string;
   email: string | null;
   phone: string | null;
-  role: "SELLER" | "SUPER_ADMIN" | "PLATFORM_ADMIN" | "COURIER";
+  role: "SELLER" | "SUPER_ADMIN" | "PLATFORM_ADMIN";
   isActive: boolean;
 }> = {}) {
   const now = new Date("2026-12-06T00:00:00.000Z");
@@ -433,7 +430,7 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
       expect((await notFoundRes.json()).error).toBe("Pengguna tidak ditemukan");
     });
 
-    it("deactivating Seller (isActive: false) revokes Seller sessions and cascades to Store, Couriers, and Courier sessions", async () => {
+    it("deactivating Seller (isActive: false) revokes Seller sessions and cascades to Store deactivation", async () => {
       const existingSeller = makeSellerUser({ isActive: true });
       const deactivatedSeller = makeSellerUser({ isActive: false });
       const updateCalls: UpdateCallRecord[] = [];
@@ -441,12 +438,10 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
 
       const txMock = {
         update: createUpdateChain(
-          [[deactivatedSeller], [{ id: STORE_ID }], []],
+          [[deactivatedSeller], [{ id: STORE_ID }]],
           updateCalls,
         ),
-        select: createSelectChain([
-          [{ userId: COURIER_1_ID }, { userId: COURIER_2_ID }],
-        ]),
+        select: createSelectChain([]),
         delete: createDeleteChain(deletedTables),
       };
 
@@ -480,7 +475,7 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
         SELLER_ID,
       );
 
-      expect(updateCalls).toHaveLength(3);
+      expect(updateCalls).toHaveLength(2);
       expect(updateCalls[0]).toEqual({
         table: users,
         values: { isActive: false, updatedAt: expect.any(Date) },
@@ -489,103 +484,10 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
         table: stores,
         values: { isActive: false, updatedAt: expect.any(Date) },
       });
-      expect(updateCalls[2]).toEqual({
-        table: users,
-        values: { isActive: false, updatedAt: expect.any(Date) },
-      });
-      expect(deletedTables).toEqual([sessions]);
-    });
-
-    it("deactivating Seller with Store and NO Couriers skips Courier user updates and Courier session deletion", async () => {
-      const existingSeller = makeSellerUser({ isActive: true });
-      const deactivatedSeller = makeSellerUser({ isActive: false });
-      const updateCalls: UpdateCallRecord[] = [];
-      const deletedTables: unknown[] = [];
-
-      const txMock = {
-        update: createUpdateChain(
-          [[deactivatedSeller], [{ id: STORE_ID }]],
-          updateCalls,
-        ),
-        select: createSelectChain([[]]),
-        delete: createDeleteChain(deletedTables),
-      };
-
-      const dbMock = {
-        select: createSelectChain([[existingSeller]]),
-        transaction: vi.fn(
-          async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock),
-        ),
-      } as unknown as AppDb;
-
-      mockState.requireSuperAdmin.mockResolvedValueOnce({
-        ok: true,
-        user: makeSellerUser({ id: SUPER_ADMIN_ID, role: "SUPER_ADMIN" }),
-        db: dbMock,
-      });
-
-      const res = await patchAdminUser(
-        makeJsonReq(`http://localhost/api/admin/users/${SELLER_ID}`, "PATCH", {
-          isActive: false,
-        }),
-        { params: Promise.resolve({ id: SELLER_ID }) },
-      );
-
-      expect(res.status).toBe(200);
-      expect(mockState.revokeAllUserSessions).toHaveBeenCalledWith(
-        txMock,
-        SELLER_ID,
-      );
-      expect(updateCalls).toHaveLength(2);
-      expect(updateCalls[0].table).toBe(users);
-      expect(updateCalls[1].table).toBe(stores);
-      expect(txMock.select).toHaveBeenCalledTimes(1);
       expect(deletedTables).toEqual([]);
     });
 
-    it("deactivating Seller without Store skips storeCouriers lookup, Courier updates, and session deletion", async () => {
-      const existingSeller = makeSellerUser({ isActive: true });
-      const deactivatedSeller = makeSellerUser({ isActive: false });
-      const updateCalls: UpdateCallRecord[] = [];
-      const deletedTables: unknown[] = [];
-
-      const txMock = {
-        update: createUpdateChain([[deactivatedSeller], []], updateCalls),
-        select: createSelectChain([]),
-        delete: createDeleteChain(deletedTables),
-      };
-
-      const dbMock = {
-        select: createSelectChain([[existingSeller]]),
-        transaction: vi.fn(
-          async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock),
-        ),
-      } as unknown as AppDb;
-
-      mockState.requireSuperAdmin.mockResolvedValueOnce({
-        ok: true,
-        user: makeSellerUser({ id: SUPER_ADMIN_ID, role: "SUPER_ADMIN" }),
-        db: dbMock,
-      });
-
-      const res = await patchAdminUser(
-        makeJsonReq(`http://localhost/api/admin/users/${SELLER_ID}`, "PATCH", {
-          isActive: false,
-        }),
-        { params: Promise.resolve({ id: SELLER_ID }) },
-      );
-
-      expect(res.status).toBe(200);
-      expect(mockState.revokeAllUserSessions).toHaveBeenCalledWith(
-        txMock,
-        SELLER_ID,
-      );
-      expect(updateCalls).toHaveLength(2);
-      expect(txMock.select).not.toHaveBeenCalled();
-      expect(deletedTables).toEqual([]);
-    });
-
-    it("reactivating Seller (isActive: true) does NOT revoke sessions or auto-activate Store/Couriers", async () => {
+    it("reactivating Seller (isActive: true) does NOT revoke sessions or auto-activate Store", async () => {
       const existingSeller = makeSellerUser({ isActive: false });
       const reactivatedSeller = makeSellerUser({ isActive: true });
       const updateCalls: UpdateCallRecord[] = [];

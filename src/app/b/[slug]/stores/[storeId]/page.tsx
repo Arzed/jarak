@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "@/db";
 import { getServerSessionUser } from "@/lib/auth/session";
-import { getPublicStoreCatalog } from "@/lib/buyer/queries";
+import { getCachedPublicStoreCatalog } from "@/lib/buyer/queries";
 import { isDemoLocationEnabled } from "@/lib/geo/demo-mode";
 import { BuyerHeader } from "@/components/buyer/buyer-header";
 import { StoreCatalogBrowser } from "@/components/buyer/store-catalog-browser";
@@ -21,8 +20,10 @@ export default async function PublicStorePage({
     notFound();
   }
 
-  const [db, user] = await Promise.all([getDb(), getServerSessionUser()]);
-  const catalog = await getPublicStoreCatalog(db, slug, storeId);
+  const [catalog, user] = await Promise.all([
+    getCachedPublicStoreCatalog(slug, storeId),
+    getServerSessionUser(),
+  ]);
 
   if (!catalog) {
     notFound();

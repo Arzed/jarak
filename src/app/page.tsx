@@ -1,6 +1,5 @@
-import { getDb } from "@/db";
 import { getServerSessionUser } from "@/lib/auth/session";
-import { listPublicActiveBuildings } from "@/lib/buyer/queries";
+import { getCachedPublicActiveBuildings } from "@/lib/buyer/queries";
 import { isDemoLocationEnabled } from "@/lib/geo/demo-mode";
 import { BuildingDiscovery } from "@/components/buyer/building-discovery";
 import { BuyerHeader } from "@/components/buyer/buyer-header";
@@ -8,8 +7,10 @@ import { BuyerHeader } from "@/components/buyer/buyer-header";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [db, user] = await Promise.all([getDb(), getServerSessionUser()]);
-  const buildings = await listPublicActiveBuildings(db);
+  const [buildings, user] = await Promise.all([
+    getCachedPublicActiveBuildings(),
+    getServerSessionUser(),
+  ]);
   const demoEnabled = isDemoLocationEnabled();
 
   return (

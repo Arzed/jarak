@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Buyer QR/GPS Discovery, Geofence, & Read-Only Browsing E2E", () => {
-  test("Buyer enters via / or QR /b/{slug}, handles GPS denied/outside/demo/inside states, filters & searches Stores/Products", async ({
+test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", () => {
+  test("Buyer sees only in-range Buildings on /, no search boxes, top-3 bestsellers, compact mobile banner, quick-add controls, and McD theme", async ({
     browser,
     playwright,
   }) => {
@@ -158,69 +158,122 @@ test.describe("Buyer QR/GPS Discovery, Geofence, & Read-Only Browsing E2E", () =
         deliveryFee: 0,
       },
     });
-    await inactiveApi.post("/api/seller/products", {
-      data: { name: "Menu Rahasia T5", basePrice: 12000, isAvailable: true },
-    });
 
-    // Case A: Homepage / with mocked inside-radius GPS sorts Tower T5 Dekat before Tower T5 Jauh
+    // Case A: Mobile viewport Homepage / with inside-radius GPS hides out-of-range Building & shows McD theme
     const nearCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
       permissions: ["geolocation"],
       geolocation: { latitude: -6.2202, longitude: 106.82 },
     });
     const nearHome = await nearCtx.newPage();
     await nearHome.goto("/");
     await expect(
-      nearHome.getByText("Diurutkan dari Building Terdekat"),
+      nearHome.getByRole("heading", { name: "Pilih Lokasimu" }),
     ).toBeVisible();
-    const bodyText = await nearHome.locator("main").innerText();
-    expect(bodyText.indexOf("Tower T5 Dekat")).toBeLessThan(
-      bodyText.indexOf("Tower T5 Jauh"),
-    );
+    await expect(nearHome.locator("input")).toHaveCount(0);
+    await expect(nearHome.getByText("Tower T5 Dekat")).toBeVisible();
+    await expect(nearHome.getByText("Tower T5 Jauh")).toHaveCount(0);
+    const nearCard = nearHome.locator('[data-slot="card"]', {
+      hasText: "Tower T5 Dekat",
+    });
+    await expect(nearCard.getByText("2 Warung Aktif")).toBeVisible();
+    await expect(nearCard.getByText(/Radius/)).toHaveCount(0);
+    await expect(nearCard.getByText("Dalam Radius")).toHaveCount(0);
 
-    // Direct QR entry /b/tower-t5-near with inside GPS + Product search
-    await nearHome.goto("/b/tower-t5-near");
-    await expect(
-      nearHome.getByText("Dalam Jangkauan Tower T5 Dekat"),
-    ).toBeVisible();
+    const lihatWarungBtn = nearCard.getByRole("link", { name: "Lihat Warung" });
+    await expect(lihatWarungBtn).toBeVisible();
+    const primaryBg = await lihatWarungBtn.evaluate(
+      (el) => getComputedStyle(el).backgroundColor,
+    );
+    expect(primaryBg).toBe("rgb(218, 41, 28)");
+
+    // Navigate to Building detail: no in-range geofence card, no search input, 3 bestsellers shown
+    await lihatWarungBtn.click();
+    await expect(nearHome).toHaveURL(/\/b\/tower-t5-near$/);
+    await expect(nearHome.getByText("2 Warung Aktif")).toBeVisible();
+    await expect(nearHome.getByText(/Dalam Jangkauan/)).toHaveCount(0);
+    await expect(nearHome.locator("input")).toHaveCount(0);
     await expect(nearHome.getByText("Kopi T5 Buka")).toBeVisible();
     await expect(nearHome.getByText("Warung T5 Tutup")).toBeVisible();
-    await expect(nearHome.getByText("Tutup", { exact: true })).toBeVisible();
     await expect(nearHome.getByText("Kios T5 Inactive")).toHaveCount(0);
 
-    await nearHome
-      .getByPlaceholder("Cari nama Store atau Product di Building ini...")
-      .fill("Es Kopi T5");
-    await expect(nearHome.getByText("Kopi T5 Buka")).toBeVisible();
-    await expect(nearHome.getByText("Warung T5 Tutup")).toHaveCount(0);
+    const topProductsBox = nearHome.locator(
+      `[data-testid="store-top-products-${openStoreId}"]`,
+    );
+    await expect(topProductsBox.getByText("Menu Terlaris")).toBeVisible();
+    await expect(topProductsBox.getByText("Es Kopi T5")).toBeVisible();
+    await expect(topProductsBox.getByText("Risoles Mayo")).toBeVisible();
 
+    // Open Store catalog: compact mobile geofence banner, no search box, inline quick-add
     await nearHome
-      .getByPlaceholder("Cari nama Store atau Product di Building ini...")
-      .fill("Menu Rahasia T5");
+      .locator('[data-slot="card"]', { hasText: "Kopi T5 Buka" })
+      .getByRole("link", { name: "Lihat Menu" })
+      .click();
+    await expect(nearHome).toHaveURL(
+      new RegExp(`/b/tower-t5-near/stores/${openStoreId}$`),
+    );
     await expect(
-      nearHome.getByText("Store atau Product Tidak Ditemukan"),
+      nearHome.locator('[data-testid="geofence-in-range-compact"]'),
     ).toBeVisible();
+    await expect(nearHome.locator("input")).toHaveCount(0);
+
+    // Inline quick-add on variant-less product switches to - 1 + stepper
+    const risolesCard = nearHome.locator('[data-slot="card"]', {
+      hasText: "Risoles Mayo",
+    });
+    await risolesCard.getByRole("button", { name: "Tambah" }).click();
+    await expect(
+      risolesCard.getByRole("button", { name: "Tambah Risoles Mayo" }),
+    ).toBeVisible();
+    await risolesCard
+      .getByRole("button", { name: "Tambah Risoles Mayo" })
+      .click();
+    await expect(
+      nearHome.locator('[data-testid="cart-bar"]').getByText("2 Menu"),
+    ).toBeVisible();
+
+    // Variant product opens variant dialog
+    const coffeeCard = nearHome.locator('[data-slot="card"]', {
+      hasText: "Es Kopi T5",
+    });
+    await coffeeCard.getByRole("button", { name: "Pilih Varian" }).click();
+    const variantDialog = nearHome.getByRole("dialog");
+    await expect(
+      variantDialog.getByRole("radio", { name: /Regular/ }),
+    ).toBeChecked();
+    await expect(
+      variantDialog.getByRole("radio", { name: /Large/ }),
+    ).toBeDisabled();
+    await variantDialog.getByRole("button", { name: "Tutup" }).click();
     await nearCtx.close();
 
-    // Case B: Outside-radius GPS shows out-of-range banner and disables ordering
+    // Case B: Outside-radius GPS hides Buildings on Home, shows read-only warning on direct Building/Store URL
     const outsideCtx = await browser.newContext({
       permissions: ["geolocation"],
       geolocation: { latitude: -6.21, longitude: 106.82 },
     });
     const outsidePage = await outsideCtx.newPage();
+    await outsidePage.goto("/");
+    await expect(
+      outsidePage.getByText("Tidak Ada Lokasi dalam Jangkauan"),
+    ).toBeVisible();
+    await expect(outsidePage.locator('[data-slot="card"]')).toHaveCount(0);
+    await expect(
+      outsidePage.getByRole("link", { name: "Lihat Warung" }),
+    ).toHaveCount(0);
+
     await outsidePage.goto(`/b/tower-t5-near/stores/${openStoreId}`);
     await expect(
       outsidePage.getByText("Di Luar Jangkauan Pemesanan (Mode Baca)"),
     ).toBeVisible();
-    await outsidePage
-      .locator('[data-slot="card"]', { hasText: "Es Kopi T5" })
-      .getByRole("button", { name: "Lihat Detail" })
-      .click();
     await expect(
-      outsidePage.getByRole("button", { name: /Tambah ke Keranjang/ }),
+      outsidePage
+        .locator('[data-slot="card"]', { hasText: "Risoles Mayo" })
+        .getByRole("button", { name: "Tambah" }),
     ).toBeDisabled();
     await outsideCtx.close();
 
-    // Case C: Denied GPS -> manual building list on /, read-only QR entry, category filter, and Demo Simulation toggle
+    // Case C: Denied GPS -> Home empty state with Demo simulation buttons, direct QR read-only, category filter
     const deniedCtx = await browser.newContext();
     await deniedCtx.addInitScript(() => {
       Object.defineProperty(navigator, "geolocation", {
@@ -248,78 +301,29 @@ test.describe("Buyer QR/GPS Discovery, Geofence, & Read-Only Browsing E2E", () =
 
     const deniedPage = await deniedCtx.newPage();
     await deniedPage.goto("/");
-    await expect(
-      deniedPage.getByText("Pilih Building Secara Manual"),
-    ).toBeVisible();
+    await expect(deniedPage.getByText("Izinkan Akses Lokasi")).toBeVisible();
+    await deniedPage
+      .getByRole("button", { name: "Simulasi: Tower T5 Dekat" })
+      .click();
     await expect(deniedPage.getByText("Tower T5 Dekat")).toBeVisible();
 
-    // Navigate via QR URL /b/tower-t5-near
-    await deniedPage.goto("/b/tower-t5-near");
+    await deniedPage.goto(`/b/tower-t5-near/stores/${openStoreId}`);
     await expect(
-      deniedPage.getByText("Lokasi Tidak Aktif (Mode Baca)"),
+      deniedPage.locator('[data-testid="geofence-in-range-compact"]'),
     ).toBeVisible();
-
-    // Open Kopi T5 Buka catalog
     await deniedPage
-      .locator('[data-slot="card"]', { hasText: "Kopi T5 Buka" })
-      .getByRole("link", { name: "Lihat Katalog" })
+      .getByRole("button", { name: "Minuman", exact: true })
       .click();
-    await expect(deniedPage).toHaveURL(
-      new RegExp(`/b/tower-t5-near/stores/${openStoreId}$`),
-    );
-
-    // Category filter: Minuman shows Es Kopi T5 and hides Risoles Mayo
-    await deniedPage.getByRole("button", { name: "Minuman" }).click();
     await expect(deniedPage.getByText("Es Kopi T5")).toBeVisible();
     await expect(deniedPage.getByText("Risoles Mayo")).toHaveCount(0);
 
-    // Open Product detail: variants & disabled Order CTA in read-only mode
-    await deniedPage
-      .locator('[data-slot="card"]', { hasText: "Es Kopi T5" })
-      .getByRole("button", { name: "Lihat Detail" })
-      .click();
-    const dialog = deniedPage.getByRole("dialog");
-    await expect(dialog.getByRole("radio", { name: /Regular/ })).toBeChecked();
-    await expect(dialog.getByRole("radio", { name: /Large/ })).toBeDisabled();
-    await expect(
-      dialog.getByRole("button", { name: /Tambah ke Keranjang/ }),
-    ).toBeDisabled();
-    await dialog.getByRole("button", { name: "Tutup" }).click();
-
-    // Click Demo Location Simulation button -> switches to Mode Demo & enables Order CTA
-    await deniedPage
-      .getByRole("button", { name: "Simulasikan Lokasi di Building Ini" })
-      .click();
-    await expect(deniedPage.getByText("Mode Demo")).toBeVisible();
-    await expect(
-      deniedPage.getByText("Dalam Jangkauan Tower T5 Dekat"),
-    ).toBeVisible();
-
-    await deniedPage
-      .locator('[data-slot="card"]', { hasText: "Es Kopi T5" })
-      .getByRole("button", { name: "Lihat Detail" })
-      .click();
-    await expect(
-      deniedPage
-        .getByRole("dialog")
-        .getByRole("button", { name: /Tambah ke Keranjang/ }),
-    ).toBeEnabled();
-    await deniedPage
-      .getByRole("dialog")
-      .getByRole("button", { name: "Tutup" })
-      .click();
-
-    // Closed Store keeps Order CTA disabled even when inside radius in Demo Mode
+    // Closed Store keeps quick-add disabled even in Demo Mode
     await deniedPage.goto(`/b/tower-t5-near/stores/${closedStoreId}`);
-    await expect(deniedPage.getByText("Store Sedang Tutup")).toBeVisible();
-    await deniedPage
-      .locator('[data-slot="card"]', { hasText: "Nasi T5 Tutup" })
-      .getByRole("button", { name: "Lihat Detail" })
-      .click();
+    await expect(deniedPage.getByText("Warung Sedang Tutup")).toBeVisible();
     await expect(
       deniedPage
-        .getByRole("dialog")
-        .getByRole("button", { name: /Tambah ke Keranjang/ }),
+        .locator('[data-slot="card"]', { hasText: "Nasi T5 Tutup" })
+        .getByRole("button", { name: "Tambah" }),
     ).toBeDisabled();
 
     await deniedCtx.close();

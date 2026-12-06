@@ -4,10 +4,7 @@ export const SELLER_ALLOWED_TRANSITIONS: Record<
   OrderStatus,
   readonly OrderStatus[]
 > = {
-  PENDING: ["PREPARING", "CANCELLED"],
-  PREPARING: ["READY", "CANCELLED"],
-  READY: ["DELIVERING", "CANCELLED"],
-  DELIVERING: ["READY", "COMPLETED", "CANCELLED"],
+  PENDING: ["COMPLETED", "CANCELLED"],
   COMPLETED: [],
   CANCELLED: [],
 };
@@ -15,8 +12,6 @@ export const SELLER_ALLOWED_TRANSITIONS: Record<
 export interface SellerOrderTransitionState {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
-  isSelfDelivered: boolean;
-  courierId: string | null;
 }
 
 export interface SellerOrderUpdatePatch {
@@ -32,14 +27,10 @@ export function validateSellerOrderUpdate(
       ok: true;
       nextStatus: OrderStatus;
       nextPaymentStatus: PaymentStatus;
-      setSelfDelivered: boolean;
-      clearDeliveryAssignment: boolean;
     }
   | { ok: false; error: string } {
   const nextStatus = patch.status ?? current.status;
   const nextPaymentStatus = patch.paymentStatus ?? current.paymentStatus;
-  let setSelfDelivered = false;
-  let clearDeliveryAssignment = false;
 
   if (patch.status !== undefined && patch.status !== current.status) {
     const allowed = SELLER_ALLOWED_TRANSITIONS[current.status];
@@ -47,32 +38,6 @@ export function validateSellerOrderUpdate(
       return {
         ok: false,
         error: `Transisi status Order dari ${current.status} ke ${patch.status} tidak diizinkan`,
-      };
-    }
-
-    if (current.status === "READY" && patch.status === "DELIVERING") {
-      if (current.courierId !== null) {
-        return {
-          ok: false,
-          error: "Order sudah diambil oleh Courier",
-        };
-      }
-      setSelfDelivered = true;
-    }
-
-    if (current.status === "DELIVERING" && patch.status === "READY") {
-      clearDeliveryAssignment = true;
-    }
-
-    if (
-      current.status === "DELIVERING" &&
-      patch.status === "COMPLETED" &&
-      !current.isSelfDelivered
-    ) {
-      return {
-        ok: false,
-        error:
-          "Order yang sedang diantar Courier harus diselesaikan oleh Courier",
       };
     }
   }
@@ -91,7 +56,5 @@ export function validateSellerOrderUpdate(
     ok: true,
     nextStatus,
     nextPaymentStatus,
-    setSelfDelivered,
-    clearDeliveryAssignment,
   };
 }

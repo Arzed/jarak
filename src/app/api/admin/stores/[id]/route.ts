@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { buildings, stores } from "@/db/schema";
 import { requirePlatformOrSuperAdmin } from "@/lib/auth/guards";
+import { invalidateStorePublicCache } from "@/lib/cache/public-cache";
 import { parseJsonBody, parseUuidParam } from "@/lib/http";
 import { getStoreWithDetailsById } from "@/lib/stores/queries";
 import { adminUpdateStoreSchema } from "@/lib/validators/stores";
@@ -70,6 +71,20 @@ export async function PATCH(
   }
 
   await auth.db.update(stores).set(updateFields).where(eq(stores.id, id));
+
+  invalidateStorePublicCache({
+    storeId: id,
+    buildingId: existing.buildingId,
+  });
+  if (
+    body.data.buildingId !== undefined &&
+    body.data.buildingId !== existing.buildingId
+  ) {
+    invalidateStorePublicCache({
+      storeId: id,
+      buildingId: body.data.buildingId,
+    });
+  }
 
   const store = await getStoreWithDetailsById(auth.db, id);
   return NextResponse.json({ store });

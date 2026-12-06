@@ -1,4 +1,3 @@
-import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { POST as postAdminBuilding } from "@/app/api/admin/buildings/route";
 import { PATCH as patchAdminBuilding } from "@/app/api/admin/buildings/[id]/route";
@@ -7,7 +6,6 @@ import { POST as postAdminUser } from "@/app/api/admin/users/route";
 import { POST as postLogin } from "@/app/api/auth/login/route";
 import { POST as postRegisterSeller } from "@/app/api/auth/register-seller/route";
 import { POST as postPublicOrder } from "@/app/api/public/orders/route";
-import { GET as getPublicOrderByToken } from "@/app/api/public/orders/[trackingToken]/route";
 import {
   GET as getSellerOrderById,
   PATCH as patchSellerOrderById,
@@ -17,11 +15,10 @@ import { POST as postProduct } from "@/app/api/seller/products/route";
 import { POST as postVariant } from "@/app/api/seller/products/[id]/variants/route";
 import { POST as postSellerStore } from "@/app/api/seller/store/route";
 import type { AppDb } from "@/db";
-import { orders, users } from "@/db/schema";
 import { seedSuperAdmin } from "@/db/seed-super-admin";
 import { createTestDb, extractCookieHeader, jsonRequest } from "@/test/db";
 
-describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration", () => {
+describe("Seller Order Dashboard & Simplified Order Lifecycle API integration", () => {
   let db: AppDb;
   let cleanup: () => Promise<void>;
 
@@ -67,20 +64,6 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
       }),
     );
     const platformCookie = await loginAs("platform@jarak.id", "password123");
-
-    await postAdminUser(
-      jsonRequest("http://localhost/api/admin/users", {
-        method: "POST",
-        cookie: superCookie,
-        body: {
-          name: "Courier Satu",
-          email: "courier@jarak.id",
-          password: "password123",
-          role: "COURIER",
-        },
-      }),
-    );
-    const courierCookie = await loginAs("courier@jarak.id", "password123");
 
     const buildingRes = await postAdminBuilding(
       jsonRequest("http://localhost/api/admin/buildings", {
@@ -212,7 +195,6 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
     return {
       superCookie,
       platformCookie,
-      courierCookie,
       building,
       sellerACookie,
       storeA,
@@ -240,7 +222,6 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
           buildingSlug: input.buildingSlug,
           storeId: input.storeId,
           buyerName: input.buyerName ?? "Buyer T7",
-          buyerWhatsapp: "081200001111",
           deliveryPoint: input.deliveryPoint ?? "Lantai 7 Ruang 7A",
           latitude: -6.22,
           longitude: 106.82,
@@ -258,14 +239,12 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
     return (await res.json()).order as {
       id: string;
       orderCode: string;
-      trackingToken: string;
       status: string;
       paymentStatus: string;
-      isSelfDelivered: boolean;
     };
   }
 
-  it("Slice 1: enforces valid Order state transitions, self-delivery flow, ghost-order cancellation, and rejects illegal transitions (409)", async () => {
+  it("Slice 1: enforces simplified Order transitions (PENDING -> COMPLETED/CANCELLED), rejects legacy statuses, and blocks PAID on CANCELLED", async () => {
     const { building, sellerACookie, storeA, prodKopi, varLarge } =
       await setupOrderActors();
 
@@ -283,63 +262,23 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
       buyerName: "Ghost Buyer",
     });
 
-    // Reject illegal jumps
-    expect(
-      (
-        await patchSellerOrderById(
-          jsonRequest(`http://localhost/api/seller/orders/${order1.id}`, {
-            method: "PATCH",
-            cookie: sellerACookie,
-            body: { status: "READY" },
-          }),
-          { params: Promise.resolve({ id: order1.id }) },
-        )
-      ).status,
-    ).toBe(409);
-
-    expect(
-      (
-        await patchSellerOrderById(
-          jsonRequest(`http://localhost/api/seller/orders/${order1.id}`, {
-            method: "PATCH",
-            cookie: sellerACookie,
-            body: { status: "COMPLETED" },
-          }),
-          { params: Promise.resolve({ id: order1.id }) },
-        )
-      ).status,
-    ).toBe(409);
-
-    // Valid full self-delivery flow: PENDING -> PREPARING -> READY -> DELIVERING (self) -> COMPLETED
-    for (const nextStatus of ["PREPARING", "READY"] as const) {
-      const res = await patchSellerOrderById(
-        jsonRequest(`http://localhost/api/seller/orders/${order1.id}`, {
-          method: "PATCH",
-          cookie: sellerACookie,
-          body: { status: nextStatus },
-        }),
-        { params: Promise.resolve({ id: order1.id }) },
-      );
-      expect(res.status).toBe(200);
-      expect((await res.json()).order.status).toBe(nextStatus);
+    // Reject removed legacy statuses (400 validation error)
+    for (const legacyStatus of ["PREPARING", "READY", "DELIVERING"]) {
+      expect(
+        (
+          await patchSellerOrderById(
+            jsonRequest(`http://localhost/api/seller/orders/${order1.id}`, {
+              method: "PATCH",
+              cookie: sellerACookie,
+              body: { status: legacyStatus },
+            }),
+            { params: Promise.resolve({ id: order1.id }) },
+          )
+        ).status,
+      ).toBe(400);
     }
 
-    const deliverRes = await patchSellerOrderById(
-      jsonRequest(`http://localhost/api/seller/orders/${order1.id}`, {
-        method: "PATCH",
-        cookie: sellerACookie,
-        body: { status: "DELIVERING" },
-      }),
-      { params: Promise.resolve({ id: order1.id }) },
-    );
-    expect(deliverRes.status).toBe(200);
-    const deliveringOrder = (await deliverRes.json()).order as {
-      status: string;
-      isSelfDelivered: boolean;
-    };
-    expect(deliveringOrder.status).toBe("DELIVERING");
-    expect(deliveringOrder.isSelfDelivered).toBe(true);
-
+    // Valid simplified completion: PENDING -> COMPLETED
     const completeRes = await patchSellerOrderById(
       jsonRequest(`http://localhost/api/seller/orders/${order1.id}`, {
         method: "PATCH",
@@ -365,7 +304,7 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
       ).status,
     ).toBe(409);
 
-    // Cancel ghost Order -> CANCELLED; cannot mark CANCELLED as PAID or reopen
+    // Cancel ghost Order -> CANCELLED; cannot mark CANCELLED as PAID or complete it
     const cancelRes = await patchSellerOrderById(
       jsonRequest(`http://localhost/api/seller/orders/${order2.id}`, {
         method: "PATCH",
@@ -396,7 +335,7 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
           jsonRequest(`http://localhost/api/seller/orders/${order2.id}`, {
             method: "PATCH",
             cookie: sellerACookie,
-            body: { status: "PREPARING" },
+            body: { status: "COMPLETED" },
           }),
           { params: Promise.resolve({ id: order2.id }) },
         )
@@ -404,7 +343,7 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
     ).toBe(409);
   });
 
-  it("Slice 2: Seller can toggle UNPAID/PAID and changes reflect in both Seller list/filter and public tracking", async () => {
+  it("Slice 2: Seller can toggle UNPAID/PAID and changes reflect in Seller list and detail", async () => {
     const { building, sellerACookie, storeA, prodKopi, varLarge } =
       await setupOrderActors();
 
@@ -441,22 +380,21 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
     expect(listBody.orders[0].paymentStatus).toBe("PAID");
     expect(listBody.counts.PENDING).toBe(1);
 
-    const publicTrack = await getPublicOrderByToken(
-      jsonRequest(
-        `http://localhost/api/public/orders/${order.trackingToken}`,
-        { method: "GET" },
-      ),
-      { params: Promise.resolve({ trackingToken: order.trackingToken }) },
+    const detailRes = await getSellerOrderById(
+      jsonRequest(`http://localhost/api/seller/orders/${order.id}`, {
+        method: "GET",
+        cookie: sellerACookie,
+      }),
+      { params: Promise.resolve({ id: order.id }) },
     );
-    expect(publicTrack.status).toBe(200);
-    expect((await publicTrack.json()).order.paymentStatus).toBe("PAID");
+    expect(detailRes.status).toBe(200);
+    expect((await detailRes.json()).order.paymentStatus).toBe("PAID");
   });
 
   it("Slice 3: enforces strict cross-Store isolation and RBAC on Seller Order routes", async () => {
     const {
       superCookie,
       platformCookie,
-      courierCookie,
       building,
       sellerACookie,
       storeA,
@@ -490,7 +428,7 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
     ).toBe(401);
 
     // Non-SELLER -> 403
-    for (const cookie of [superCookie, platformCookie, courierCookie]) {
+    for (const cookie of [superCookie, platformCookie]) {
       expect(
         (
           await getSellerOrders(
@@ -609,7 +547,6 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
           buildingSlug: building.slug,
           storeId: storeA.id,
           buyerName: "Late Buyer",
-          buyerWhatsapp: "081299990000",
           deliveryPoint: "Lobby",
           latitude: -6.22,
           longitude: 106.82,
@@ -640,22 +577,15 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
     expect(listData.orders[0].storeIsActive).toBe(false);
     expect(listData.orders[0].buildingIsActive).toBe(false);
 
-    for (const body of [
-      { status: "PREPARING" },
-      { status: "READY" },
-      { status: "DELIVERING" },
-      { status: "COMPLETED", paymentStatus: "PAID" },
-    ]) {
-      const res = await patchSellerOrderById(
-        jsonRequest(`http://localhost/api/seller/orders/${inFlightOrder.id}`, {
-          method: "PATCH",
-          cookie: sellerACookie,
-          body,
-        }),
-        { params: Promise.resolve({ id: inFlightOrder.id }) },
-      );
-      expect(res.status).toBe(200);
-    }
+    const completeRes = await patchSellerOrderById(
+      jsonRequest(`http://localhost/api/seller/orders/${inFlightOrder.id}`, {
+        method: "PATCH",
+        cookie: sellerACookie,
+        body: { status: "COMPLETED", paymentStatus: "PAID" },
+      }),
+      { params: Promise.resolve({ id: inFlightOrder.id }) },
+    );
+    expect(completeRes.status).toBe(200);
 
     const finalOrder = (await (
       await getSellerOrderById(
@@ -666,14 +596,13 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
         { params: Promise.resolve({ id: inFlightOrder.id }) },
       )
     ).json()) as {
-      order: { status: string; paymentStatus: string; isSelfDelivered: boolean };
+      order: { status: string; paymentStatus: string };
     };
     expect(finalOrder.order.status).toBe("COMPLETED");
     expect(finalOrder.order.paymentStatus).toBe("PAID");
-    expect(finalOrder.order.isSelfDelivered).toBe(true);
   });
 
-  it("Slice 5: cancels already-PAID active Order cleanly and enforces Courier ownership guards against self-delivery overrides", async () => {
+  it("Slice 5: cancels already-PAID active Order cleanly", async () => {
     const { building, sellerACookie, storeA, prodKopi, varLarge } =
       await setupOrderActors();
 
@@ -705,56 +634,5 @@ describe("Seller Order Dashboard, State Machine, & Self-Delivery API integration
     );
     expect(cancelPaid.status).toBe(200);
     expect((await cancelPaid.json()).order.status).toBe("CANCELLED");
-
-    // Courier-claimed Orders block Seller self-delivery READY->DELIVERING and DELIVERING->COMPLETED
-    const [courierRow] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.email, "courier@jarak.id"))
-      .limit(1);
-    expect(courierRow).toBeDefined();
-
-    const courierOrder = await placeOrder({
-      buildingSlug: building.slug,
-      storeId: storeA.id,
-      productId: prodKopi.id,
-      variantId: varLarge.id,
-      buyerName: "Courier Assigned Buyer",
-    });
-    await db
-      .update(orders)
-      .set({ status: "READY", courierId: courierRow.id })
-      .where(eq(orders.id, courierOrder.id));
-
-    expect(
-      (
-        await patchSellerOrderById(
-          jsonRequest(`http://localhost/api/seller/orders/${courierOrder.id}`, {
-            method: "PATCH",
-            cookie: sellerACookie,
-            body: { status: "DELIVERING" },
-          }),
-          { params: Promise.resolve({ id: courierOrder.id }) },
-        )
-      ).status,
-    ).toBe(409);
-
-    await db
-      .update(orders)
-      .set({ status: "DELIVERING", isSelfDelivered: false })
-      .where(eq(orders.id, courierOrder.id));
-
-    expect(
-      (
-        await patchSellerOrderById(
-          jsonRequest(`http://localhost/api/seller/orders/${courierOrder.id}`, {
-            method: "PATCH",
-            cookie: sellerACookie,
-            body: { status: "COMPLETED" },
-          }),
-          { params: Promise.resolve({ id: courierOrder.id }) },
-        )
-      ).status,
-    ).toBe(409);
   });
 });

@@ -8,6 +8,8 @@ import { POST as postRegisterSeller } from "@/app/api/auth/register-seller/route
 import { GET as getActiveBuildings } from "@/app/api/buildings/active/route";
 import { GET as getPublicBuilding } from "@/app/api/public/buildings/[slug]/route";
 import { GET as getPublicStoreCatalogRoute } from "@/app/api/public/buildings/[slug]/stores/[storeId]/route";
+import { POST as postPublicOrder } from "@/app/api/public/orders/route";
+import { PATCH as patchSellerOrderById } from "@/app/api/seller/orders/[id]/route";
 import { POST as postCategory } from "@/app/api/seller/categories/route";
 import { POST as postProduct } from "@/app/api/seller/products/route";
 import { POST as postVariant } from "@/app/api/seller/products/[id]/variants/route";
@@ -330,6 +332,7 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     );
 
     return {
+      openCookie,
       nearBuilding,
       farBuilding,
       inactiveBuilding,
@@ -620,6 +623,119 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     expect(filteredBody.products[0].variants).toEqual([
       expect.objectContaining({ name: "Regular", price: 18000, isAvailable: true }),
       expect.objectContaining({ name: "Large", price: 24000, isAvailable: false }),
+    ]);
+  });
+
+  it("Slice 5: computes top 3 available bestseller menus from non-cancelled orders with alphabetical fallback", async () => {
+    const { openCookie, storeOpen } = await seedDiscoveryFixture();
+
+    const prodDonat = (
+      await (
+        await postProduct(
+          jsonRequest("http://localhost/api/seller/products", {
+            method: "POST",
+            cookie: openCookie,
+            body: { name: "Donat Gula", basePrice: 10000, isAvailable: true },
+          }),
+        )
+      ).json()
+    ).product as { id: string };
+
+    const prodTeh = (
+      await (
+        await postProduct(
+          jsonRequest("http://localhost/api/seller/products", {
+            method: "POST",
+            cookie: openCookie,
+            body: { name: "Teh Tarik", basePrice: 14000, isAvailable: true },
+          }),
+        )
+      ).json()
+    ).product as { id: string };
+
+    await postProduct(
+      jsonRequest("http://localhost/api/seller/products", {
+        method: "POST",
+        cookie: openCookie,
+        body: { name: "Air Habis", basePrice: 5000, isAvailable: false },
+      }),
+    );
+
+    // Before orders: alphabetical top 3 available -> Croissant Mentega, Donat Gula, Es Kopi Susu
+    const initialRes = await getPublicBuilding(
+      new Request("http://localhost/api/public/buildings/menara-dekat"),
+      { params: Promise.resolve({ slug: "menara-dekat" }) },
+    );
+    expect(initialRes.status).toBe(200);
+    const initialBody = (await initialRes.json()) as {
+      stores: Array<{
+        id: string;
+        topProducts: Array<{ id: string; name: string; price: number }>;
+      }>;
+    };
+    const initialStore = initialBody.stores.find((s) => s.id === storeOpen.id);
+    expect(initialStore?.topProducts.map((p) => p.name)).toEqual([
+      "Croissant Mentega",
+      "Donat Gula",
+      "Es Kopi Susu",
+    ]);
+
+    // Order 5x Teh Tarik (active) and 9x Donat Gula (then CANCELLED)
+    const orderTehRes = await postPublicOrder(
+      jsonRequest("http://localhost/api/public/orders", {
+        method: "POST",
+        body: {
+          buildingSlug: "menara-dekat",
+          storeId: storeOpen.id,
+          buyerName: "Pembeli Satu",
+          deliveryPoint: "Lobby",
+          latitude: -6.22,
+          longitude: 106.82,
+          lines: [{ productId: prodTeh.id, quantity: 5 }],
+        },
+      }),
+    );
+    expect(orderTehRes.status).toBe(201);
+
+    const cancelledOrderRes = await postPublicOrder(
+      jsonRequest("http://localhost/api/public/orders", {
+        method: "POST",
+        body: {
+          buildingSlug: "menara-dekat",
+          storeId: storeOpen.id,
+          buyerName: "Pembeli Batal",
+          deliveryPoint: "Lobby",
+          latitude: -6.22,
+          longitude: 106.82,
+          lines: [{ productId: prodDonat.id, quantity: 9 }],
+        },
+      }),
+    );
+    expect(cancelledOrderRes.status).toBe(201);
+    const cancelledOrderId = (await cancelledOrderRes.json()).order.id as string;
+
+    const cancelPatch = await patchSellerOrderById(
+      jsonRequest(`http://localhost/api/seller/orders/${cancelledOrderId}`, {
+        method: "PATCH",
+        cookie: openCookie,
+        body: { status: "CANCELLED" },
+      }),
+      { params: Promise.resolve({ id: cancelledOrderId }) },
+    );
+    expect(cancelPatch.status).toBe(200);
+
+    // After orders: Teh Tarik (#1, qty 5), then alphabetical fallback Croissant Mentega, Donat Gula (cancelled order ignored)
+    const rankedRes = await getPublicBuilding(
+      new Request("http://localhost/api/public/buildings/menara-dekat"),
+      { params: Promise.resolve({ slug: "menara-dekat" }) },
+    );
+    expect(rankedRes.status).toBe(200);
+    const rankedBody = (await rankedRes.json()) as typeof initialBody;
+    const rankedStore = rankedBody.stores.find((s) => s.id === storeOpen.id);
+    expect(rankedStore?.topProducts).toEqual([
+      expect.objectContaining({ name: "Teh Tarik", price: 14000 }),
+      expect.objectContaining({ name: "Croissant Mentega", price: 22000 }),
+      expect.objectContaining({ name: "Donat Gula", price: 10000 }),
     ]);
   });
 });
