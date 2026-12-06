@@ -17,17 +17,8 @@ import type {
   PublicProductItem,
   PublicStoreHeader,
 } from "@/components/buyer/buyer-types";
+import { ReplaceCartAlertDialog } from "@/components/buyer/replace-cart-alert-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -79,14 +70,14 @@ function ProductDetailBody({
 
   let blockedReason: string | null = null;
   if (!store.isOpen) {
-    blockedReason = `${store.name} sedang Tutup dan tidak menerima Order.`;
+    blockedReason = `${store.name} sedang Tutup dan tidak menerima pesanan.`;
   } else if (!canOrderByGeofence) {
     blockedReason =
-      "Mode baca aktif. Anda harus berada dalam radius Building untuk memesan.";
+      "Mode baca aktif. Anda harus berada dalam jangkauan lokasi untuk memesan.";
   } else if (!product.isAvailable) {
-    blockedReason = "Product ini sedang habis (Unavailable).";
+    blockedReason = "Menu ini sedang habis.";
   } else if (hasVariants && !selectedVariant?.isAvailable) {
-    blockedReason = "Pilih Product Variant yang tersedia untuk memesan.";
+    blockedReason = "Pilih varian yang tersedia untuk memesan.";
   }
 
   const canOrder = blockedReason === null;
@@ -141,11 +132,11 @@ function ProductDetailBody({
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle>{product.name}</DialogTitle>
             <Badge variant={product.isAvailable ? "secondary" : "destructive"}>
-              {product.isAvailable ? "Available" : "Unavailable"}
+              {product.isAvailable ? "Tersedia" : "Habis"}
             </Badge>
           </div>
           <DialogDescription>
-            {product.description ?? `Product dari ${store.name}`}
+            {product.description ?? `Menu dari ${store.name}`}
           </DialogDescription>
         </DialogHeader>
 
@@ -167,7 +158,7 @@ function ProductDetailBody({
 
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm text-muted-foreground">
-              {hasVariants ? "Harga Varian Dipilih" : "Harga Product"}
+              {hasVariants ? "Harga Varian Dipilih" : "Harga Menu"}
             </span>
             <span className="font-heading text-lg font-bold tabular-nums text-foreground">
               {formatRupiah(activePrice)}
@@ -179,12 +170,12 @@ function ProductDetailBody({
               <Separator />
               <div className="flex flex-col gap-2">
                 <span className="text-sm font-medium text-foreground">
-                  Pilih Product Variant
+                  Pilih Varian
                 </span>
                 <RadioGroup
                   value={selectedVariantId ?? undefined}
                   onValueChange={setSelectedVariantId}
-                  aria-label="Pilih Product Variant"
+                  aria-label="Pilih Varian"
                 >
                   {product.variants.map((variant) => (
                     <Field
@@ -254,7 +245,7 @@ function ProductDetailBody({
 
             <Field>
               <FieldLabel htmlFor="detail-notes">
-                Catatan Product (Opsional)
+                Catatan Menu (Opsional)
               </FieldLabel>
               <Textarea
                 id="detail-notes"
@@ -296,29 +287,15 @@ function ProductDetailBody({
         </DialogFooter>
       </DialogContent>
 
-      <AlertDialog
+      <ReplaceCartAlertDialog
         open={Boolean(conflictStoreName)}
+        conflictStoreName={conflictStoreName}
+        targetStoreName={store.name}
         onOpenChange={(open) => {
           if (!open) setConflictStoreName(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Ganti Keranjang dari Store Lain?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Keranjang Anda saat ini berisi Product dari {conflictStoreName}.
-              Setiap Order hanya berlaku untuk satu Store. Ganti isi keranjang
-              dengan Product dari {store.name}?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmReplace}>
-              Ganti Keranjang
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onConfirm={handleConfirmReplace}
+      />
     </>
   );
 }

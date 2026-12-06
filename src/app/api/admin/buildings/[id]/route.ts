@@ -44,6 +44,12 @@ export async function PATCH(
   }
 
   try {
+    const [existing] = await auth.db
+      .select({ slug: buildings.slug })
+      .from(buildings)
+      .where(eq(buildings.id, id))
+      .limit(1);
+
     const [updated] = await auth.db
       .update(buildings)
       .set(updateFields)
@@ -57,7 +63,9 @@ export async function PATCH(
       );
     }
 
-    invalidateBuildingPublicCache(updated.slug);
+    invalidateBuildingPublicCache(
+      existing ? [existing.slug, updated.slug] : [updated.slug],
+    );
     return NextResponse.json({ building: updated });
   } catch (err) {
     if (isUniqueViolation(err)) {

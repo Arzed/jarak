@@ -253,7 +253,14 @@ export async function listPublicBuildingStores(
   for (const store of storeRows) {
     const storeProducts = productsByStore.get(store.id) ?? [];
     const topProducts: PublicBestsellerProductRecord[] = storeProducts
-      .filter((product) => product.isAvailable)
+      .filter((product) => {
+        if (!product.isAvailable) return false;
+        const stats = variantPriceStats.get(product.id);
+        if (stats && stats.count > 0 && stats.minAvailablePrice === null) {
+          return false;
+        }
+        return true;
+      })
       .sort((a, b) => {
         const diff =
           (soldQtyByProductId.get(b.id) ?? 0) -
@@ -267,8 +274,7 @@ export async function listPublicBuildingStores(
         return {
           id: product.id,
           name: product.name,
-          price:
-            stats?.minAvailablePrice ?? stats?.minPrice ?? product.basePrice,
+          price: stats?.minAvailablePrice ?? product.basePrice,
         };
       });
 
@@ -369,7 +375,7 @@ export async function getCachedPublicActiveBuildings(): Promise<
   return runCachedPublicQuery(
     ["public-active-buildings"],
     {
-      tags: [PUBLIC_CACHE_TAGS.buildings, PUBLIC_CACHE_TAGS.stores],
+      tags: [PUBLIC_CACHE_TAGS.buildings],
       revalidate: PUBLIC_CATALOG_TTL_SECONDS,
     },
     async () => {
@@ -385,11 +391,7 @@ export async function getCachedPublicBuildingBySlug(
   return runCachedPublicQuery(
     ["public-building-by-slug", slug],
     {
-      tags: [
-        PUBLIC_CACHE_TAGS.buildings,
-        PUBLIC_CACHE_TAGS.building(slug),
-        PUBLIC_CACHE_TAGS.stores,
-      ],
+      tags: [PUBLIC_CACHE_TAGS.buildings, PUBLIC_CACHE_TAGS.building(slug)],
       revalidate: PUBLIC_CATALOG_TTL_SECONDS,
     },
     async () => {
@@ -415,7 +417,6 @@ export async function getCachedPublicBuildingStores(
       tags: [
         PUBLIC_CACHE_TAGS.stores,
         PUBLIC_CACHE_TAGS.buildingStores(buildingId),
-        PUBLIC_CACHE_TAGS.bestsellers,
       ],
       revalidate: PUBLIC_BESTSELLERS_TTL_SECONDS,
     },
@@ -435,9 +436,7 @@ export async function getCachedPublicStoreCatalog(
     ["public-store-catalog", buildingSlug, storeId],
     {
       tags: [
-        PUBLIC_CACHE_TAGS.buildings,
         PUBLIC_CACHE_TAGS.building(buildingSlug),
-        PUBLIC_CACHE_TAGS.stores,
         PUBLIC_CACHE_TAGS.catalogs,
         PUBLIC_CACHE_TAGS.storeCatalog(storeId),
       ],

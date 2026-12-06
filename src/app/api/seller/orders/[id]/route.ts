@@ -101,10 +101,7 @@ export async function PATCH(
   }
 
   if (validation.nextStatus !== current.status) {
-    invalidateBestsellerPublicCache({
-      storeId: auth.store.id,
-      buildingId: auth.store.buildingId,
-    });
+    invalidateBestsellerPublicCache({ buildingId: auth.store.buildingId });
   }
 
   const refreshed = await getSellerStoreOrderById(

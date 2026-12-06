@@ -40,6 +40,34 @@ type RankedBuildingItem = PublicBuildingItem & {
   withinRadius: boolean;
 };
 
+function DemoSimulateButtons({
+  buildings,
+  variant,
+  onSimulate,
+}: {
+  buildings: PublicBuildingItem[];
+  variant: "outline" | "secondary";
+  onSimulate: (latitude: number, longitude: number) => void;
+}) {
+  if (buildings.length === 0) return null;
+  return (
+    <div className="flex flex-wrap justify-center gap-2 pt-1">
+      {buildings.map((building) => (
+        <Button
+          key={building.id}
+          type="button"
+          variant={variant}
+          size="sm"
+          onClick={() => onSimulate(building.latitude, building.longitude)}
+        >
+          <NavigationIcon data-icon="inline-start" />
+          <span>Simulasi: {building.name}</span>
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 export function BuildingDiscovery({
   buildings,
   demoEnabled,
@@ -121,23 +149,12 @@ export function BuildingDiscovery({
               <LocateFixedIcon data-icon="inline-start" />
               <span>Deteksi Lokasi</span>
             </Button>
-            {demoEnabled && buildings.length > 0 && (
-              <div className="flex flex-wrap justify-center gap-2 pt-1">
-                {buildings.map((building) => (
-                  <Button
-                    key={building.id}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      simulateLocation(building.latitude, building.longitude)
-                    }
-                  >
-                    <NavigationIcon data-icon="inline-start" />
-                    <span>Simulasi: {building.name}</span>
-                  </Button>
-                ))}
-              </div>
+            {demoEnabled && (
+              <DemoSimulateButtons
+                buildings={buildings}
+                variant="outline"
+                onSimulate={simulateLocation}
+              />
             )}
           </EmptyContent>
         </Empty>
@@ -170,23 +187,12 @@ export function BuildingDiscovery({
               <LocateFixedIcon data-icon="inline-start" />
               <span>Deteksi Ulang Lokasi</span>
             </Button>
-            {demoEnabled && buildings.length > 0 && (
-              <div className="flex flex-wrap justify-center gap-2 pt-1">
-                {buildings.map((building) => (
-                  <Button
-                    key={building.id}
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() =>
-                      simulateLocation(building.latitude, building.longitude)
-                    }
-                  >
-                    <NavigationIcon data-icon="inline-start" />
-                    <span>Simulasi: {building.name}</span>
-                  </Button>
-                ))}
-              </div>
+            {demoEnabled && (
+              <DemoSimulateButtons
+                buildings={buildings}
+                variant="secondary"
+                onSimulate={simulateLocation}
+              />
             )}
           </EmptyContent>
         </Empty>

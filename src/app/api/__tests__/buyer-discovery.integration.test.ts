@@ -626,7 +626,7 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     ]);
   });
 
-  it("Slice 5: computes top 3 available bestseller menus from non-cancelled orders with alphabetical fallback", async () => {
+  it("Slice 5: computes top 3 available bestseller Products from non-cancelled Orders with alphabetical fallback and excludes unorderable variant Products", async () => {
     const { openCookie, storeOpen } = await seedDiscoveryFixture();
 
     const prodDonat = (
@@ -661,7 +661,35 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
       }),
     );
 
-    // Before orders: alphabetical top 3 available -> Croissant Mentega, Donat Gula, Es Kopi Susu
+    const prodAllVariantsSoldOut = (
+      await (
+        await postProduct(
+          jsonRequest("http://localhost/api/seller/products", {
+            method: "POST",
+            cookie: openCookie,
+            body: {
+              name: "Boba Varian Habis",
+              basePrice: 15000,
+              isAvailable: true,
+            },
+          }),
+        )
+      ).json()
+    ).product as { id: string };
+
+    await postVariant(
+      jsonRequest(
+        `http://localhost/api/seller/products/${prodAllVariantsSoldOut.id}/variants`,
+        {
+          method: "POST",
+          cookie: openCookie,
+          body: { name: "Medium", price: 15000, isAvailable: false },
+        },
+      ),
+      { params: Promise.resolve({ id: prodAllVariantsSoldOut.id }) },
+    );
+
+    // Before orders: alphabetical top 3 orderable available Products (excludes Air Habis & Boba Varian Habis)
     const initialRes = await getPublicBuilding(
       new Request("http://localhost/api/public/buildings/menara-dekat"),
       { params: Promise.resolve({ slug: "menara-dekat" }) },
@@ -687,7 +715,7 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
         body: {
           buildingSlug: "menara-dekat",
           storeId: storeOpen.id,
-          buyerName: "Pembeli Satu",
+          buyerName: "Buyer Satu",
           deliveryPoint: "Lobby",
           latitude: -6.22,
           longitude: 106.82,
@@ -703,7 +731,7 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
         body: {
           buildingSlug: "menara-dekat",
           storeId: storeOpen.id,
-          buyerName: "Pembeli Batal",
+          buyerName: "Buyer Batal",
           deliveryPoint: "Lobby",
           latitude: -6.22,
           longitude: 106.82,

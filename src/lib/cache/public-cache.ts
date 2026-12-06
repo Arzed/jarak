@@ -10,8 +10,6 @@ export const PUBLIC_CACHE_TAGS = {
   buildingStores: (buildingId: string) => `public:building-stores:${buildingId}`,
   catalogs: "public:catalogs",
   storeCatalog: (storeId: string) => `public:store-catalog:${storeId}`,
-  bestsellers: "public:bestsellers",
-  storeBestsellers: (storeId: string) => `public:bestsellers:${storeId}`,
 } as const;
 
 interface FallbackEntry {
@@ -90,14 +88,14 @@ export function invalidatePublicTags(tags: readonly string[]): void {
   }
 }
 
-export function invalidateBuildingPublicCache(slug?: string): void {
-  const tags: string[] = [
-    PUBLIC_CACHE_TAGS.buildings,
-    PUBLIC_CACHE_TAGS.stores,
-    PUBLIC_CACHE_TAGS.catalogs,
-  ];
-  if (slug) {
-    tags.push(PUBLIC_CACHE_TAGS.building(slug));
+export function invalidateBuildingPublicCache(slugs?: string | string[]): void {
+  const tags: string[] = [PUBLIC_CACHE_TAGS.buildings];
+  if (typeof slugs === "string") {
+    tags.push(PUBLIC_CACHE_TAGS.building(slugs));
+  } else if (Array.isArray(slugs)) {
+    for (const slug of slugs) {
+      if (slug) tags.push(PUBLIC_CACHE_TAGS.building(slug));
+    }
   }
   invalidatePublicTags(tags);
 }
@@ -106,51 +104,32 @@ export function invalidateStorePublicCache(options?: {
   storeId?: string;
   buildingId?: string;
 }): void {
-  const tags: string[] = [
-    PUBLIC_CACHE_TAGS.buildings,
-    PUBLIC_CACHE_TAGS.stores,
-    PUBLIC_CACHE_TAGS.catalogs,
-    PUBLIC_CACHE_TAGS.bestsellers,
-  ];
+  const tags: string[] = [PUBLIC_CACHE_TAGS.buildings];
   if (options?.buildingId) {
     tags.push(PUBLIC_CACHE_TAGS.buildingStores(options.buildingId));
+  } else {
+    tags.push(PUBLIC_CACHE_TAGS.stores);
   }
   if (options?.storeId) {
-    tags.push(
-      PUBLIC_CACHE_TAGS.storeCatalog(options.storeId),
-      PUBLIC_CACHE_TAGS.storeBestsellers(options.storeId),
-    );
+    tags.push(PUBLIC_CACHE_TAGS.storeCatalog(options.storeId));
+  } else {
+    tags.push(PUBLIC_CACHE_TAGS.catalogs);
   }
   invalidatePublicTags(tags);
 }
 
 export function invalidateCatalogPublicCache(options: {
   storeId: string;
-  buildingId?: string;
+  buildingId: string;
 }): void {
-  const tags: string[] = [
-    PUBLIC_CACHE_TAGS.catalogs,
+  invalidatePublicTags([
     PUBLIC_CACHE_TAGS.storeCatalog(options.storeId),
-    PUBLIC_CACHE_TAGS.stores,
-    PUBLIC_CACHE_TAGS.bestsellers,
-    PUBLIC_CACHE_TAGS.storeBestsellers(options.storeId),
-  ];
-  if (options.buildingId) {
-    tags.push(PUBLIC_CACHE_TAGS.buildingStores(options.buildingId));
-  }
-  invalidatePublicTags(tags);
+    PUBLIC_CACHE_TAGS.buildingStores(options.buildingId),
+  ]);
 }
 
 export function invalidateBestsellerPublicCache(options: {
-  storeId: string;
-  buildingId?: string;
+  buildingId: string;
 }): void {
-  const tags: string[] = [
-    PUBLIC_CACHE_TAGS.bestsellers,
-    PUBLIC_CACHE_TAGS.storeBestsellers(options.storeId),
-  ];
-  if (options.buildingId) {
-    tags.push(PUBLIC_CACHE_TAGS.buildingStores(options.buildingId));
-  }
-  invalidatePublicTags(tags);
+  invalidatePublicTags([PUBLIC_CACHE_TAGS.buildingStores(options.buildingId)]);
 }

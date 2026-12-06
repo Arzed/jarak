@@ -176,7 +176,14 @@ function CartCheckoutBody({
       onOrderCompleted(nextCompleted);
       toast.success(`Pesanan ${data.order.orderCode} tercatat — membuka WhatsApp`);
 
-      window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
+      const opened = window.open(
+        data.whatsappUrl,
+        "_blank",
+        "noopener,noreferrer",
+      );
+      if (!opened) {
+        window.location.assign(data.whatsappUrl);
+      }
     } catch {
       setServerError("Terjadi gangguan jaringan saat mengirim pesanan.");
     }

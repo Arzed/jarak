@@ -13,9 +13,15 @@ import { GET as getActiveBuildings } from "@/app/api/buildings/active/route";
 import { GET as getPublicBuilding } from "@/app/api/public/buildings/[slug]/route";
 import { GET as getPublicStoreCatalog } from "@/app/api/public/buildings/[slug]/stores/[storeId]/route";
 import { POST as postPublicOrder } from "@/app/api/public/orders/route";
+import { POST as postCategory } from "@/app/api/seller/categories/route";
+import { PATCH as patchSellerOrderById } from "@/app/api/seller/orders/[id]/route";
 import { PATCH as patchProduct } from "@/app/api/seller/products/[id]/route";
+import { POST as postVariant } from "@/app/api/seller/products/[id]/variants/route";
 import { POST as postProduct } from "@/app/api/seller/products/route";
-import { POST as postSellerStore } from "@/app/api/seller/store/route";
+import {
+  PATCH as patchSellerStore,
+  POST as postSellerStore,
+} from "@/app/api/seller/store/route";
 import type { AppDb } from "@/db";
 import { buildings, products } from "@/db/schema";
 import { seedSuperAdmin } from "@/db/seed-super-admin";
@@ -247,7 +253,7 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
       22000,
     );
 
-    // 3. Prime Building stores / bestsellers cache, place Order for Soto Betawi -> bestseller ranking invalidates immediately
+    // 3. Prime Building stores / bestsellers cache, place & cancel Order + mutate Category/Variant/Store open status
     const beforeOrder = (
       await (
         await getPublicBuilding(
@@ -255,7 +261,7 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
           { params: Promise.resolve({ slug: building.slug }) },
         )
       ).json()
-    ).stores as Array<{ topProducts: Array<{ name: string }> }>;
+    ).stores as Array<{ isOpen: boolean; topProducts: Array<{ name: string }> }>;
     expect(beforeOrder[0].topProducts.map((p) => p.name)).toEqual([
       "Ayam Bakar",
       "Soto Betawi",
@@ -267,7 +273,7 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
         body: {
           buildingSlug: building.slug,
           storeId: store.id,
-          buyerName: "Pembeli Cache",
+          buyerName: "Buyer Cache",
           deliveryPoint: "Lantai 2",
           latitude: -6.22,
           longitude: 106.82,
@@ -276,6 +282,7 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
       }),
     );
     expect(orderRes.status).toBe(201);
+    const createdOrderId = (await orderRes.json()).order.id as string;
 
     const afterOrder = (
       await (
@@ -284,10 +291,91 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
           { params: Promise.resolve({ slug: building.slug }) },
         )
       ).json()
-    ).stores as Array<{ topProducts: Array<{ name: string }> }>;
+    ).stores as Array<{ isOpen: boolean; topProducts: Array<{ name: string }> }>;
     expect(afterOrder[0].topProducts.map((p) => p.name)).toEqual([
       "Soto Betawi",
       "Ayam Bakar",
     ]);
+
+    // Cancelling the Order invalidates bestsellers cache immediately
+    await patchSellerOrderById(
+      jsonRequest(`http://localhost/api/seller/orders/${createdOrderId}`, {
+        method: "PATCH",
+        cookie: sellerCookie,
+        body: { status: "CANCELLED" },
+      }),
+      { params: Promise.resolve({ id: createdOrderId }) },
+    );
+    const afterCancel = (
+      await (
+        await getPublicBuilding(
+          new Request(`http://localhost/api/public/buildings/${building.slug}`),
+          { params: Promise.resolve({ slug: building.slug }) },
+        )
+      ).json()
+    ).stores as Array<{ isOpen: boolean; topProducts: Array<{ name: string }> }>;
+    expect(afterCancel[0].topProducts.map((p) => p.name)).toEqual([
+      "Ayam Bakar",
+      "Soto Betawi",
+    ]);
+
+    // Category, Variant, and Store open/close mutations invalidate Store catalog & Building stores caches
+    await postCategory(
+      jsonRequest("http://localhost/api/seller/categories", {
+        method: "POST",
+        cookie: sellerCookie,
+        body: { name: "Favorit" },
+      }),
+    );
+    await postVariant(
+      jsonRequest(`http://localhost/api/seller/products/${prodA.id}/variants`, {
+        method: "POST",
+        cookie: sellerCookie,
+        body: { name: "Jumbo", price: 32000, isAvailable: true },
+      }),
+      { params: Promise.resolve({ id: prodA.id }) },
+    );
+    await patchSellerStore(
+      jsonRequest("http://localhost/api/seller/store", {
+        method: "PATCH",
+        cookie: sellerCookie,
+        body: { isOpen: false },
+      }),
+    );
+
+    const afterStoreClose = (
+      await (
+        await getPublicBuilding(
+          new Request(`http://localhost/api/public/buildings/${building.slug}`),
+          { params: Promise.resolve({ slug: building.slug }) },
+        )
+      ).json()
+    ).stores as Array<{ isOpen: boolean }>;
+    expect(afterStoreClose[0].isOpen).toBe(false);
+
+    const afterCatalogMutations = (await (
+      await getPublicStoreCatalog(
+        new Request(
+          `http://localhost/api/public/buildings/${building.slug}/stores/${store.id}`,
+        ),
+        {
+          params: Promise.resolve({
+            slug: building.slug,
+            storeId: store.id,
+          }),
+        },
+      )
+    ).json()) as {
+      categories: Array<{ name: string }>;
+      products: Array<{ id: string; variants: Array<{ name: string }> }>;
+    };
+    expect(afterCatalogMutations.categories.map((c) => c.name)).toContain(
+      "Favorit",
+    );
+    expect(
+      afterCatalogMutations.products
+        .find((p) => p.id === prodA.id)
+        ?.variants.map((v) => v.name),
+    ).toContain("Jumbo");
   });
 });

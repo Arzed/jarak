@@ -136,7 +136,7 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       // 4. Buyer discovers Building via /b/tower-smoke-t9 in Demo Mode & places 1-click WA Order
       const buyerCtx = await newManagedContext();
       await buyerCtx.addInitScript(() => {
-        window.open = () => null;
+        window.open = () => ({}) as Window;
         Object.defineProperty(navigator, "geolocation", {
           configurable: true,
           value: {

@@ -243,10 +243,7 @@ export async function POST(request: Request) {
     }
   }
 
-  invalidateBestsellerPublicCache({
-    storeId: store.id,
-    buildingId: building.id,
-  });
+  invalidateBestsellerPublicCache({ buildingId: building.id });
 
   const created = await getPublicCreatedOrderById(db, createdOrderId);
   if (!created) {

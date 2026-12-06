@@ -39,14 +39,14 @@ export function buildWhatsAppOrderMessage(
     return line.notes ? `${base}\n   Catatan: ${line.notes}` : base;
   });
 
-  const ongkirLabel =
+  const deliveryFeeLabel =
     input.deliveryFee === 0 ? "Gratis" : formatRupiah(input.deliveryFee);
 
   const sections: string[] = [
     `Halo ${input.storeName}, saya pesan:`,
     ...productLines,
     "",
-    `Total: ${formatRupiah(input.total)} (Ongkir: ${ongkirLabel})`,
+    `Total: ${formatRupiah(input.total)} (Ongkir: ${deliveryFeeLabel})`,
     `Atas nama: ${input.buyerName}`,
     `untuk dikirim ke: ${input.deliveryPoint}`,
   ];

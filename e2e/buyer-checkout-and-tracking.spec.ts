@@ -96,6 +96,48 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     const sotoId = ((await sotoRes.json()) as { product: { id: string } })
       .product.id;
 
+    const b2Res = await adminApi.post("/api/admin/buildings", {
+      data: {
+        name: "Tower T6 Dua",
+        slug: "tower-t6-dua",
+        address: "Jl. Checkout No. 6B",
+        latitude: -6.22,
+        longitude: 106.82,
+        radiusMeters: 200,
+      },
+    });
+    expect(b2Res.status()).toBe(201);
+    const building2Id = ((await b2Res.json()) as { building: { id: string } })
+      .building.id;
+
+    // Store C in Tower T6 Dua (to verify per-Building deliveryPoint isolation in localStorage)
+    const apiC = await playwright.request.newContext({
+      baseURL: "http://localhost:3100",
+    });
+    await apiC.post("/api/auth/register-seller", {
+      data: {
+        name: "Seller T6 C",
+        email: "seller-t6-c@jarak.id",
+        password: "password123",
+      },
+    });
+    const storeCRes = await apiC.post("/api/seller/store", {
+      data: {
+        buildingId: building2Id,
+        name: "Bakso T6 C",
+        whatsappNumber: "081266663333",
+        deliveryFee: 0,
+      },
+    });
+    const storeCId = ((await storeCRes.json()) as { store: { id: string } })
+      .store.id;
+    await adminApi.patch(`/api/admin/stores/${storeCId}`, {
+      data: { isActive: true },
+    });
+    await apiC.post("/api/seller/products", {
+      data: { name: "Bakso Urat T6", basePrice: 20000, isAvailable: true },
+    });
+
     // 1. Removed routes return 404 & outside-radius API returns 403
     const removedTrackRes = await adminApi.get("/track/any-token");
     expect(removedTrackRes.status()).toBe(404);
@@ -122,16 +164,24 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     });
     const page = await insideCtx.newPage();
     await page.addInitScript(() => {
-      window.open = () => null;
+      (window as unknown as { __openedWaUrls?: string[] }).__openedWaUrls = [];
+      window.open = ((url?: string | URL) => {
+        if (url) {
+          (
+            window as unknown as { __openedWaUrls?: string[] }
+          ).__openedWaUrls?.push(String(url));
+        }
+        return {} as Window;
+      }) as typeof window.open;
     });
     await page.goto(`/b/tower-t6/stores/${storeAId}`);
 
     await page
       .locator('[data-slot="card"]', { hasText: "Es Kopi T6" })
-      .getByRole("button", { name: "Pilih Varian" })
+      .getByRole("button", { name: "Tambah" })
       .click();
     await page.getByRole("radio", { name: /Large/ }).click();
-    await page.getByLabel("Catatan Product (Opsional)").fill("Es sedikit");
+    await page.getByLabel("Catatan Menu (Opsional)").fill("Es sedikit");
     await page.getByRole("button", { name: /Tambah ke Keranjang/ }).click();
 
     const cartBar = page.locator('[data-testid="cart-bar"]');
@@ -199,6 +249,11 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     // Fallback confirmation modal displays order code and simplified wa.me link
     const confirmDialog = page.getByRole("dialog", { name: "Pesanan Tercatat" });
     await expect(confirmDialog).toBeVisible();
+    const openedWaUrls = await page.evaluate(
+      () => (window as unknown as { __openedWaUrls?: string[] }).__openedWaUrls ?? [],
+    );
+    expect(openedWaUrls).toHaveLength(1);
+    expect(openedWaUrls[0]).toContain("https://wa.me/6281266662222?text=");
     const waLink = confirmDialog.getByRole("link", { name: "Buka WhatsApp" });
     await expect(waLink).toBeVisible();
     const waHref = await waLink.getAttribute("href");
@@ -232,6 +287,28 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     ).toHaveValue("Lantai 8 Ruang 8B");
     await secondCheckout.getByRole("button", { name: "Tutup" }).click();
 
+    // 5b. Visiting a different Building keeps global buyerName while isolating deliveryPoint per Building
+    await page.goto(`/b/tower-t6-dua/stores/${storeCId}`);
+    await page
+      .locator('[data-slot="card"]', { hasText: "Bakso Urat T6" })
+      .getByRole("button", { name: "Tambah" })
+      .click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Ganti Keranjang" })
+      .click();
+    await cartBar.getByRole("button").click();
+    const otherBuildingCheckout = page.getByRole("dialog", {
+      name: "Keranjang & Pesan via WhatsApp",
+    });
+    await expect(otherBuildingCheckout.getByLabel("Nama Lengkap")).toHaveValue(
+      "Andi Wijaya",
+    );
+    await expect(
+      otherBuildingCheckout.getByLabel("Titik Antar (Delivery Point)"),
+    ).toHaveValue("");
+    await otherBuildingCheckout.getByRole("button", { name: "Tutup" }).click();
+
     // 6. Homepage does NOT render Riwayat Order Terakhir
     await page.goto("/");
     await expect(page.getByText("Riwayat Order Terakhir")).toHaveCount(0);
@@ -239,6 +316,7 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     await insideCtx.close();
     await apiA.dispose();
     await apiB.dispose();
+    await apiC.dispose();
     await adminApi.dispose();
   });
 });

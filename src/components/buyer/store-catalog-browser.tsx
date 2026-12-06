@@ -40,17 +40,8 @@ import {
   useBuildingGeofenceStatus,
 } from "@/components/buyer/geofence-banner";
 import { ProductDetailDialog } from "@/components/buyer/product-detail-dialog";
+import { ReplaceCartAlertDialog } from "@/components/buyer/replace-cart-alert-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -467,13 +458,7 @@ export function StoreCatalogBrowser({
                       onClick={() => handleQuickAdd(product)}
                     >
                       <PlusIcon data-icon="inline-start" />
-                      <span>
-                        {!product.isAvailable
-                          ? "Habis"
-                          : hasVariants
-                            ? "Pilih Varian"
-                            : "Tambah"}
-                      </span>
+                      <span>{!product.isAvailable ? "Habis" : "Tambah"}</span>
                     </Button>
                   )}
                 </CardFooter>
@@ -517,30 +502,15 @@ export function StoreCatalogBrowser({
         onOpenChange={setCartOpen}
       />
 
-      <AlertDialog
+      <ReplaceCartAlertDialog
         open={Boolean(pendingReplace)}
+        conflictStoreName={pendingReplace?.conflictStoreName ?? null}
+        targetStoreName={store.name}
         onOpenChange={(open) => {
           if (!open) setPendingReplace(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Ganti Keranjang dari Warung Lain?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Keranjang Anda saat ini berisi menu dari{" "}
-              {pendingReplace?.conflictStoreName}. Setiap pesanan hanya berlaku
-              untuk satu warung. Ganti isi keranjang dengan menu dari{" "}
-              {store.name}?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmReplace}>
-              Ganti Keranjang
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onConfirm={handleConfirmReplace}
+      />
     </div>
   );
 }

@@ -182,10 +182,23 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
 
     const lihatWarungBtn = nearCard.getByRole("link", { name: "Lihat Warung" });
     await expect(lihatWarungBtn).toBeVisible();
+    const themeColors = await nearHome.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return {
+        primary: style.getPropertyValue("--primary").trim().toLowerCase(),
+        accent: style.getPropertyValue("--accent").trim().toLowerCase(),
+      };
+    });
+    expect(themeColors.primary).toBe("#da291c");
+    expect(themeColors.accent).toBe("#ffc72c");
     const primaryBg = await lihatWarungBtn.evaluate(
       (el) => getComputedStyle(el).backgroundColor,
     );
     expect(primaryBg).toBe("rgb(218, 41, 28)");
+    const badgeBg = await nearCard
+      .getByText("2 Warung Aktif")
+      .evaluate((el) => getComputedStyle(el.closest('[data-slot="badge"]')!).backgroundColor);
+    expect(badgeBg).toBe("rgb(255, 199, 44)");
 
     // Navigate to Building detail: no in-range geofence card, no search input, 3 bestsellers shown
     await lihatWarungBtn.click();
@@ -232,11 +245,11 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
       nearHome.locator('[data-testid="cart-bar"]').getByText("2 Menu"),
     ).toBeVisible();
 
-    // Variant product opens variant dialog
+    // Variant product opens variant dialog on "+ Tambah"
     const coffeeCard = nearHome.locator('[data-slot="card"]', {
       hasText: "Es Kopi T5",
     });
-    await coffeeCard.getByRole("button", { name: "Pilih Varian" }).click();
+    await coffeeCard.getByRole("button", { name: "Tambah" }).click();
     const variantDialog = nearHome.getByRole("dialog");
     await expect(
       variantDialog.getByRole("radio", { name: /Regular/ }),
@@ -325,6 +338,18 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
         .locator('[data-slot="card"]', { hasText: "Nasi T5 Tutup" })
         .getByRole("button", { name: "Tambah" }),
     ).toBeDisabled();
+
+    // Verify global McD theme primary & accent colors on authenticated page (/login)
+    await deniedPage.goto("/login");
+    const loginTheme = await deniedPage.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return {
+        primary: style.getPropertyValue("--primary").trim().toLowerCase(),
+        accent: style.getPropertyValue("--accent").trim().toLowerCase(),
+      };
+    });
+    expect(loginTheme.primary).toBe("#da291c");
+    expect(loginTheme.accent).toBe("#ffc72c");
 
     await deniedCtx.close();
     await openApi.dispose();
