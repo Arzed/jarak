@@ -7,6 +7,7 @@ import {
   type Path,
   type UseFormRegister,
 } from "react-hook-form";
+import { formatCurrencyInput } from "@/lib/format";
 import type { StoreEditFormValues } from "@/lib/validators/stores";
 import { StoreLogoField } from "@/components/seller/store-logo-field";
 import {
@@ -17,6 +18,12 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
 
 export function StoreProfileFields<TValues extends StoreEditFormValues>({
@@ -88,15 +95,30 @@ export function StoreProfileFields<TValues extends StoreEditFormValues>({
           <FieldLabel htmlFor={`${idPrefix}-store-fee`}>
             Ongkir (Rp)
           </FieldLabel>
-          <Input
-            id={`${idPrefix}-store-fee`}
-            type="number"
-            min="0"
-            step="1"
-            placeholder="0"
-            className="min-h-10"
-            aria-invalid={Boolean(errors.deliveryFee)}
-            {...register(deliveryFeeKey)}
+          <Controller
+            name={deliveryFeeKey}
+            control={control}
+            render={({ field }) => (
+              <InputGroup className="min-h-10">
+                <InputGroupAddon align="inline-start">
+                  <InputGroupText>Rp</InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  id={`${idPrefix}-store-fee`}
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="0"
+                  aria-invalid={Boolean(errors.deliveryFee)}
+                  name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  value={typeof field.value === "string" ? field.value : ""}
+                  onChange={(e) =>
+                    field.onChange(formatCurrencyInput(e.target.value))
+                  }
+                />
+              </InputGroup>
+            )}
           />
           <FieldDescription>{deliveryFeeDescription}</FieldDescription>
           <FieldError errors={[errors.deliveryFee]} />

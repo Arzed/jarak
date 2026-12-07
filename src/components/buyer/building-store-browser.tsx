@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRightIcon, FlameIcon, ImageIcon, StoreIcon } from "lucide-react";
 import { useBuyerCart } from "@/lib/buyer/cart";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency, formatCurrencyOrFree } from "@/lib/format";
 import { useBuyerLocation } from "@/lib/geo/client-location";
 import type {
   PublicBuildingItem,
@@ -135,10 +135,8 @@ export function BuildingStoreBrowser({
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span>
                     Ongkir:{" "}
-                    <strong className="text-foreground">
-                      {store.deliveryFee === 0
-                        ? "Gratis"
-                        : formatRupiah(store.deliveryFee)}
+                    <strong className="text-foreground tabular-nums">
+                      {formatCurrencyOrFree(store.deliveryFee)}
                     </strong>
                   </span>
                   <span>·</span>
@@ -183,7 +181,7 @@ export function BuildingStoreBrowser({
                               {product.name}
                             </span>
                             <span className="text-xs font-semibold tabular-nums text-primary">
-                              {formatRupiah(product.price)}
+                              {formatCurrency(product.price)}
                             </span>
                           </div>
                         </Link>

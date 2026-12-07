@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizePhone } from "@/lib/auth/normalize";
+import { parseCurrencyInput } from "@/lib/format";
 
 const WHATSAPP_ERROR =
   "Nomor WhatsApp harus format Indonesia yang valid (misal 62812... atau 0812...)";
@@ -129,7 +130,10 @@ export const storeEditFormSchema = z.object({
     .string()
     .trim()
     .min(1, "Ongkir wajib diisi")
-    .refine((val) => isValidDeliveryFee(Number(val)), DELIVERY_FEE_ERROR),
+    .refine(
+      (val) => isValidDeliveryFee(parseCurrencyInput(val)),
+      DELIVERY_FEE_ERROR,
+    ),
 });
 
 export const storeSetupFormSchema = storeEditFormSchema.extend({

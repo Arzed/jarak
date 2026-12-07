@@ -1,4 +1,4 @@
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency, formatCurrencyOrFree } from "@/lib/format";
 
 export const DEFAULT_PUBLIC_APP_URL = "https://www.pesancepat.com";
 
@@ -45,12 +45,11 @@ export function buildWhatsAppOrderMessage(
   input: WhatsAppOrderTemplateInput,
 ): string {
   const productLines = input.lines.map((line, index) => {
-    const base = `${index + 1}. ${line.productName} x${line.quantity} — ${formatRupiah(line.lineSubtotal)}`;
+    const base = `${index + 1}. ${line.productName} x${line.quantity} — ${formatCurrency(line.lineSubtotal)}`;
     return line.notes ? `${base}\n   Catatan: ${line.notes}` : base;
   });
 
-  const deliveryFeeLabel =
-    input.deliveryFee === 0 ? "Gratis" : formatRupiah(input.deliveryFee);
+  const deliveryFeeLabel = formatCurrencyOrFree(input.deliveryFee);
   const appUrl = resolvePublicAppUrl(input.appUrl);
 
   const deliveryLines: string[] = [
@@ -69,7 +68,7 @@ export function buildWhatsAppOrderMessage(
     "*Saya pesan:*",
     ...productLines,
     "",
-    `Total: ${formatRupiah(input.total)} (Ongkir: ${deliveryFeeLabel})`,
+    `Total: ${formatCurrency(input.total)} (Ongkir: ${deliveryFeeLabel})`,
     "",
     "*Dibayar* Bayar di Tempat",
     "",

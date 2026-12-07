@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { formatCurrencyOrFree } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -346,9 +347,9 @@ export function StoresManager({
                             <span className="font-medium text-foreground">
                               {store.name}
                             </span>
-                            <span className="text-xs text-muted-foreground">
-                              WA: {store.whatsappNumber} · Ongkir Rp
-                              {store.deliveryFee}
+                            <span className="text-xs text-muted-foreground tabular-nums">
+                              WA: {store.whatsappNumber} · Ongkir{" "}
+                              {formatCurrencyOrFree(store.deliveryFee)}
                             </span>
                           </div>
                         </TableCell>

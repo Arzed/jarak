@@ -15,6 +15,7 @@ import {
   SaveIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { formatCurrencyInput, parseCurrencyInput } from "@/lib/format";
 import {
   storeEditFormSchema,
   type StoreEditFormValues,
@@ -156,7 +157,7 @@ export function SellerStoreDashboard({
       description: store.description ?? "",
       whatsappNumber: store.whatsappNumber,
       logoUrl: store.logoUrl ?? "",
-      deliveryFee: String(store.deliveryFee),
+      deliveryFee: formatCurrencyInput(store.deliveryFee),
     },
   });
 
@@ -200,7 +201,7 @@ export function SellerStoreDashboard({
           description: values.description || null,
           whatsappNumber: values.whatsappNumber,
           logoUrl: values.logoUrl || null,
-          deliveryFee: Number(values.deliveryFee),
+          deliveryFee: parseCurrencyInput(values.deliveryFee),
         }),
       });
       const data = (await response.json()) as {

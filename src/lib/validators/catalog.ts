@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseCurrencyInput } from "@/lib/format";
 import { isValidLogoUrl } from "@/lib/validators/stores";
 
 export const CATEGORY_NONE_VALUE = "__none__";
@@ -133,9 +134,8 @@ const nonNegativePriceStringSchema = z
   .string()
   .trim()
   .min(1, "Harga wajib diisi")
-  .regex(/^\d+$/, PRICE_ERROR)
   .refine((val) => {
-    const num = Number(val);
+    const num = parseCurrencyInput(val);
     return Number.isSafeInteger(num) && num >= 0;
   }, PRICE_ERROR);
 

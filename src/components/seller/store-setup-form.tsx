@@ -12,7 +12,11 @@ import {
   StoreIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatDistanceMeters } from "@/lib/format";
+import {
+  formatCurrencyInput,
+  formatDistanceMeters,
+  parseCurrencyInput,
+} from "@/lib/format";
 import { sortBuildingsByDistance, type Coordinates } from "@/lib/geo/haversine";
 import {
   storeSetupFormSchema,
@@ -87,7 +91,7 @@ export function StoreSetupForm({
       description: "",
       whatsappNumber: "",
       logoUrl: "",
-      deliveryFee: "0",
+      deliveryFee: formatCurrencyInput(0),
     },
   });
 
@@ -226,7 +230,7 @@ export function StoreSetupForm({
           description: values.description || undefined,
           whatsappNumber: values.whatsappNumber,
           logoUrl: values.logoUrl || undefined,
-          deliveryFee: Number(values.deliveryFee),
+          deliveryFee: parseCurrencyInput(values.deliveryFee),
         }),
       });
       const data = (await response.json()) as { error?: string };

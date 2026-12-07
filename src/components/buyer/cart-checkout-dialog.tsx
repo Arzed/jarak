@@ -23,7 +23,7 @@ import {
   updateCartLineQuantity,
   type BuyerCart,
 } from "@/lib/buyer/cart";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency, formatCurrencyOrFree } from "@/lib/format";
 import type { BuyerLocationState } from "@/lib/geo/client-location";
 import {
   buildWhatsAppAppUrl,
@@ -321,9 +321,9 @@ function CartCheckoutBody({
                         </p>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
                           <span>
-                            {formatRupiah(line.unitPrice)} × {line.quantity} ={" "}
+                            {formatCurrency(line.unitPrice)} × {line.quantity} ={" "}
                             <strong className="text-foreground">
-                              {formatRupiah(line.unitPrice * line.quantity)}
+                              {formatCurrency(line.unitPrice * line.quantity)}
                             </strong>
                           </span>
                           <button
@@ -408,17 +408,12 @@ function CartCheckoutBody({
 
             <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg border bg-muted/40 px-2.5 py-2 text-xs sm:px-3">
               <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground tabular-nums">
-                <span>Subtotal {formatRupiah(subtotal)}</span>
+                <span>Subtotal {formatCurrency(subtotal)}</span>
                 <span aria-hidden="true">·</span>
-                <span>
-                  Ongkir{" "}
-                  {cart.deliveryFee === 0
-                    ? "Gratis"
-                    : formatRupiah(cart.deliveryFee)}
-                </span>
+                <span>Ongkir {formatCurrencyOrFree(cart.deliveryFee)}</span>
               </div>
               <div className="shrink-0 font-heading text-sm font-bold text-foreground tabular-nums">
-                Total {formatRupiah(total)}
+                Total {formatCurrency(total)}
               </div>
             </div>
 
@@ -544,7 +539,7 @@ function CartCheckoutBody({
               <span className="truncate">
                 {isSubmitting
                   ? "Memproses Pesanan..."
-                  : `Pesan via WhatsApp · ${formatRupiah(total)}`}
+                  : `Pesan via WhatsApp · ${formatCurrency(total)}`}
               </span>
             </Button>
           </DialogFooter>
@@ -592,7 +587,7 @@ export function CartCheckoutDialog({
             </div>
             <DialogDescription>
               Referensi <strong>{completedOrder.orderCode}</strong> untuk{" "}
-              {completedOrder.storeName} ({formatRupiah(completedOrder.total)}).
+              {completedOrder.storeName} ({formatCurrency(completedOrder.total)}).
             </DialogDescription>
           </DialogHeader>
 

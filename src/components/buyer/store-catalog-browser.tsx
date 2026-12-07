@@ -25,7 +25,7 @@ import {
   filterCatalogProducts,
   UNCATEGORIZED_CATEGORY_FILTER,
 } from "@/lib/buyer/filters";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency, formatCurrencyOrFree } from "@/lib/format";
 import { useBuyerLocation } from "@/lib/geo/client-location";
 import type {
   PublicBuildingItem,
@@ -222,10 +222,8 @@ export function StoreCatalogBrowser({
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 text-sm text-muted-foreground">
             <span>
               Ongkir:{" "}
-              <strong className="text-foreground">
-                {store.deliveryFee === 0
-                  ? "Gratis"
-                  : formatRupiah(store.deliveryFee)}
+              <strong className="text-foreground tabular-nums">
+                {formatCurrencyOrFree(store.deliveryFee)}
               </strong>
             </span>
             <span aria-hidden="true">·</span>
@@ -403,7 +401,7 @@ export function StoreCatalogBrowser({
                 <CardContent className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <span className="font-semibold tabular-nums text-foreground">
-                      {formatRupiah(product.basePrice)}
+                      {formatCurrency(product.basePrice)}
                     </span>
                   </div>
 

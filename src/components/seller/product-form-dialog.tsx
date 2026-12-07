@@ -5,6 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircleIcon } from "lucide-react";
 import { toast } from "sonner";
+import { formatCurrencyInput, parseCurrencyInput } from "@/lib/format";
 import {
   CATEGORY_NONE_VALUE,
   productFormSchema,
@@ -76,7 +77,7 @@ function ProductFormDialogBody({
       description: product?.description ?? "",
       imageUrl: product?.imageUrl ?? "",
       categoryId: product?.categoryId ?? CATEGORY_NONE_VALUE,
-      basePrice: product ? String(product.basePrice) : "0",
+      basePrice: product ? formatCurrencyInput(product.basePrice) : "0",
       isAvailable: product?.isAvailable ?? true,
     },
   });
@@ -99,7 +100,7 @@ function ProductFormDialogBody({
             description: values.description || null,
             imageUrl: values.imageUrl || null,
             categoryId: normalizedCategoryId,
-            basePrice: Number(values.basePrice),
+            basePrice: parseCurrencyInput(values.basePrice),
             isAvailable: values.isAvailable,
           }),
         },
@@ -190,18 +191,31 @@ function ProductFormDialogBody({
 
             <Field data-invalid={Boolean(errors.basePrice) || undefined}>
               <FieldLabel htmlFor="product-base-price">Harga (Rp)</FieldLabel>
-              <InputGroup className="min-h-11">
-                <InputGroupAddon align="inline-start">
-                  <InputGroupText>Rp</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="product-base-price"
-                  inputMode="numeric"
-                  placeholder="18000"
-                  aria-invalid={Boolean(errors.basePrice)}
-                  {...register("basePrice")}
-                />
-              </InputGroup>
+              <Controller
+                control={control}
+                name="basePrice"
+                render={({ field }) => (
+                  <InputGroup className="min-h-11">
+                    <InputGroupAddon align="inline-start">
+                      <InputGroupText>Rp</InputGroupText>
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      id="product-base-price"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="18.000"
+                      aria-invalid={Boolean(errors.basePrice)}
+                      name={field.name}
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      value={field.value}
+                      onChange={(e) =>
+                        field.onChange(formatCurrencyInput(e.target.value))
+                      }
+                    />
+                  </InputGroup>
+                )}
+              />
               <FieldError errors={[errors.basePrice]} />
             </Field>
 

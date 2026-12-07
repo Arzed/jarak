@@ -2,7 +2,7 @@
 
 import { ChevronRightIcon, ShoppingBagIcon } from "lucide-react";
 import type { BuyerCart } from "@/lib/buyer/cart";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 
 export function CartBar({
   cart,
@@ -32,7 +32,7 @@ export function CartBar({
       <button
         type="button"
         onClick={onOpenCart}
-        aria-label={`Buka keranjang ${cart.storeName}, ${totalQuantity} menu, ${formatRupiah(subtotal)}`}
+        aria-label={`Buka keranjang ${cart.storeName}, ${totalQuantity} menu, ${formatCurrency(subtotal)}`}
         className="pointer-events-auto mx-auto flex min-h-14 w-full max-w-4xl cursor-pointer items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-left text-primary-foreground shadow-lg ring-1 ring-black/10 transition hover:bg-primary/95 active:scale-[0.99]"
       >
         <div className="flex min-w-0 items-center gap-3">
@@ -52,7 +52,7 @@ export function CartBar({
         <div className="flex shrink-0 items-center gap-1.5">
           <div className="flex flex-col items-end">
             <span className="text-sm font-bold tabular-nums text-primary-foreground">
-              {formatRupiah(subtotal)}
+              {formatCurrency(subtotal)}
             </span>
             <span className="text-[11px] font-medium text-primary-foreground/85">
               Keranjang

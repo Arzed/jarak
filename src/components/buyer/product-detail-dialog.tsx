@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { addLineToCart, replaceCartAndAddLine } from "@/lib/buyer/cart";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import type {
   PublicBuildingItem,
   PublicProductItem,
@@ -136,7 +136,7 @@ function ProductDetailBody({
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm text-muted-foreground">Harga Menu</span>
             <span className="font-heading text-lg font-bold tabular-nums text-foreground">
-              {formatRupiah(product.basePrice)}
+              {formatCurrency(product.basePrice)}
             </span>
           </div>
 
@@ -213,7 +213,7 @@ function ProductDetailBody({
             className="min-h-11"
           >
             <ShoppingBagIcon data-icon="inline-start" />
-            <span>Tambah ke Keranjang · {formatRupiah(lineTotal)}</span>
+            <span>Tambah ke Keranjang · {formatCurrency(lineTotal)}</span>
           </Button>
         </DialogFooter>
       </DialogContent>

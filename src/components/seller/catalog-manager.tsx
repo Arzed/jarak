@@ -14,7 +14,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import { CATEGORY_NONE_VALUE } from "@/lib/validators/catalog";
 import type {
   CatalogCategoryItem,
@@ -455,7 +455,7 @@ export function SellerCatalogManager({
 
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold tabular-nums text-foreground">
-                          {formatRupiah(product.basePrice)}
+                          {formatCurrency(product.basePrice)}
                         </span>
                       </div>
                     </CardContent>

@@ -8,7 +8,7 @@ import {
   MapPinIcon,
   RefreshCwIcon,
 } from "lucide-react";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import type { SellerOrderRecord } from "@/lib/orders/queries";
 import { SellerOrderDetailDialog } from "@/components/seller/seller-order-detail-dialog";
 import { OrderListSkeleton } from "@/components/skeletons/page-skeletons";
@@ -210,7 +210,7 @@ export function SellerOrdersDashboard({
                   <span>
                     Total{" "}
                     <strong className="text-foreground tabular-nums">
-                      {formatRupiah(order.total)}
+                      {formatCurrency(order.total)}
                     </strong>
                   </span>
                 </div>

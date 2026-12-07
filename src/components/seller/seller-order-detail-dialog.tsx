@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPinIcon } from "lucide-react";
-import { formatRupiah } from "@/lib/format";
+import { formatCurrency, formatCurrencyOrFree } from "@/lib/format";
 import type { SellerOrderRecord } from "@/lib/orders/queries";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,11 +65,11 @@ export function SellerOrderDetailDialog({
                     {line.productNameSnapshot} × {line.quantity}
                   </span>
                   <span className="font-semibold tabular-nums text-foreground">
-                    {formatRupiah(line.lineSubtotal)}
+                    {formatCurrency(line.lineSubtotal)}
                   </span>
                 </div>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  Harga satuan: {formatRupiah(line.unitPriceSnapshot)}
+                  Harga satuan: {formatCurrency(line.unitPriceSnapshot)}
                 </span>
                 {line.notes && (
                   <span className="text-xs text-muted-foreground">
@@ -84,21 +84,19 @@ export function SellerOrderDetailDialog({
             <div className="flex justify-between">
               <span className="text-muted-foreground">Subtotal</span>
               <span className="tabular-nums">
-                {formatRupiah(order.subtotal)}
+                {formatCurrency(order.subtotal)}
               </span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Ongkir</span>
               <span className="tabular-nums">
-                {order.deliveryFee === 0
-                  ? "Gratis"
-                  : formatRupiah(order.deliveryFee)}
+                {formatCurrencyOrFree(order.deliveryFee)}
               </span>
             </div>
             <Separator className="my-1" />
             <div className="flex justify-between font-heading text-base font-bold text-foreground">
               <span>Total</span>
-              <span className="tabular-nums">{formatRupiah(order.total)}</span>
+              <span className="tabular-nums">{formatCurrency(order.total)}</span>
             </div>
           </div>
         </div>
