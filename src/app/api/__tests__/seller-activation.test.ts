@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDb } from "@/db";
 import {
-  buildings,
+  storeBuildings,
   stores,
   users,
 } from "@/db/schema";
@@ -15,7 +15,7 @@ const mockState = vi.hoisted(() => ({
   verifyPassword: vi.fn(),
   createSession: vi.fn(),
   revokeAllUserSessions: vi.fn(),
-  findSellerStoreWithBuilding: vi.fn(),
+  findSellerStoreWithBuildings: vi.fn(),
   getStoreWithDetailsById: vi.fn(),
 }));
 
@@ -48,7 +48,7 @@ vi.mock("@/lib/auth/session", async (importOriginal) => {
 });
 
 vi.mock("@/lib/stores/queries", () => ({
-  findSellerStoreWithBuilding: mockState.findSellerStoreWithBuilding,
+  findSellerStoreWithBuildings: mockState.findSellerStoreWithBuildings,
   getStoreWithDetailsById: mockState.getStoreWithDetailsById,
 }));
 
@@ -110,7 +110,6 @@ function makeStoreWithDetails(overrides: {
   return {
     id: STORE_ID,
     sellerId: SELLER_ID,
-    buildingId: BUILDING_ID,
     name: "Warung Ani",
     description: null,
     whatsappNumber: "6281255551111",
@@ -120,13 +119,15 @@ function makeStoreWithDetails(overrides: {
     isOpen: true,
     createdAt: now,
     updatedAt: now,
-    building: {
-      id: BUILDING_ID,
-      name: "Tower Alpha",
-      slug: "tower-alpha",
-      address: "Jl. Sudirman No. 1",
-      isActive: true,
-    },
+    buildings: [
+      {
+        id: BUILDING_ID,
+        name: "Tower Alpha",
+        slug: "tower-alpha",
+        address: "Jl. Sudirman No. 1",
+        isActive: true,
+      },
+    ],
     seller: makeSellerUser({
       isActive: overrides.sellerIsActive ?? true,
     }),
@@ -235,7 +236,7 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
       expect(emptyRes.success).toBe(false);
       if (!emptyRes.success) {
         expect(emptyRes.error.issues[0]?.message).toBe(
-          "Sertakan minimal isActive atau buildingId",
+          "Sertakan minimal isActive atau buildingIds",
         );
       }
 
@@ -308,12 +309,14 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
         name: "Tower Alpha",
         slug: "tower-alpha",
         address: "Jl. Sudirman No. 1",
+        latitude: -6.22,
+        longitude: 106.81,
+        radiusMeters: 200,
         isActive: true,
       };
       const createdStore = {
         id: STORE_ID,
         sellerId: SELLER_ID,
-        buildingId: BUILDING_ID,
         name: "Warung Ani",
         description: null,
         whatsappNumber: "6281255551111",
@@ -331,6 +334,11 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
       const dbMock = {
         select: createSelectChain([[], [buildingSummary]]),
         insert: createInsertChain([createdStore], recordedInserts),
+        transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+          cb({
+            insert: createInsertChain([createdStore], recordedInserts),
+          }),
+        ),
       } as unknown as AppDb;
 
       mockState.requireSeller.mockResolvedValueOnce({
@@ -341,21 +349,23 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
 
       const res = await postSellerStore(
         makeJsonReq("http://localhost/api/seller/store", "POST", {
-          buildingId: BUILDING_ID,
+          buildingIds: [BUILDING_ID],
+          latitude: -6.22,
+          longitude: 106.81,
           name: "Warung Ani",
           whatsappNumber: "081255551111",
         }),
       );
 
       expect(res.status).toBe(201);
-      expect(recordedInserts).toHaveLength(1);
+      expect(recordedInserts).toHaveLength(2);
       expect(recordedInserts[0].table).toBe(stores);
       expect(recordedInserts[0].values).toMatchObject({
         sellerId: SELLER_ID,
-        buildingId: BUILDING_ID,
         isActive: false,
         isOpen: true,
       });
+      expect(recordedInserts[1].table).toBe(storeBuildings);
 
       const body = await res.json();
       expect(body.store.isActive).toBe(false);
@@ -613,8 +623,12 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
 
     it("activates Store when Seller account is active", async () => {
       const updateCalls: UpdateCallRecord[] = [];
+      const updateFn = createUpdateChain([[]], updateCalls);
       const dbMock = {
-        update: createUpdateChain([[]], updateCalls),
+        update: updateFn,
+        transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+          cb({ update: updateFn }),
+        ),
       } as unknown as AppDb;
 
       mockState.requirePlatformOrSuperAdmin.mockResolvedValueOnce({
@@ -649,8 +663,12 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
 
     it("deactivates Store via admin moderation when Seller is active", async () => {
       const updateCalls: UpdateCallRecord[] = [];
+      const updateFn = createUpdateChain([[]], updateCalls);
       const dbMock = {
-        update: createUpdateChain([[]], updateCalls),
+        update: updateFn,
+        transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+          cb({ update: updateFn }),
+        ),
       } as unknown as AppDb;
 
       mockState.requirePlatformOrSuperAdmin.mockResolvedValueOnce({
@@ -762,6 +780,4 @@ describe("Seller & Store aktif/nonaktif unit tests", () => {
       );
     });
   });
-
-  void buildings;
 });

@@ -14,7 +14,6 @@ import { GET as getPublicBuilding } from "@/app/api/public/buildings/[slug]/rout
 import { GET as getPublicStoreCatalog } from "@/app/api/public/buildings/[slug]/stores/[storeId]/route";
 import { POST as postPublicOrder } from "@/app/api/public/orders/route";
 import { POST as postCategory } from "@/app/api/seller/categories/route";
-import { PATCH as patchSellerOrderById } from "@/app/api/seller/orders/[id]/route";
 import { PATCH as patchProduct } from "@/app/api/seller/products/[id]/route";
 import { POST as postProduct } from "@/app/api/seller/products/route";
 import {
@@ -109,7 +108,9 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
         method: "POST",
         cookie: sellerCookie,
         body: {
-          buildingId: building.id,
+          buildingIds: [building.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Warung Cache",
           whatsappNumber: "081288887777",
           deliveryFee: 0,
@@ -281,7 +282,6 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
       }),
     );
     expect(orderRes.status).toBe(201);
-    const createdOrderId = (await orderRes.json()).order.id as string;
 
     const afterOrder = (
       await (
@@ -294,28 +294,6 @@ describe("Server-Side Public Buyer Data Cache & On-Demand Tag Revalidation", () 
     expect(afterOrder[0].topProducts.map((p) => p.name)).toEqual([
       "Soto Betawi",
       "Ayam Bakar",
-    ]);
-
-    // Cancelling the Order invalidates bestsellers cache immediately
-    await patchSellerOrderById(
-      jsonRequest(`http://localhost/api/seller/orders/${createdOrderId}`, {
-        method: "PATCH",
-        cookie: sellerCookie,
-        body: { status: "CANCELLED" },
-      }),
-      { params: Promise.resolve({ id: createdOrderId }) },
-    );
-    const afterCancel = (
-      await (
-        await getPublicBuilding(
-          new Request(`http://localhost/api/public/buildings/${building.slug}`),
-          { params: Promise.resolve({ slug: building.slug }) },
-        )
-      ).json()
-    ).stores as Array<{ isOpen: boolean; topProducts: Array<{ name: string }> }>;
-    expect(afterCancel[0].topProducts.map((p) => p.name)).toEqual([
-      "Ayam Bakar",
-      "Soto Betawi",
     ]);
 
     // Category, Product, and Store open/close mutations invalidate Store catalog & Building stores caches

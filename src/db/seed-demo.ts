@@ -8,10 +8,10 @@ import {
   productCategories,
   products,
   safeUserColumns,
+  storeBuildings,
   stores,
   users,
   type BuildingRow,
-  type OrderStatus,
   type ProductCategoryRow,
   type ProductRow,
   type SafeUser,
@@ -139,7 +139,7 @@ async function ensureBuilding(
 
 interface EnsureStoreInput {
   sellerId: string;
-  buildingId: string;
+  buildingIds: string[];
   name: string;
   description: string;
   whatsappNumber: string;
@@ -159,12 +159,37 @@ async function ensureStore(
     .where(eq(stores.sellerId, input.sellerId))
     .limit(1);
 
-  if (existing) {
-    return existing;
+  const storeRecord =
+    existing ??
+    (
+      await db
+        .insert(stores)
+        .values({
+          sellerId: input.sellerId,
+          name: input.name,
+          description: input.description,
+          whatsappNumber: input.whatsappNumber,
+          logoUrl: input.logoUrl,
+          deliveryFee: input.deliveryFee,
+          isActive: input.isActive,
+          isOpen: input.isOpen,
+        })
+        .returning()
+    )[0];
+
+  if (input.buildingIds.length > 0) {
+    await db
+      .insert(storeBuildings)
+      .values(
+        input.buildingIds.map((buildingId) => ({
+          storeId: storeRecord.id,
+          buildingId,
+        })),
+      )
+      .onConflictDoNothing();
   }
 
-  const [created] = await db.insert(stores).values(input).returning();
-  return created;
+  return storeRecord;
 }
 
 async function ensureCategory(
@@ -241,7 +266,6 @@ interface EnsureOrderInput {
   buyerLatitude: number;
   buyerLongitude: number;
   distanceMeters: number;
-  status: OrderStatus;
   deliveryFee: number;
   lines: EnsureOrderLineInput[];
 }
@@ -278,7 +302,6 @@ async function ensureOrderWithLines(
       buyerLatitude: input.buyerLatitude,
       buyerLongitude: input.buyerLongitude,
       distanceMeters: input.distanceMeters,
-      status: input.status,
       subtotal,
       deliveryFee: input.deliveryFee,
       total,
@@ -360,7 +383,7 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
 
   const storeKopi = await ensureStore(db, {
     sellerId: sellerKopi.id,
-    buildingId: menaraSudirman.id,
+    buildingIds: [menaraSudirman.id],
     name: "Kopi Lantai 3",
     description:
       "Kopi susu gula aren dan pastry hangat untuk penghuni Menara Sudirman.",
@@ -374,7 +397,7 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
 
   const storeDapur = await ensureStore(db, {
     sellerId: sellerDapur.id,
-    buildingId: apartemenKuningan.id,
+    buildingIds: [apartemenKuningan.id],
     name: "Dapur Nusantara",
     description:
       "Hidangan rumahan segar dan minuman dingin antar langsung ke unit.",
@@ -388,7 +411,7 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
 
   const storeRoti = await ensureStore(db, {
     sellerId: sellerRoti.id,
-    buildingId: menaraSudirman.id,
+    buildingIds: [menaraSudirman.id],
     name: "Roti Sore",
     description:
       "Roti panggang klasik siap santap (buka kembali besok pagi pukul 07.00).",
@@ -402,7 +425,7 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
 
   const storeMatcha = await ensureStore(db, {
     sellerId: sellerMatcha.id,
-    buildingId: apartemenKuningan.id,
+    buildingIds: [apartemenKuningan.id],
     name: "Matcha Baru",
     description:
       "Bar minuman matcha artisanal yang menunggu persetujuan Platform Admin.",
@@ -528,7 +551,7 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
     isAvailable: true,
   });
 
-  // Sample Orders across simplified workflow statuses (PENDING, CANCELLED)
+  // Sample Orders (immutable order records without status)
   const orderCodes = [
     "JRK-DEMO-0001",
     "JRK-DEMO-0002",
@@ -545,7 +568,6 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
     buyerLatitude: -6.2243,
     buyerLongitude: 106.8096,
     distanceMeters: 15,
-    status: "PENDING",
     deliveryFee: storeKopi.deliveryFee,
     lines: [
       {
@@ -567,7 +589,6 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
     buyerLatitude: -6.2245,
     buyerLongitude: 106.8094,
     distanceMeters: 25,
-    status: "CANCELLED",
     deliveryFee: storeKopi.deliveryFee,
     lines: [
       {
@@ -594,7 +615,6 @@ export async function seedDemoData(outerDb: AppDb): Promise<DemoSeedSummary> {
     buyerLatitude: -6.2216,
     buyerLongitude: 106.8325,
     distanceMeters: 20,
-    status: "PENDING",
     deliveryFee: storeDapur.deliveryFee,
     lines: [
       {

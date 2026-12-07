@@ -55,7 +55,9 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
     });
     const openStoreRes = await openApi.post("/api/seller/store", {
       data: {
-        buildingId: nearBuildingId,
+        buildingIds: [nearBuildingId],
+        latitude: -6.22,
+        longitude: 106.82,
         name: "Kopi T5 Buka",
         description: "Kopi harian gedung",
         whatsappNumber: "081255551111",
@@ -115,7 +117,9 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
     });
     const closedStoreRes = await closedApi.post("/api/seller/store", {
       data: {
-        buildingId: nearBuildingId,
+        buildingIds: [nearBuildingId],
+        latitude: -6.22,
+        longitude: 106.82,
         name: "Warung T5 Tutup",
         whatsappNumber: "081255552222",
         deliveryFee: 3000,
@@ -145,7 +149,9 @@ test.describe("Buyer QR/GPS Discovery, Geofence, Bestsellers, & Quick-Add E2E", 
     });
     await inactiveApi.post("/api/seller/store", {
       data: {
-        buildingId: nearBuildingId,
+        buildingIds: [nearBuildingId],
+        latitude: -6.22,
+        longitude: 106.82,
         name: "Kios T5 Inactive",
         whatsappNumber: "081255553333",
         deliveryFee: 0,

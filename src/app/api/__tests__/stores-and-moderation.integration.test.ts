@@ -183,7 +183,9 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
         method: "POST",
         cookie: sellerCookie,
         body: {
-          buildingId: inactiveBuilding.id,
+          buildingIds: [inactiveBuilding.id],
+          latitude: -6.24,
+          longitude: 106.83,
           name: "Warung Ani",
           whatsappNumber: "081255551111",
         },
@@ -191,13 +193,31 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
     );
     expect(badBuildingRes.status).toBe(400);
 
+    // Rejects creating Store when Seller coordinates are outside building radius -> 403
+    const outOfRangeRes = await postSellerStore(
+      jsonRequest("http://localhost/api/seller/store", {
+        method: "POST",
+        cookie: sellerCookie,
+        body: {
+          buildingIds: [activeBuilding1.id],
+          latitude: -6.23,
+          longitude: 106.82,
+          name: "Warung Ani",
+          whatsappNumber: "081255551111",
+        },
+      }),
+    );
+    expect(outOfRangeRes.status).toBe(403);
+
     // Creates Store on Active Building: default deliveryFee=0, isActive=false, isOpen=true
     const createStoreRes = await postSellerStore(
       jsonRequest("http://localhost/api/seller/store", {
         method: "POST",
         cookie: sellerCookie,
         body: {
-          buildingId: activeBuilding1.id,
+          buildingIds: [activeBuilding1.id],
+          latitude: -6.22,
+          longitude: 106.81,
           name: "Warung Ani",
           description: "Nasi uduk dan kopi gedung",
           whatsappNumber: "0812-5555-1111",
@@ -210,7 +230,9 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
     expect(createdStoreBody.store.deliveryFee).toBe(0);
     expect(createdStoreBody.store.isActive).toBe(false);
     expect(createdStoreBody.store.isOpen).toBe(true);
-    expect(createdStoreBody.store.building.id).toBe(activeBuilding1.id);
+    expect(createdStoreBody.store.buildings.map((b: { id: string }) => b.id)).toEqual([
+      activeBuilding1.id,
+    ]);
 
     // 1 Seller = 1 Store invariant: second POST returns 409
     const secondStoreRes = await postSellerStore(
@@ -218,7 +240,9 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
         method: "POST",
         cookie: sellerCookie,
         body: {
-          buildingId: activeBuilding1.id,
+          buildingIds: [activeBuilding1.id],
+          latitude: -6.22,
+          longitude: 106.81,
           name: "Warung Ani 2",
           whatsappNumber: "081255551111",
         },
@@ -247,7 +271,9 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
         method: "POST",
         cookie: sellerCookie,
         body: {
-          buildingId: activeBuilding1.id,
+          buildingIds: [activeBuilding1.id],
+          latitude: -6.22,
+          longitude: 106.81,
           name: "Kopi Budi",
           whatsappNumber: "081344445555",
         },
@@ -331,12 +357,12 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
       expect(patched.isOpen).toBe(false);
       expect(patched.isActive).toBe(false);
 
-      // Seller cannot change Building or isActive -> 403
+      // Seller cannot change Buildings or isActive -> 403
       const changeBuildingRes = await patchSellerStore(
         jsonRequest("http://localhost/api/seller/store", {
           method: "PATCH",
           cookie: sellerCookie,
-          body: { buildingId: activeBuilding2.id },
+          body: { buildingIds: [activeBuilding2.id] },
         }),
       );
       expect(changeBuildingRes.status).toBe(403);
@@ -381,7 +407,9 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
         method: "POST",
         cookie: sellerCookie,
         body: {
-          buildingId: activeBuilding1.id,
+          buildingIds: [activeBuilding1.id],
+          latitude: -6.22,
+          longitude: 106.81,
           name: "Snack Citra",
           whatsappNumber: "081200009999",
           deliveryFee: 1500,
@@ -437,7 +465,7 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
       ).toBe(403);
     }
 
-    // Platform Admin lists all Stores, activates Snack Citra, and moves Building to Tower Beta
+    // Platform Admin lists all Stores, activates Snack Citra, and assigns multiple Buildings
     const listRes = await getAdminStores(
       jsonRequest("http://localhost/api/admin/stores", {
         method: "GET",
@@ -447,7 +475,9 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
     expect(listRes.status).toBe(200);
     const listBody = await listRes.json();
     expect(listBody.stores).toHaveLength(1);
-    expect(listBody.stores[0].building.id).toBe(activeBuilding1.id);
+    expect(
+      listBody.stores[0].buildings.map((b: { id: string }) => b.id),
+    ).toEqual([activeBuilding1.id]);
     expect(listBody.stores[0].seller.email).toBe("citra@snack.id");
 
     const activateMoveRes = await patchAdminStore(
@@ -456,7 +486,7 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
         cookie: platformCookie,
         body: {
           isActive: true,
-          buildingId: activeBuilding2.id,
+          buildingIds: [activeBuilding1.id, activeBuilding2.id],
         },
       }),
       { params: Promise.resolve({ id: store.id }) },
@@ -464,9 +494,20 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
     expect(activateMoveRes.status).toBe(200);
     const moderatedStore = (await activateMoveRes.json()).store;
     expect(moderatedStore.isActive).toBe(true);
-    expect(moderatedStore.building.id).toBe(activeBuilding2.id);
+    expect(
+      moderatedStore.buildings.map((b: { id: string }) => b.id).sort(),
+    ).toEqual([activeBuilding1.id, activeBuilding2.id].sort());
 
-    // Moving to unknown or Inactive Building returns 400; unknown Store returns 404
+    const filterBetaRes = await getAdminStores(
+      jsonRequest(
+        `http://localhost/api/admin/stores?buildingId=${activeBuilding2.id}`,
+        { method: "GET", cookie: platformCookie },
+      ),
+    );
+    expect(filterBetaRes.status).toBe(200);
+    expect((await filterBetaRes.json()).stores).toHaveLength(1);
+
+    // Assigning unknown or Inactive Building returns 400; unknown Store returns 404
     const missingUuid = "00000000-0000-4000-8000-000000000000";
     expect(
       (
@@ -474,7 +515,7 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
           jsonRequest(`http://localhost/api/admin/stores/${store.id}`, {
             method: "PATCH",
             cookie: superCookie,
-            body: { buildingId: missingUuid },
+            body: { buildingIds: [missingUuid] },
           }),
           { params: Promise.resolve({ id: store.id }) },
         )
@@ -486,7 +527,7 @@ describe("Seller Onboarding, Store Setup, Uploads, & Moderation integration", ()
           jsonRequest(`http://localhost/api/admin/stores/${store.id}`, {
             method: "PATCH",
             cookie: platformCookie,
-            body: { buildingId: inactiveBuilding.id },
+            body: { buildingIds: [inactiveBuilding.id] },
           }),
           { params: Promise.resolve({ id: store.id }) },
         )

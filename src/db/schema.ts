@@ -7,6 +7,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -116,9 +117,6 @@ export const stores = pgTable(
       .notNull()
       .unique()
       .references(() => users.id, { onDelete: "cascade" }),
-    buildingId: uuid("building_id")
-      .notNull()
-      .references(() => buildings.id, { onDelete: "restrict" }),
     name: text("name").notNull(),
     description: text("description"),
     whatsappNumber: text("whatsapp_number").notNull(),
@@ -135,11 +133,31 @@ export const stores = pgTable(
   },
   (table) => [
     check("stores_delivery_fee_check", sql`${table.deliveryFee} >= 0`),
-    index("stores_building_id_idx").on(table.buildingId),
   ],
 );
 
 export type StoreRow = typeof stores.$inferSelect;
+
+export const storeBuildings = pgTable(
+  "store_buildings",
+  {
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stores.id, { onDelete: "cascade" }),
+    buildingId: uuid("building_id")
+      .notNull()
+      .references(() => buildings.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.storeId, table.buildingId] }),
+    index("store_buildings_building_id_idx").on(table.buildingId),
+  ],
+);
+
+export type StoreBuildingRow = typeof storeBuildings.$inferSelect;
 
 export const productCategories = pgTable(
   "product_categories",
@@ -203,13 +221,6 @@ export const products = pgTable(
 
 export type ProductRow = typeof products.$inferSelect;
 
-export const orderStatusEnum = pgEnum("order_status", [
-  "PENDING",
-  "CANCELLED",
-]);
-
-export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
-
 export const orders = pgTable(
   "orders",
   {
@@ -227,7 +238,6 @@ export const orders = pgTable(
     buyerLatitude: doublePrecision("buyer_latitude").notNull(),
     buyerLongitude: doublePrecision("buyer_longitude").notNull(),
     distanceMeters: integer("distance_meters").notNull(),
-    status: orderStatusEnum("status").notNull().default("PENDING"),
     subtotal: integer("subtotal").notNull(),
     deliveryFee: integer("delivery_fee").notNull(),
     total: integer("total").notNull(),
@@ -243,7 +253,7 @@ export const orders = pgTable(
     check("orders_delivery_fee_check", sql`${table.deliveryFee} >= 0`),
     check("orders_total_check", sql`${table.total} >= 0`),
     check("orders_distance_check", sql`${table.distanceMeters} >= 0`),
-    index("orders_store_status_idx").on(table.storeId, table.status),
+    index("orders_store_created_at_idx").on(table.storeId, table.createdAt),
     index("orders_building_id_idx").on(table.buildingId),
   ],
 );

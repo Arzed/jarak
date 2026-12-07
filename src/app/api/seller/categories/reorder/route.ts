@@ -54,7 +54,7 @@ export async function PATCH(request: Request) {
 
   invalidateCatalogPublicCache({
     storeId: auth.store.id,
-    buildingId: auth.store.buildingId,
+    buildingIds: auth.buildingIds,
   });
   const categories = await listStoreCategories(auth.db, auth.store.id);
   return NextResponse.json({ categories });

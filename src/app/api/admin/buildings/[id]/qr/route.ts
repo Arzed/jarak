@@ -51,7 +51,7 @@ export async function GET(
   const format = formatParsed.data;
   const contentDisposition = inline
     ? "inline"
-    : `attachment; filename="jarak-qr-${building.slug}.${format}"`;
+    : `attachment; filename="menucepat-qr-${building.slug}.${format}"`;
 
   if (format === "svg") {
     const svg = await generateBuildingQrSvg(targetUrl);

@@ -1,10 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { buildings, stores } from "@/db/schema";
+import { buildings, storeBuildings, stores } from "@/db/schema";
 import { isUniqueViolation, requireSeller } from "@/lib/auth/guards";
 import { invalidateStorePublicCache } from "@/lib/cache/public-cache";
+import { evaluateBuildingGeofence } from "@/lib/geo/haversine";
 import { parseJsonBody } from "@/lib/http";
-import { findSellerStoreWithBuilding } from "@/lib/stores/queries";
+import { findSellerStoreWithBuildings } from "@/lib/stores/queries";
 import {
   createStoreSchema,
   updateSellerStoreSchema,
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   const auth = await requireSeller(request);
   if (!auth.ok) return auth.response;
 
-  const store = await findSellerStoreWithBuilding(auth.db, auth.user.id);
+  const store = await findSellerStoreWithBuildings(auth.db, auth.user.id);
   return NextResponse.json({ store });
 }
 
@@ -42,56 +43,96 @@ export async function POST(request: Request) {
     );
   }
 
-  const [targetBuilding] = await auth.db
+  const targetBuildings = await auth.db
     .select({
       id: buildings.id,
       name: buildings.name,
       slug: buildings.slug,
       address: buildings.address,
+      latitude: buildings.latitude,
+      longitude: buildings.longitude,
+      radiusMeters: buildings.radiusMeters,
       isActive: buildings.isActive,
     })
     .from(buildings)
     .where(
       and(
-        eq(buildings.id, body.data.buildingId),
+        inArray(buildings.id, body.data.buildingIds),
         eq(buildings.isActive, true),
       ),
-    )
-    .limit(1);
+    );
 
-  if (!targetBuilding) {
+  if (targetBuildings.length !== body.data.buildingIds.length) {
     return NextResponse.json(
-      { error: "Gedung tidak ditemukan atau sedang nonaktif" },
+      { error: "Salah satu gedung tidak ditemukan atau sedang nonaktif" },
       { status: 400 },
     );
   }
 
-  try {
-    const [created] = await auth.db
-      .insert(stores)
-      .values({
-        sellerId: auth.user.id,
-        buildingId: targetBuilding.id,
-        name: body.data.name,
-        description: body.data.description ?? null,
-        whatsappNumber: body.data.whatsappNumber,
-        logoUrl: body.data.logoUrl ?? null,
-        deliveryFee: body.data.deliveryFee,
-        isActive: false,
-        isOpen: true,
-      })
-      .returning();
+  const sellerCoords = {
+    latitude: body.data.latitude,
+    longitude: body.data.longitude,
+  };
+  for (const building of targetBuildings) {
+    const geofence = evaluateBuildingGeofence(sellerCoords, building);
+    if (!geofence.withinRadius) {
+      return NextResponse.json(
+        {
+          error: `Lokasi Anda (${geofence.distanceMeters} m) berada di luar radius ${building.name} (${building.radiusMeters} m)`,
+          geofence,
+        },
+        { status: 403 },
+      );
+    }
+  }
 
+  try {
+    const created = await auth.db.transaction(async (tx) => {
+      const [insertedStore] = await tx
+        .insert(stores)
+        .values({
+          sellerId: auth.user.id,
+          name: body.data.name,
+          description: body.data.description ?? null,
+          whatsappNumber: body.data.whatsappNumber,
+          logoUrl: body.data.logoUrl ?? null,
+          deliveryFee: body.data.deliveryFee,
+          isActive: false,
+          isOpen: true,
+        })
+        .returning();
+
+      await tx.insert(storeBuildings).values(
+        targetBuildings.map((building) => ({
+          storeId: insertedStore.id,
+          buildingId: building.id,
+        })),
+      );
+
+      return insertedStore;
+    });
+
+    const buildingIds = targetBuildings.map((b) => b.id);
     invalidateStorePublicCache({
       storeId: created.id,
-      buildingId: targetBuilding.id,
+      buildingIds,
     });
+
+    const sortedSummaries = [...targetBuildings]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((b) => ({
+        id: b.id,
+        name: b.name,
+        slug: b.slug,
+        address: b.address,
+        isActive: b.isActive,
+      }));
 
     return NextResponse.json(
       {
         store: {
           ...created,
-          building: targetBuilding,
+          buildings: sortedSummaries,
         },
       },
       { status: 201 },
@@ -123,7 +164,11 @@ export async function PATCH(request: Request) {
 
   if (rawBody && typeof rawBody === "object") {
     const record = rawBody as Record<string, unknown>;
-    if ("buildingId" in record || "isActive" in record) {
+    if (
+      "buildingId" in record ||
+      "buildingIds" in record ||
+      "isActive" in record
+    ) {
       return NextResponse.json(
         {
           error:
@@ -180,10 +225,10 @@ export async function PATCH(request: Request) {
     .set(updateFields)
     .where(eq(stores.id, existingStore.id));
 
-  const updated = await findSellerStoreWithBuilding(auth.db, auth.user.id);
+  const updated = await findSellerStoreWithBuildings(auth.db, auth.user.id);
   invalidateStorePublicCache({
     storeId: existingStore.id,
-    buildingId: updated?.buildingId,
+    buildingIds: updated?.buildings.map((b) => b.id),
   });
 
   return NextResponse.json({ store: updated });

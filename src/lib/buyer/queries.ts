@@ -1,10 +1,11 @@
-import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getDb, type AppDb } from "@/db";
 import {
   buildings,
   orderItems,
   orders,
   products,
+  storeBuildings,
   stores,
 } from "@/db/schema";
 import { filterCatalogProducts } from "@/lib/buyer/filters";
@@ -82,20 +83,21 @@ export async function listPublicActiveBuildings(
 
   const countRows = await db
     .select({
-      buildingId: stores.buildingId,
+      buildingId: storeBuildings.buildingId,
       count: sql<number>`count(*)::int`,
     })
-    .from(stores)
+    .from(storeBuildings)
+    .innerJoin(stores, eq(storeBuildings.storeId, stores.id))
     .where(
       and(
         eq(stores.isActive, true),
         inArray(
-          stores.buildingId,
+          storeBuildings.buildingId,
           buildingRows.map((b) => b.id),
         ),
       ),
     )
-    .groupBy(stores.buildingId);
+    .groupBy(storeBuildings.buildingId);
 
   const countByBuilding = new Map(
     countRows.map((row) => [row.buildingId, Number(row.count)]),
@@ -129,8 +131,14 @@ export async function getPublicBuildingBySlug(
 
   const [storeCount] = await db
     .select({ count: sql<number>`count(*)::int` })
-    .from(stores)
-    .where(and(eq(stores.buildingId, building.id), eq(stores.isActive, true)));
+    .from(storeBuildings)
+    .innerJoin(stores, eq(storeBuildings.storeId, stores.id))
+    .where(
+      and(
+        eq(storeBuildings.buildingId, building.id),
+        eq(stores.isActive, true),
+      ),
+    );
 
   return {
     ...building,
@@ -146,7 +154,7 @@ export async function listPublicBuildingStores(
   const storeRows = await db
     .select({
       id: stores.id,
-      buildingId: stores.buildingId,
+      buildingId: storeBuildings.buildingId,
       name: stores.name,
       description: stores.description,
       whatsappNumber: stores.whatsappNumber,
@@ -155,7 +163,13 @@ export async function listPublicBuildingStores(
       isOpen: stores.isOpen,
     })
     .from(stores)
-    .where(and(eq(stores.buildingId, buildingId), eq(stores.isActive, true)))
+    .innerJoin(storeBuildings, eq(storeBuildings.storeId, stores.id))
+    .where(
+      and(
+        eq(storeBuildings.buildingId, buildingId),
+        eq(stores.isActive, true),
+      ),
+    )
     .orderBy(desc(stores.isOpen), asc(stores.name));
 
   if (storeRows.length === 0) return [];
@@ -189,7 +203,6 @@ export async function listPublicBuildingStores(
       .where(
         and(
           inArray(orders.storeId, storeIds),
-          ne(orders.status, "CANCELLED"),
           isNotNull(orderItems.productId),
         ),
       )
@@ -286,7 +299,7 @@ export async function getPublicStoreCatalog(
   const [store] = await db
     .select({
       id: stores.id,
-      buildingId: stores.buildingId,
+      buildingId: storeBuildings.buildingId,
       name: stores.name,
       description: stores.description,
       whatsappNumber: stores.whatsappNumber,
@@ -295,10 +308,11 @@ export async function getPublicStoreCatalog(
       isOpen: stores.isOpen,
     })
     .from(stores)
+    .innerJoin(storeBuildings, eq(storeBuildings.storeId, stores.id))
     .where(
       and(
         eq(stores.id, storeId),
-        eq(stores.buildingId, building.id),
+        eq(storeBuildings.buildingId, building.id),
         eq(stores.isActive, true),
       ),
     )

@@ -114,7 +114,10 @@ export function StoresManager({
   const filteredStores = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return storeList.filter((store) => {
-      if (buildingFilter !== "ALL" && store.buildingId !== buildingFilter) {
+      if (
+        buildingFilter !== "ALL" &&
+        !store.buildings.some((b) => b.id === buildingFilter)
+      ) {
         return false;
       }
       if (statusFilter === "ACTIVE" && !store.isActive) return false;
@@ -122,7 +125,7 @@ export function StoresManager({
       if (!q) return true;
       return (
         store.name.toLowerCase().includes(q) ||
-        store.building.name.toLowerCase().includes(q) ||
+        store.buildings.some((b) => b.name.toLowerCase().includes(q)) ||
         store.seller.name.toLowerCase().includes(q) ||
         (store.seller.email?.toLowerCase().includes(q) ?? false)
       );
@@ -292,10 +295,20 @@ export function StoresManager({
                     </CardHeader>
                     <CardContent className="flex flex-col gap-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="secondary">
-                          <Building2Icon data-icon="inline-start" />
-                          <span>{store.building.name}</span>
-                        </Badge>
+                        {store.buildings.map((building) => (
+                          <Badge
+                            key={building.id}
+                            variant={
+                              building.isActive ? "secondary" : "destructive"
+                            }
+                          >
+                            <Building2Icon data-icon="inline-start" />
+                            <span>
+                              {building.name}
+                              {building.isActive ? "" : " (Nonaktif)"}
+                            </span>
+                          </Badge>
+                        ))}
                         <Badge variant="outline">
                           {store.isOpen ? "Buka" : "Tutup"}
                         </Badge>
@@ -350,9 +363,21 @@ export function StoresManager({
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="secondary">
-                            {store.building.name}
-                          </Badge>
+                          <div className="flex flex-wrap gap-1.5">
+                            {store.buildings.map((building) => (
+                              <Badge
+                                key={building.id}
+                                variant={
+                                  building.isActive
+                                    ? "secondary"
+                                    : "destructive"
+                                }
+                              >
+                                {building.name}
+                                {building.isActive ? "" : " (Nonaktif)"}
+                              </Badge>
+                            ))}
+                          </div>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">

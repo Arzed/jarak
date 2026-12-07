@@ -57,7 +57,7 @@ export async function POST(request: Request) {
 
   invalidateCatalogPublicCache({
     storeId: auth.store.id,
-    buildingId: auth.store.buildingId,
+    buildingIds: auth.buildingIds,
   });
 
   return NextResponse.json({ product: created }, { status: 201 });

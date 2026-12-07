@@ -67,7 +67,7 @@ export function BuildingQrDialog({
             >
               <a
                 href={`/api/admin/buildings/${building.id}/qr?format=svg`}
-                download={`jarak-qr-${building.slug}.svg`}
+                download={`menucepat-qr-${building.slug}.svg`}
               >
                 <DownloadIcon data-icon="inline-start" />
                 <span>Unduh SVG</span>
@@ -77,7 +77,7 @@ export function BuildingQrDialog({
             <Button asChild className="min-h-10 w-full sm:w-auto">
               <a
                 href={`/api/admin/buildings/${building.id}/qr?format=png`}
-                download={`jarak-qr-${building.slug}.png`}
+                download={`menucepat-qr-${building.slug}.png`}
               >
                 <DownloadIcon data-icon="inline-start" />
                 <span>Unduh PNG</span>

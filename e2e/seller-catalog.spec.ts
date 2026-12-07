@@ -47,7 +47,9 @@ test.describe("Seller Store Catalog Management E2E", () => {
     expect(regA.status()).toBe(201);
     const storeARes = await sellerAApi.post("/api/seller/store", {
       data: {
-        buildingId,
+        buildingIds: [buildingId],
+        latitude: -6.21,
+        longitude: 106.83,
         name: "Kopi T4 A",
         whatsappNumber: "081288881111",
         deliveryFee: 2000,
@@ -69,7 +71,9 @@ test.describe("Seller Store Catalog Management E2E", () => {
     expect(regB.status()).toBe(201);
     const storeBRes = await sellerBApi.post("/api/seller/store", {
       data: {
-        buildingId,
+        buildingIds: [buildingId],
+        latitude: -6.21,
+        longitude: 106.83,
         name: "Warung T4 B",
         whatsappNumber: "081288882222",
         deliveryFee: 3000,

@@ -114,7 +114,7 @@ export function SellerRegisterForm() {
       <CardHeader>
         <CardTitle>Daftar Akun Penjual</CardTitle>
         <CardDescription>
-          Buat akun untuk menyiapkan warung Anda di salah satu gedung jarak.id.
+          Buat akun untuk menyiapkan warung Anda di gedung menucepat.
         </CardDescription>
       </CardHeader>
 

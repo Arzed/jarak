@@ -1,6 +1,30 @@
-import { and, desc, eq, ilike, or, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  ilike,
+  inArray,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import type { AppDb } from "@/db";
-import { buildings, safeUserColumns, stores, users } from "@/db/schema";
+import {
+  buildings,
+  safeUserColumns,
+  storeBuildings,
+  stores,
+  users,
+} from "@/db/schema";
+
+export interface BuildingSummary {
+  id: string;
+  name: string;
+  slug: string;
+  address: string;
+  isActive: boolean;
+}
 
 const buildingSummaryColumns = {
   id: buildings.id,
@@ -10,24 +34,51 @@ const buildingSummaryColumns = {
   isActive: buildings.isActive,
 } as const;
 
-export async function findSellerStoreWithBuilding(
+export async function queryBuildingsByStoreIds(
+  db: AppDb,
+  storeIds: string[],
+): Promise<Map<string, BuildingSummary[]>> {
+  const result = new Map<string, BuildingSummary[]>();
+  if (storeIds.length === 0) return result;
+
+  const rows = await db
+    .select({
+      storeId: storeBuildings.storeId,
+      building: buildingSummaryColumns,
+    })
+    .from(storeBuildings)
+    .innerJoin(buildings, eq(storeBuildings.buildingId, buildings.id))
+    .where(inArray(storeBuildings.storeId, storeIds))
+    .orderBy(asc(buildings.name));
+
+  for (const row of rows) {
+    const existing = result.get(row.storeId);
+    if (existing) {
+      existing.push(row.building);
+    } else {
+      result.set(row.storeId, [row.building]);
+    }
+  }
+
+  return result;
+}
+
+export async function findSellerStoreWithBuildings(
   db: AppDb,
   sellerId: string,
 ) {
-  const [row] = await db
-    .select({
-      store: stores,
-      building: buildingSummaryColumns,
-    })
+  const [store] = await db
+    .select()
     .from(stores)
-    .innerJoin(buildings, eq(stores.buildingId, buildings.id))
     .where(eq(stores.sellerId, sellerId))
     .limit(1);
 
-  if (!row) return null;
+  if (!store) return null;
+
+  const buildingsMap = await queryBuildingsByStoreIds(db, [store.id]);
   return {
-    ...row.store,
-    building: row.building,
+    ...store,
+    buildings: buildingsMap.get(store.id) ?? [],
   };
 }
 
@@ -39,19 +90,24 @@ async function queryStoresWithDetails(
   const baseQuery = db
     .select({
       store: stores,
-      building: buildingSummaryColumns,
       seller: safeUserColumns,
     })
     .from(stores)
-    .innerJoin(buildings, eq(stores.buildingId, buildings.id))
     .innerJoin(users, eq(stores.sellerId, users.id))
     .where(whereClause)
     .orderBy(desc(stores.createdAt));
 
   const rows = limit ? await baseQuery.limit(limit) : await baseQuery;
+  if (rows.length === 0) return [];
+
+  const buildingsMap = await queryBuildingsByStoreIds(
+    db,
+    rows.map((row) => row.store.id),
+  );
+
   return rows.map((row) => ({
     ...row.store,
-    building: row.building,
+    buildings: buildingsMap.get(row.store.id) ?? [],
     seller: row.seller,
   }));
 }
@@ -66,7 +122,19 @@ export async function listStoresWithDetails(
 ) {
   const conditions: SQL[] = [];
   if (filters.buildingId) {
-    conditions.push(eq(stores.buildingId, filters.buildingId));
+    conditions.push(
+      exists(
+        db
+          .select({ id: storeBuildings.storeId })
+          .from(storeBuildings)
+          .where(
+            and(
+              eq(storeBuildings.storeId, stores.id),
+              eq(storeBuildings.buildingId, filters.buildingId),
+            ),
+          ),
+      ),
+    );
   }
   if (filters.status === "active") {
     conditions.push(eq(stores.isActive, true));
@@ -77,8 +145,19 @@ export async function listStoresWithDetails(
     const pattern = `%${filters.q}%`;
     const searchCond = or(
       ilike(stores.name, pattern),
-      ilike(buildings.name, pattern),
       ilike(users.name, pattern),
+      exists(
+        db
+          .select({ id: storeBuildings.storeId })
+          .from(storeBuildings)
+          .innerJoin(buildings, eq(storeBuildings.buildingId, buildings.id))
+          .where(
+            and(
+              eq(storeBuildings.storeId, stores.id),
+              ilike(buildings.name, pattern),
+            ),
+          ),
+      ),
     );
     if (searchCond) conditions.push(searchCond);
   }

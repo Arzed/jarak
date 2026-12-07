@@ -102,11 +102,15 @@ export function invalidateBuildingPublicCache(slugs?: string | string[]): void {
 
 export function invalidateStorePublicCache(options?: {
   storeId?: string;
-  buildingId?: string;
+  buildingIds?: string[];
 }): void {
   const tags: string[] = [PUBLIC_CACHE_TAGS.buildings];
-  if (options?.buildingId) {
-    tags.push(PUBLIC_CACHE_TAGS.buildingStores(options.buildingId));
+  if (options?.buildingIds && options.buildingIds.length > 0) {
+    for (const buildingId of options.buildingIds) {
+      if (buildingId) {
+        tags.push(PUBLIC_CACHE_TAGS.buildingStores(buildingId));
+      }
+    }
   } else {
     tags.push(PUBLIC_CACHE_TAGS.stores);
   }
@@ -120,16 +124,23 @@ export function invalidateStorePublicCache(options?: {
 
 export function invalidateCatalogPublicCache(options: {
   storeId: string;
-  buildingId: string;
+  buildingIds: string[];
 }): void {
   invalidatePublicTags([
     PUBLIC_CACHE_TAGS.storeCatalog(options.storeId),
-    PUBLIC_CACHE_TAGS.buildingStores(options.buildingId),
+    ...options.buildingIds.map((buildingId) =>
+      PUBLIC_CACHE_TAGS.buildingStores(buildingId),
+    ),
   ]);
 }
 
 export function invalidateBestsellerPublicCache(options: {
-  buildingId: string;
+  buildingIds: string[];
 }): void {
-  invalidatePublicTags([PUBLIC_CACHE_TAGS.buildingStores(options.buildingId)]);
+  if (options.buildingIds.length === 0) return;
+  invalidatePublicTags(
+    options.buildingIds.map((buildingId) =>
+      PUBLIC_CACHE_TAGS.buildingStores(buildingId),
+    ),
+  );
 }

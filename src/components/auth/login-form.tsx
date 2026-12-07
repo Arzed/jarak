@@ -108,7 +108,7 @@ export function LoginForm() {
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle>Masuk ke jarak.id</CardTitle>
+        <CardTitle>Masuk ke menucepat</CardTitle>
         <CardDescription>
           Gunakan email atau nomor HP yang terdaftar beserta kata sandi Anda.
         </CardDescription>

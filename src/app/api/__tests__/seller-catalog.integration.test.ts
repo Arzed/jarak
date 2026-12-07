@@ -113,7 +113,9 @@ describe("Seller Store Catalog Management (Category & Product) integration", () 
         method: "POST",
         cookie: sellerACookie,
         body: {
-          buildingId: building.id,
+          buildingIds: [building.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Kopi A",
           whatsappNumber: "081234567890",
           deliveryFee: 2000,
@@ -141,7 +143,9 @@ describe("Seller Store Catalog Management (Category & Product) integration", () 
         method: "POST",
         cookie: sellerBCookie,
         body: {
-          buildingId: building.id,
+          buildingIds: [building.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Warung B",
           whatsappNumber: "081234567891",
           deliveryFee: 3000,

@@ -120,7 +120,7 @@ test.describe("Building Management & QR Code E2E", () => {
       opsPage.waitForEvent("download"),
       qrDialog.getByRole("link", { name: "Unduh PNG" }).click(),
     ]);
-    expect(pngDownload.suggestedFilename()).toBe("jarak-qr-menara-sudirman.png");
+    expect(pngDownload.suggestedFilename()).toBe("menucepat-qr-menara-sudirman.png");
     const pngPath = await pngDownload.path();
     expect(pngPath).toBeTruthy();
     const pngBytes = await fs.readFile(pngPath!);
@@ -130,7 +130,7 @@ test.describe("Building Management & QR Code E2E", () => {
       opsPage.waitForEvent("download"),
       qrDialog.getByRole("link", { name: "Unduh SVG" }).click(),
     ]);
-    expect(svgDownload.suggestedFilename()).toBe("jarak-qr-menara-sudirman.svg");
+    expect(svgDownload.suggestedFilename()).toBe("menucepat-qr-menara-sudirman.svg");
     const svgPath = await svgDownload.path();
     expect(svgPath).toBeTruthy();
     const svgContent = await fs.readFile(svgPath!, "utf8");

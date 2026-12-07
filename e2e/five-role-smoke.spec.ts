@@ -6,8 +6,10 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
   }) => {
     test.setTimeout(90_000);
     const contexts: BrowserContext[] = [];
-    async function newManagedContext() {
-      const ctx = await browser.newContext();
+    async function newManagedContext(
+      options?: Parameters<typeof browser.newContext>[0],
+    ) {
+      const ctx = await browser.newContext(options);
       contexts.push(ctx);
       return ctx;
     }
@@ -70,8 +72,11 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
         opsPage.getByRole("table").getByText("Tower Smoke T9"),
       ).toBeVisible();
 
-      // 3. Seller registers -> creates Store -> Platform Admin activates Store
-      const sellerCtx = await newManagedContext();
+      // 3. Seller registers (GPS near Tower Smoke T9) -> creates Store -> Platform Admin activates Store
+      const sellerCtx = await newManagedContext({
+        permissions: ["geolocation"],
+        geolocation: { latitude: -6.2244, longitude: 106.8095 },
+      });
       const sellerPage = await sellerCtx.newPage();
       await sellerPage.goto("/register/seller");
       await sellerPage.getByLabel("Nama Lengkap").fill("Seller Smoke T9");
@@ -82,12 +87,14 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
         .click();
       await expect(sellerPage).toHaveURL(/\/seller$/);
 
-      await sellerPage
-        .getByRole("combobox", { name: "Gedung Tempat Beroperasi" })
-        .click();
-      await sellerPage
-        .getByRole("option", { name: "Tower Smoke T9" })
-        .click();
+      const smokeBuildingCheckbox = sellerPage.getByRole("checkbox", {
+        name: /Tower Smoke T9/,
+      });
+      await expect(smokeBuildingCheckbox).toBeVisible();
+      await expect(
+        sellerPage.getByRole("button", { name: /Simulasi/ }),
+      ).toHaveCount(0);
+      await smokeBuildingCheckbox.check();
       await sellerPage.getByLabel("Nama Warung").fill("Kopi Smoke T9");
       await sellerPage.getByLabel("Nomor WhatsApp").fill("081900000109");
       await sellerPage.getByLabel("Ongkir (Rp)").fill("2000");
@@ -214,16 +221,16 @@ test.describe("4-Role End-to-End Platform Smoke Test", () => {
       const bgOrderRes = await bgOrderPromise;
       expect(bgOrderRes.status()).toBe(201);
 
-      // 5. Seller sees Buyer Order on /seller/orders without payment switch or completion action
+      // 5. Seller sees read-only Buyer Order on /seller/orders without status or cancel action
       await sellerPage.goto("/seller/orders");
       const sellerOrderCard = sellerPage.locator('[data-slot="card"]', {
         hasText: orderCode,
       });
       await expect(sellerOrderCard).toBeVisible();
-      await expect(
-        sellerOrderCard.getByText("Tercatat", { exact: true }),
-      ).toBeVisible();
       await expect(sellerOrderCard.getByRole("switch")).toHaveCount(0);
+      await expect(
+        sellerOrderCard.getByRole("button", { name: "Batalkan" }),
+      ).toHaveCount(0);
       await expect(
         sellerOrderCard.getByRole("button", { name: "Selesaikan Pesanan" }),
       ).toHaveCount(0);

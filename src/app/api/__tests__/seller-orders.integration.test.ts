@@ -6,10 +6,8 @@ import { POST as postAdminUser } from "@/app/api/admin/users/route";
 import { POST as postLogin } from "@/app/api/auth/login/route";
 import { POST as postRegisterSeller } from "@/app/api/auth/register-seller/route";
 import { POST as postPublicOrder } from "@/app/api/public/orders/route";
-import {
-  GET as getSellerOrderById,
-  PATCH as patchSellerOrderById,
-} from "@/app/api/seller/orders/[id]/route";
+import * as sellerOrderByIdRoute from "@/app/api/seller/orders/[id]/route";
+import { GET as getSellerOrderById } from "@/app/api/seller/orders/[id]/route";
 import { GET as getSellerOrders } from "@/app/api/seller/orders/route";
 import { POST as postProduct } from "@/app/api/seller/products/route";
 import { POST as postSellerStore } from "@/app/api/seller/store/route";
@@ -81,6 +79,7 @@ describe("Seller Order Dashboard & Simplified Order Lifecycle API integration", 
     const building = (await buildingRes.json()).building as {
       id: string;
       slug: string;
+      name: string;
     };
 
     // Seller A + Store A
@@ -100,7 +99,9 @@ describe("Seller Order Dashboard & Simplified Order Lifecycle API integration", 
         method: "POST",
         cookie: sellerACookie,
         body: {
-          buildingId: building.id,
+          buildingIds: [building.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Kopi T7",
           whatsappNumber: "081277771111",
           deliveryFee: 2000,
@@ -143,7 +144,9 @@ describe("Seller Order Dashboard & Simplified Order Lifecycle API integration", 
         method: "POST",
         cookie: sellerBCookie,
         body: {
-          buildingId: building.id,
+          buildingIds: [building.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Warung T7",
           whatsappNumber: "081277772222",
           deliveryFee: 1000,
@@ -226,144 +229,55 @@ describe("Seller Order Dashboard & Simplified Order Lifecycle API integration", 
     return (await res.json()).order as {
       id: string;
       orderCode: string;
-      status: string;
     };
   }
 
-  it("Slice 1: allows only PENDING -> CANCELLED, rejects legacy/COMPLETED statuses and paymentStatus payloads", async () => {
+  it("Slice 1: keeps /api/seller/orders/[id] read-only (no PATCH) and omits status/paymentStatus", async () => {
     const { building, sellerACookie, storeA, prodKopi } =
       await setupOrderActors();
+
+    expect("PATCH" in sellerOrderByIdRoute).toBe(false);
 
     const order1 = await placeOrder({
       buildingSlug: building.slug,
       storeId: storeA.id,
       productId: prodKopi.id,
-      buyerName: "Ghost Buyer",
+      buyerName: "Order Buyer",
     });
 
-    // Reject removed statuses (400 validation error)
-    for (const removedStatus of ["PREPARING", "READY", "DELIVERING", "COMPLETED"]) {
-      expect(
-        (
-          await patchSellerOrderById(
-            jsonRequest(`http://localhost/api/seller/orders/${order1.id}`, {
-              method: "PATCH",
-              cookie: sellerACookie,
-              body: { status: removedStatus },
-            }),
-            { params: Promise.resolve({ id: order1.id }) },
-          )
-        ).status,
-      ).toBe(400);
-    }
-
-    // Reject removed paymentStatus payload (400 validation error)
-    expect(
-      (
-        await patchSellerOrderById(
-          jsonRequest(`http://localhost/api/seller/orders/${order1.id}`, {
-            method: "PATCH",
-            cookie: sellerACookie,
-            body: { paymentStatus: "PAID" },
-          }),
-          { params: Promise.resolve({ id: order1.id }) },
-        )
-      ).status,
-    ).toBe(400);
-
-    // Valid cancellation: PENDING -> CANCELLED, without paymentStatus in response
-    const cancelRes = await patchSellerOrderById(
-      jsonRequest(`http://localhost/api/seller/orders/${order1.id}`, {
-        method: "PATCH",
+    const listRes = await getSellerOrders(
+      jsonRequest("http://localhost/api/seller/orders", {
+        method: "GET",
         cookie: sellerACookie,
-        body: { status: "CANCELLED" },
+      }),
+    );
+    expect(listRes.status).toBe(200);
+    const listBody = (await listRes.json()) as {
+      orders: Array<{ id: string; [key: string]: unknown }>;
+      storeIsActive: boolean;
+      buildings: Array<{ id: string; name: string; isActive: boolean }>;
+    };
+    expect(listBody.orders.map((o) => o.id)).toEqual([order1.id]);
+    expect("status" in listBody.orders[0]).toBe(false);
+    expect("paymentStatus" in listBody.orders[0]).toBe(false);
+    expect("counts" in listBody).toBe(false);
+    expect(listBody.buildings).toEqual([
+      { id: building.id, name: building.name, isActive: true },
+    ]);
+
+    const detailRes = await getSellerOrderById(
+      jsonRequest(`http://localhost/api/seller/orders/${order1.id}`, {
+        method: "GET",
+        cookie: sellerACookie,
       }),
       { params: Promise.resolve({ id: order1.id }) },
     );
-    expect(cancelRes.status).toBe(200);
-    const cancelBody = (await cancelRes.json()) as {
-      order: { status: string; [key: string]: unknown };
-    };
-    expect(cancelBody.order.status).toBe("CANCELLED");
-    expect("paymentStatus" in cancelBody.order).toBe(false);
-  });
-
-  it("Slice 2: lists and filters Seller Orders by PENDING/CANCELLED and returns detail without paymentStatus", async () => {
-    const { building, sellerACookie, storeA, prodKopi } =
-      await setupOrderActors();
-
-    const pendingOrder = await placeOrder({
-      buildingSlug: building.slug,
-      storeId: storeA.id,
-      productId: prodKopi.id,
-    });
-    const cancelledOrder = await placeOrder({
-      buildingSlug: building.slug,
-      storeId: storeA.id,
-      productId: prodKopi.id,
-      buyerName: "Batal Buyer",
-    });
-    await patchSellerOrderById(
-      jsonRequest(`http://localhost/api/seller/orders/${cancelledOrder.id}`, {
-        method: "PATCH",
-        cookie: sellerACookie,
-        body: { status: "CANCELLED" },
-      }),
-      { params: Promise.resolve({ id: cancelledOrder.id }) },
-    );
-
-    const listPending = await getSellerOrders(
-      jsonRequest("http://localhost/api/seller/orders?status=PENDING", {
-        method: "GET",
-        cookie: sellerACookie,
-      }),
-    );
-    expect(listPending.status).toBe(200);
-    const listBody = (await listPending.json()) as {
-      orders: Array<{ id: string; status: string; [key: string]: unknown }>;
-      counts: Record<string, number>;
-    };
-    expect(listBody.orders.map((o) => o.id)).toEqual([pendingOrder.id]);
-    expect("paymentStatus" in listBody.orders[0]).toBe(false);
-    expect(listBody.counts).toEqual({ PENDING: 1, CANCELLED: 1 });
-
-    const listCancelled = await getSellerOrders(
-      jsonRequest("http://localhost/api/seller/orders?status=CANCELLED", {
-        method: "GET",
-        cookie: sellerACookie,
-      }),
-    );
-    expect(listCancelled.status).toBe(200);
-    const cancelledListBody = (await listCancelled.json()) as {
-      orders: Array<{ id: string; status: string }>;
-    };
-    expect(cancelledListBody.orders.map((o) => o.id)).toEqual([
-      cancelledOrder.id,
-    ]);
-
-    expect(
-      (
-        await getSellerOrders(
-          jsonRequest("http://localhost/api/seller/orders?status=COMPLETED", {
-            method: "GET",
-            cookie: sellerACookie,
-          }),
-        )
-      ).status,
-    ).toBe(400);
-
-    const detailRes = await getSellerOrderById(
-      jsonRequest(`http://localhost/api/seller/orders/${pendingOrder.id}`, {
-        method: "GET",
-        cookie: sellerACookie,
-      }),
-      { params: Promise.resolve({ id: pendingOrder.id }) },
-    );
     expect(detailRes.status).toBe(200);
     const detailBody = (await detailRes.json()) as {
-      order: { status: string; [key: string]: unknown };
+      order: { id: string; [key: string]: unknown };
     };
-    expect(detailBody.order.status).toBe("PENDING");
+    expect(detailBody.order.id).toBe(order1.id);
+    expect("status" in detailBody.order).toBe(false);
     expect("paymentStatus" in detailBody.order).toBe(false);
   });
 
@@ -438,26 +352,13 @@ describe("Seller Order Dashboard & Simplified Order Lifecycle API integration", 
     ).json()) as { orders: Array<{ id: string }> };
     expect(listA.orders.map((o) => o.id)).toEqual([orderA.id]);
 
-    // Seller B cannot GET or PATCH Seller A's Order -> 404
+    // Seller B cannot GET Seller A's Order -> 404
     expect(
       (
         await getSellerOrderById(
           jsonRequest(`http://localhost/api/seller/orders/${orderA.id}`, {
             method: "GET",
             cookie: sellerBCookie,
-          }),
-          { params: Promise.resolve({ id: orderA.id }) },
-        )
-      ).status,
-    ).toBe(404);
-
-    expect(
-      (
-        await patchSellerOrderById(
-          jsonRequest(`http://localhost/api/seller/orders/${orderA.id}`, {
-            method: "PATCH",
-            cookie: sellerBCookie,
-            body: { status: "CANCELLED" },
           }),
           { params: Promise.resolve({ id: orderA.id }) },
         )
@@ -528,7 +429,7 @@ describe("Seller Order Dashboard & Simplified Order Lifecycle API integration", 
     );
     expect(blockedNewOrder.status).toBe(404);
 
-    // Seller STILL sees the in-flight Order and can cancel it if needed
+    // Seller STILL sees the historical Order and building status when deactivated
     const listRes = await getSellerOrders(
       jsonRequest("http://localhost/api/seller/orders", {
         method: "GET",
@@ -542,32 +443,14 @@ describe("Seller Order Dashboard & Simplified Order Lifecycle API integration", 
         storeIsActive: boolean;
         buildingIsActive: boolean;
       }>;
+      storeIsActive: boolean;
+      buildings: Array<{ id: string; isActive: boolean }>;
     };
     expect(listData.orders).toHaveLength(1);
+    expect(listData.orders[0].id).toBe(inFlightOrder.id);
     expect(listData.orders[0].storeIsActive).toBe(false);
     expect(listData.orders[0].buildingIsActive).toBe(false);
-
-    const cancelRes = await patchSellerOrderById(
-      jsonRequest(`http://localhost/api/seller/orders/${inFlightOrder.id}`, {
-        method: "PATCH",
-        cookie: sellerACookie,
-        body: { status: "CANCELLED" },
-      }),
-      { params: Promise.resolve({ id: inFlightOrder.id }) },
-    );
-    expect(cancelRes.status).toBe(200);
-
-    const finalOrder = (await (
-      await getSellerOrderById(
-        jsonRequest(`http://localhost/api/seller/orders/${inFlightOrder.id}`, {
-          method: "GET",
-          cookie: sellerACookie,
-        }),
-        { params: Promise.resolve({ id: inFlightOrder.id }) },
-      )
-    ).json()) as {
-      order: { status: string };
-    };
-    expect(finalOrder.order.status).toBe("CANCELLED");
+    expect(listData.storeIsActive).toBe(false);
+    expect(listData.buildings[0].isActive).toBe(false);
   });
 });

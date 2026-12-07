@@ -26,7 +26,7 @@ export function AuthRedirectLoading({
           <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <MapPinIcon className="size-5" />
           </span>
-          <span>jarak.id</span>
+          <span>menucepat</span>
         </div>
 
         <div className="flex flex-col items-center gap-2 text-center">

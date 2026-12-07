@@ -54,7 +54,10 @@ test.describe("Seller Onboarding, Store Setup, & Admin Moderation E2E", () => {
     expect(pRes.status()).toBe(201);
 
     // 1. Seller registers via /register/seller -> lands on /seller setup form
-    const sellerContext = await browser.newContext();
+    const sellerContext = await browser.newContext({
+      permissions: ["geolocation"],
+      geolocation: { latitude: -6.22, longitude: 106.81 },
+    });
     const sellerPage = await sellerContext.newPage();
     await sellerPage.goto("/register/seller");
     await sellerPage.getByLabel("Nama Lengkap").fill("Rina Kopi");
@@ -68,11 +71,15 @@ test.describe("Seller Onboarding, Store Setup, & Admin Moderation E2E", () => {
       sellerPage.getByText("Lengkapi Profil Warung Anda"),
     ).toBeVisible();
 
-    // 2. Seller fills Store setup form + uploads logo PNG
-    await sellerPage
-      .getByRole("combobox", { name: "Gedung Tempat Beroperasi" })
-      .click();
-    await sellerPage.getByRole("option", { name: "Tower Alpha T3" }).click();
+    // 2. Seller fills Store setup form (GPS-filtered checkbox) + uploads logo PNG
+    const alphaCheckbox = sellerPage.getByRole("checkbox", {
+      name: /Tower Alpha T3/,
+    });
+    await expect(alphaCheckbox).toBeVisible();
+    await expect(
+      sellerPage.getByRole("checkbox", { name: /Tower Beta T3/ }),
+    ).toHaveCount(0);
+    await alphaCheckbox.click();
     await sellerPage.getByLabel("Nama Warung").fill("Kopi Lantai 3");
     await sellerPage.getByLabel("Nomor WhatsApp").fill("081277776666");
     await sellerPage.getByLabel("Ongkir (Rp)").fill("2000");
@@ -125,8 +132,8 @@ test.describe("Seller Onboarding, Store Setup, & Admin Moderation E2E", () => {
     await storeRow.getByRole("button", { name: "Kelola" }).click();
     const dialog = opsPage.getByRole("dialog", { name: "Kelola Warung" });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("combobox", { name: "Gedung" }).click();
-    await opsPage.getByRole("option", { name: "Tower Beta T3" }).click();
+    await dialog.getByRole("checkbox", { name: /Tower Alpha T3/ }).uncheck();
+    await dialog.getByRole("checkbox", { name: /Tower Beta T3/ }).check();
     await dialog.getByRole("switch", { name: "Status Warung Aktif" }).click();
     await dialog.getByRole("button", { name: "Simpan Perubahan" }).click();
     await expect(dialog).toBeHidden();

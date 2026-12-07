@@ -108,13 +108,9 @@ describe("Demo Seed Script Idempotency & 4-Role Readiness", () => {
       expect(p.imageUrl).toMatch(/^https:\/\//);
     }
 
-    // Orders cover simplified lifecycle statuses with consistent totals
+    // Orders are recorded as immutable logs with consistent totals
     const seededOrders = await db.select().from(orders);
-    expect(seededOrders.map((o) => o.status).sort()).toEqual([
-      "CANCELLED",
-      "PENDING",
-      "PENDING",
-    ]);
+    expect(seededOrders).toHaveLength(3);
     for (const o of seededOrders) {
       expect(o.subtotal + o.deliveryFee).toBe(o.total);
     }

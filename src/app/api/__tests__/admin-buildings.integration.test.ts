@@ -425,7 +425,7 @@ describe("Admin Buildings & QR API integration", () => {
     expect(svgRes.status).toBe(200);
     expect(svgRes.headers.get("content-type")).toContain("image/svg+xml");
     expect(svgRes.headers.get("content-disposition")).toBe(
-      'attachment; filename="jarak-qr-menara-qr.svg"',
+      'attachment; filename="menucepat-qr-menara-qr.svg"',
     );
     const svgText = await svgRes.text();
     const expectedQrUrl = buildBuildingPublicUrl("menara-qr", "http://localhost");
@@ -454,7 +454,7 @@ describe("Admin Buildings & QR API integration", () => {
     expect(pngRes.status).toBe(200);
     expect(pngRes.headers.get("content-type")).toContain("image/png");
     expect(pngRes.headers.get("content-disposition")).toBe(
-      'attachment; filename="jarak-qr-menara-qr.png"',
+      'attachment; filename="menucepat-qr-menara-qr.png"',
     );
     const pngBytes = new Uint8Array(await pngRes.arrayBuffer());
     expect(Array.from(pngBytes.slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);

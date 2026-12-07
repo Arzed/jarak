@@ -3,7 +3,6 @@
 import { MapPinIcon } from "lucide-react";
 import { formatRupiah } from "@/lib/format";
 import type { SellerOrderRecord } from "@/lib/orders/queries";
-import { SellerOrderBadges } from "@/components/seller/seller-order-actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,29 +16,20 @@ import { Separator } from "@/components/ui/separator";
 
 export function SellerOrderDetailDialog({
   order,
-  busy,
   onOpenChange,
-  onRequestCancel,
 }: {
   order: SellerOrderRecord | null;
-  busy: boolean;
   onOpenChange: (open: boolean) => void;
-  onRequestCancel: (order: SellerOrderRecord) => void;
 }) {
   if (!order) {
     return <Dialog open={false} onOpenChange={onOpenChange} />;
   }
 
-  const isCancelled = order.status === "CANCELLED";
-
   return (
     <Dialog open={Boolean(order)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <DialogTitle>Pesanan {order.orderCode}</DialogTitle>
-            <SellerOrderBadges order={order} />
-          </div>
+          <DialogTitle>Pesanan {order.orderCode}</DialogTitle>
           <DialogDescription>
             {order.storeName} · {order.buildingName}
           </DialogDescription>
@@ -113,30 +103,15 @@ export function SellerOrderDetailDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex-wrap gap-2 sm:justify-between">
-          <div className="flex flex-wrap gap-2">
-            {!isCancelled && (
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                disabled={busy}
-                onClick={() => onRequestCancel(order)}
-              >
-                Batalkan Pesanan
-              </Button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-            >
-              Tutup
-            </Button>
-          </div>
+        <DialogFooter className="justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onOpenChange(false)}
+          >
+            Tutup
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

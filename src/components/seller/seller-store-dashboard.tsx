@@ -36,10 +36,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 
+export interface SellerStoreBuildingItem {
+  id: string;
+  name: string;
+  slug: string;
+  address: string;
+  isActive: boolean;
+}
+
 export interface SellerStoreItem {
   id: string;
   sellerId: string;
-  buildingId: string;
   name: string;
   description: string | null;
   whatsappNumber: string;
@@ -49,13 +56,7 @@ export interface SellerStoreItem {
   isOpen: boolean;
   createdAt: string;
   updatedAt: string;
-  building: {
-    id: string;
-    name: string;
-    slug: string;
-    address: string;
-    isActive: boolean;
-  };
+  buildings: SellerStoreBuildingItem[];
 }
 
 export function SellerStoreDashboard({
@@ -217,6 +218,9 @@ export function SellerStoreDashboard({
     }
   }
 
+  const activeBuildings = store.buildings.filter((b) => b.isActive);
+  const inactiveBuildings = store.buildings.filter((b) => !b.isActive);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -270,16 +274,7 @@ export function SellerStoreDashboard({
 
       {checkingStatus ? (
         <Skeleton className="h-20 w-full rounded-xl" />
-      ) : store.isActive ? (
-        <Alert>
-          <CheckCircle2Icon />
-          <AlertTitle>Warung Aktif</AlertTitle>
-          <AlertDescription>
-            Warung Anda sudah disetujui Admin Platform dan tampil bagi pembeli di{" "}
-            {store.building.name}.
-          </AlertDescription>
-        </Alert>
-      ) : (
+      ) : !store.isActive ? (
         <Alert variant="destructive">
           <ClockIcon />
           <AlertTitle>Menunggu Aktivasi Admin Platform</AlertTitle>
@@ -301,6 +296,37 @@ export function SellerStoreDashboard({
             </Button>
           </AlertDescription>
         </Alert>
+      ) : activeBuildings.length === 0 ? (
+        <Alert variant="destructive">
+          <AlertCircleIcon />
+          <AlertTitle>Semua Gedung Nonaktif</AlertTitle>
+          <AlertDescription>
+            Seluruh gedung tempat warung Anda terdaftar sedang nonaktif oleh
+            Admin Platform sehingga warung belum dapat menerima pesanan baru.
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <Alert>
+            <CheckCircle2Icon />
+            <AlertTitle>Warung Aktif</AlertTitle>
+            <AlertDescription>
+              Warung Anda sudah disetujui Admin Platform dan tampil bagi pembeli
+              di {activeBuildings.map((b) => b.name).join(", ")}.
+            </AlertDescription>
+          </Alert>
+          {inactiveBuildings.length > 0 && (
+            <Alert>
+              <AlertCircleIcon />
+              <AlertTitle>Sebagian Gedung Nonaktif</AlertTitle>
+              <AlertDescription>
+                Gedung {inactiveBuildings.map((b) => b.name).join(", ")} sedang
+                nonaktif sementara. Pembeli di gedung aktif lainnya tetap dapat
+                memesan.
+              </AlertDescription>
+            </Alert>
+          )}
+        </div>
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -335,19 +361,24 @@ export function SellerStoreDashboard({
               <CardTitle>Gedung Operasional</CardTitle>
             </div>
             <CardDescription>
-              Setiap warung beroperasi eksklusif di satu gedung.
+              Daftar gedung terdekat tempat warung Anda tampil untuk pembeli.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-1">
-            <span className="font-medium text-foreground">
-              {store.building.name}
-            </span>
+          <CardContent className="flex flex-col gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {store.buildings.map((building) => (
+                <Badge
+                  key={building.id}
+                  variant={building.isActive ? "secondary" : "destructive"}
+                >
+                  {building.name}
+                  {building.isActive ? "" : " (Nonaktif)"}
+                </Badge>
+              ))}
+            </div>
             <span className="text-xs text-muted-foreground">
-              {store.building.address}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              Hubungi Admin Platform jika warung perlu dipindahkan ke gedung
-              lain.
+              Hubungi Admin Platform jika warung perlu menambah atau mengubah
+              gedung layanan.
             </span>
           </CardContent>
         </Card>

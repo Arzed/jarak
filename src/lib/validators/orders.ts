@@ -87,13 +87,3 @@ export const checkoutFormSchema = z.object({
 });
 
 export type CheckoutFormValues = z.infer<typeof checkoutFormSchema>;
-
-export const sellerOrderStatusFilterSchema = z.enum([
-  "ALL",
-  "PENDING",
-  "CANCELLED",
-]);
-
-export const sellerUpdateOrderSchema = z.object({
-  status: z.enum(["CANCELLED"]),
-});

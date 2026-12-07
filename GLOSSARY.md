@@ -1,6 +1,6 @@
-# Jarak
+# menucepat
 
-Layanan pengantaran hiper-lokal di dalam dan sekitar gedung yang memungkinkan **Store** mengelola **Product**, **Order**, serta pengantaran langsung oleh **Seller**.
+Layanan pengantaran hiper-lokal di dalam dan sekitar gedung yang memungkinkan **Store** mengelola **Product**, mencatat **Order**, serta melakukan pengantaran langsung oleh **Seller**.
 
 ## Language
 
@@ -29,7 +29,7 @@ Lokasi fisik berupa gedung beserta batas radius sekitarnya yang menjadi zona jan
 _Avoid_: Gedung, Location, Zone
 
 **Store**:
-Unit usaha milik satu **Seller** yang menjual **Product** dan beroperasi secara eksklusif di satu **Building**; memiliki status moderasi (`Active`/`Inactive` oleh **Platform Admin**) dan status operasional (`Open`/`Closed` oleh **Seller**).
+Unit usaha milik satu **Seller** yang menjual **Product** dan melayani satu atau lebih **Building** terdekat yang dipilih melalui GPS saat pendaftaran (atau disesuaikan oleh **Platform Admin**), dengan satu katalog, **Delivery Fee**, status operasional (`Open`/`Closed`), dan status moderasi (`Active`/`Inactive`) bersama.
 _Avoid_: Toko, Merchant, Shop, Outlet
 
 **Product Category**:
@@ -49,5 +49,5 @@ Keterangan titik antar spesifik di dalam **Building** (seperti lantai, ruangan, 
 _Avoid_: Address, Floor, Room
 
 **Order**:
-Permintaan pembelian dari seorang **Buyer** atas satu atau lebih **Product** dari satu **Store** menuju satu **Delivery Point**, mengikuti siklus `Pending` → `Completed` (atau `Cancelled`) dengan status pembayaran terpisah (`Unpaid`/`Paid`) yang diselesaikan di luar sistem.
+Catatan pembelian tetap (*immutable*) dari seorang **Buyer** atas satu atau lebih **Product** dari satu **Store** menuju satu **Delivery Point** di satu **Building**, yang langsung diteruskan ke WhatsApp **Seller** tanpa alur status atau pembatalan di dalam aplikasi.
 _Avoid_: Pesanan, Transaction, Checkout

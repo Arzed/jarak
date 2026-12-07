@@ -132,7 +132,9 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
         method: "POST",
         cookie: cookieA,
         body: {
-          buildingId: building.id,
+          buildingIds: [building.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Kopi T6",
           whatsappNumber: "081266661111",
           deliveryFee: 2500,
@@ -205,7 +207,9 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
         method: "POST",
         cookie: cookieB,
         body: {
-          buildingId: building.id,
+          buildingIds: [building.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Warung Tutup",
           whatsappNumber: "081266662222",
           deliveryFee: 0,
@@ -247,7 +251,9 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
         method: "POST",
         cookie: cookieC,
         body: {
-          buildingId: building.id,
+          buildingIds: [building.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Kios Nonaktif",
           whatsappNumber: "081266663333",
           deliveryFee: 0,
@@ -447,7 +453,6 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
       order: {
         id: string;
         orderCode: string;
-        status: string;
         subtotal: number;
         deliveryFee: number;
         total: number;
@@ -461,7 +466,7 @@ describe("Strict-Geofence Order Checkout, Snapshot Immutability, & Simplified Wh
       };
     };
 
-    expect(createdBody.order.status).toBe("PENDING");
+    expect("status" in createdBody.order).toBe(false);
     expect("paymentStatus" in createdBody.order).toBe(false);
     expect(createdBody.order.subtotal).toBe(18000 * 2 + 15000);
     expect(createdBody.order.deliveryFee).toBe(2500);

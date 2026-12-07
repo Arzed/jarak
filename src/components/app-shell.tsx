@@ -130,7 +130,7 @@ export function AppShell({
               <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-secondary">
                 <MapPinIcon className="size-4" />
               </span>
-              <span>jarak.id</span>
+              <span>menucepat</span>
             </Link>
 
             <nav

@@ -55,7 +55,7 @@ export async function PATCH(
 
     invalidateCatalogPublicCache({
       storeId: auth.store.id,
-      buildingId: auth.store.buildingId,
+      buildingIds: auth.buildingIds,
     });
     return NextResponse.json({ category: updated });
   } catch (err) {
@@ -99,7 +99,7 @@ export async function DELETE(
 
   invalidateCatalogPublicCache({
     storeId: auth.store.id,
-    buildingId: auth.store.buildingId,
+    buildingIds: auth.buildingIds,
   });
   return NextResponse.json({ category: deleted });
 }

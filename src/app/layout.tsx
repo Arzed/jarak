@@ -9,7 +9,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "jarak.id — Pengantaran Hiper-Lokal Gedung",
+  title: "menucepat — Pengantaran Hiper-Lokal Gedung",
   description:
     "Pesan makanan dan kebutuhan harian dari toko di dalam atau sekitar gedung Anda.",
 };

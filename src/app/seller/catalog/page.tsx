@@ -4,7 +4,7 @@ import { StoreIcon } from "lucide-react";
 import { getDb } from "@/db";
 import { getServerSessionUser } from "@/lib/auth/session";
 import { listStoreCatalog } from "@/lib/catalog/queries";
-import { findSellerStoreWithBuilding } from "@/lib/stores/queries";
+import { findSellerStoreWithBuildings } from "@/lib/stores/queries";
 import { AccessDenied } from "@/components/access-denied";
 import { AppShell } from "@/components/app-shell";
 import { SellerCatalogManager } from "@/components/seller/catalog-manager";
@@ -34,7 +34,7 @@ export default async function SellerCatalogPage() {
   }
 
   const db = await getDb();
-  const store = await findSellerStoreWithBuilding(db, user.id);
+  const store = await findSellerStoreWithBuildings(db, user.id);
 
   if (!store) {
     return (

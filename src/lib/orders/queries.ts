@@ -1,11 +1,10 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { AppDb } from "@/db";
 import {
   buildings,
   orderItems,
   orders,
   stores,
-  type OrderStatus,
 } from "@/db/schema";
 import {
   buildWhatsAppOrderMessage,
@@ -32,7 +31,6 @@ export interface PublicCreatedOrder {
   buyerName: string;
   deliveryPoint: string;
   notes: string | null;
-  status: OrderStatus;
   subtotal: number;
   deliveryFee: number;
   total: number;
@@ -51,7 +49,6 @@ export interface SellerOrderRecord {
   buyerName: string;
   deliveryPoint: string;
   notes: string | null;
-  status: OrderStatus;
   subtotal: number;
   deliveryFee: number;
   total: number;
@@ -165,7 +162,6 @@ export async function getPublicCreatedOrderById(
       buyerName: row.order.buyerName,
       deliveryPoint: row.order.deliveryPoint,
       notes: row.order.notes,
-      status: row.order.status,
       subtotal: row.order.subtotal,
       deliveryFee: row.order.deliveryFee,
       total: row.order.total,
@@ -212,7 +208,6 @@ async function querySellerOrders(
     buyerName: row.order.buyerName,
     deliveryPoint: row.order.deliveryPoint,
     notes: row.order.notes,
-    status: row.order.status,
     subtotal: row.order.subtotal,
     deliveryFee: row.order.deliveryFee,
     total: row.order.total,
@@ -225,13 +220,8 @@ async function querySellerOrders(
 export async function listSellerStoreOrders(
   db: AppDb,
   storeId: string,
-  options: { status?: OrderStatus } = {},
 ): Promise<SellerOrderRecord[]> {
-  const condition = options.status
-    ? and(eq(orders.storeId, storeId), eq(orders.status, options.status))
-    : eq(orders.storeId, storeId);
-
-  return querySellerOrders(db, condition);
+  return querySellerOrders(db, eq(orders.storeId, storeId));
 }
 
 export async function getSellerStoreOrderById(
@@ -244,29 +234,4 @@ export async function getSellerStoreOrderById(
     and(eq(orders.id, orderId), eq(orders.storeId, storeId)),
   );
   return order ?? null;
-}
-
-export async function countSellerStoreOrdersByStatus(
-  db: AppDb,
-  storeId: string,
-): Promise<Record<OrderStatus, number>> {
-  const counts: Record<OrderStatus, number> = {
-    PENDING: 0,
-    CANCELLED: 0,
-  };
-
-  const rows = await db
-    .select({
-      status: orders.status,
-      count: sql<number>`count(*)::int`,
-    })
-    .from(orders)
-    .where(eq(orders.storeId, storeId))
-    .groupBy(orders.status);
-
-  for (const row of rows) {
-    counts[row.status] = Number(row.count);
-  }
-
-  return counts;
 }

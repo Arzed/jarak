@@ -65,8 +65,23 @@ const deliveryFeeSchema = z.coerce
   .number({ message: DELIVERY_FEE_ERROR })
   .refine(isValidDeliveryFee, DELIVERY_FEE_ERROR);
 
+const buildingIdsSchema = z
+  .array(z.string().uuid("Pilih gedung yang valid"))
+  .min(1, "Pilih minimal satu gedung")
+  .transform((ids) => Array.from(new Set(ids)));
+
 export const createStoreSchema = z.object({
-  buildingId: z.string().uuid("Pilih gedung yang valid"),
+  buildingIds: buildingIdsSchema,
+  latitude: z
+    .number({ message: "Koordinat GPS lokasi warung wajib diisi" })
+    .finite("Koordinat GPS tidak valid")
+    .min(-90, "Garis lintang tidak valid")
+    .max(90, "Garis lintang tidak valid"),
+  longitude: z
+    .number({ message: "Koordinat GPS lokasi warung wajib diisi" })
+    .finite("Koordinat GPS tidak valid")
+    .min(-180, "Garis bujur tidak valid")
+    .max(180, "Garis bujur tidak valid"),
   name: storeNameSchema,
   description: storeDescriptionSchema
     .optional()
@@ -95,11 +110,11 @@ export const updateSellerStoreSchema = z.object({
 export const adminUpdateStoreSchema = z
   .object({
     isActive: z.boolean().optional(),
-    buildingId: z.string().uuid("ID gedung tidak valid").optional(),
+    buildingIds: buildingIdsSchema.optional(),
   })
   .refine(
-    (data) => data.isActive !== undefined || data.buildingId !== undefined,
-    "Sertakan minimal isActive atau buildingId",
+    (data) => data.isActive !== undefined || data.buildingIds !== undefined,
+    "Sertakan minimal isActive atau buildingIds",
   );
 
 export const storeEditFormSchema = z.object({
@@ -118,14 +133,18 @@ export const storeEditFormSchema = z.object({
 });
 
 export const storeSetupFormSchema = storeEditFormSchema.extend({
-  buildingId: z.string().uuid("Pilih gedung tempat warung beroperasi"),
+  buildingIds: z
+    .array(z.string().uuid("Pilih gedung yang valid"))
+    .min(1, "Pilih minimal satu gedung terdekat"),
 });
 
 export type StoreEditFormValues = z.infer<typeof storeEditFormSchema>;
 export type StoreSetupFormValues = z.infer<typeof storeSetupFormSchema>;
 
 export const adminStoreModerationFormSchema = z.object({
-  buildingId: z.string().uuid("Pilih gedung yang valid"),
+  buildingIds: z
+    .array(z.string().uuid("Pilih gedung yang valid"))
+    .min(1, "Pilih minimal satu gedung"),
   isActive: z.boolean(),
 });
 

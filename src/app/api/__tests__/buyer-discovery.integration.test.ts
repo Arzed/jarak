@@ -9,7 +9,6 @@ import { GET as getActiveBuildings } from "@/app/api/buildings/active/route";
 import { GET as getPublicBuilding } from "@/app/api/public/buildings/[slug]/route";
 import { GET as getPublicStoreCatalogRoute } from "@/app/api/public/buildings/[slug]/stores/[storeId]/route";
 import { POST as postPublicOrder } from "@/app/api/public/orders/route";
-import { PATCH as patchSellerOrderById } from "@/app/api/seller/orders/[id]/route";
 import { POST as postCategory } from "@/app/api/seller/categories/route";
 import { POST as postProduct } from "@/app/api/seller/products/route";
 import {
@@ -170,7 +169,9 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
         method: "POST",
         cookie: openCookie,
         body: {
-          buildingId: nearBuilding.id,
+          buildingIds: [nearBuilding.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Kopi Pagi",
           description: "Kopi susu dan pastry",
           whatsappNumber: "081211111111",
@@ -252,7 +253,9 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
         method: "POST",
         cookie: closedCookie,
         body: {
-          buildingId: nearBuilding.id,
+          buildingIds: [nearBuilding.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Warung Siang",
           whatsappNumber: "081222222222",
           deliveryFee: 3000,
@@ -293,7 +296,9 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
         method: "POST",
         cookie: inactiveCookie,
         body: {
-          buildingId: nearBuilding.id,
+          buildingIds: [nearBuilding.id],
+          latitude: -6.22,
+          longitude: 106.82,
           name: "Kios Belum Aktif",
           whatsappNumber: "081233333333",
           deliveryFee: 1000,
@@ -614,7 +619,7 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     ]);
   });
 
-  it("Slice 5: computes top 3 available bestseller Products from non-cancelled Orders with alphabetical fallback", async () => {
+  it("Slice 5: computes top 3 available bestseller Products from recorded Orders with alphabetical fallback", async () => {
     const { openCookie, storeOpen } = await seedDiscoveryFixture();
 
     const prodDonat = (
@@ -675,7 +680,7 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
       "Es Kopi Susu",
     ]);
 
-    // Order 5x Teh Tarik (active) and 9x Donat Gula (then CANCELLED)
+    // Order 5x Teh Tarik and 3x Donat Gula
     const orderTehRes = await postPublicOrder(
       jsonRequest("http://localhost/api/public/orders", {
         method: "POST",
@@ -692,34 +697,23 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     );
     expect(orderTehRes.status).toBe(201);
 
-    const cancelledOrderRes = await postPublicOrder(
+    const orderDonatRes = await postPublicOrder(
       jsonRequest("http://localhost/api/public/orders", {
         method: "POST",
         body: {
           buildingSlug: "menara-dekat",
           storeId: storeOpen.id,
-          buyerName: "Buyer Batal",
+          buyerName: "Buyer Dua",
           deliveryPoint: "Lobby",
           latitude: -6.22,
           longitude: 106.82,
-          lines: [{ productId: prodDonat.id, quantity: 9 }],
+          lines: [{ productId: prodDonat.id, quantity: 3 }],
         },
       }),
     );
-    expect(cancelledOrderRes.status).toBe(201);
-    const cancelledOrderId = (await cancelledOrderRes.json()).order.id as string;
+    expect(orderDonatRes.status).toBe(201);
 
-    const cancelPatch = await patchSellerOrderById(
-      jsonRequest(`http://localhost/api/seller/orders/${cancelledOrderId}`, {
-        method: "PATCH",
-        cookie: openCookie,
-        body: { status: "CANCELLED" },
-      }),
-      { params: Promise.resolve({ id: cancelledOrderId }) },
-    );
-    expect(cancelPatch.status).toBe(200);
-
-    // After orders: Teh Tarik (#1, qty 5), then alphabetical fallback Croissant Mentega, Donat Gula (cancelled order ignored)
+    // After orders: Teh Tarik (#1, qty 5), Donat Gula (#2, qty 3), then alphabetical fallback Croissant Mentega
     const rankedRes = await getPublicBuilding(
       new Request("http://localhost/api/public/buildings/menara-dekat"),
       { params: Promise.resolve({ slug: "menara-dekat" }) },
@@ -729,8 +723,102 @@ describe("Buyer QR/GPS Discovery, Geofence Check, & Read-Only Browsing integrati
     const rankedStore = rankedBody.stores.find((s) => s.id === storeOpen.id);
     expect(rankedStore?.topProducts).toEqual([
       expect.objectContaining({ name: "Teh Tarik", price: 14000 }),
-      expect.objectContaining({ name: "Croissant Mentega", price: 22000 }),
       expect.objectContaining({ name: "Donat Gula", price: 10000 }),
+      expect.objectContaining({ name: "Croissant Mentega", price: 22000 }),
     ]);
+  });
+
+  it("Slice 6: Seller registers a Store across 2 nearby Buildings via GPS, rejects far Building (403), and appears in both Buildings", async () => {
+    const { nearBuilding, farBuilding } = await seedDiscoveryFixture();
+    const platformCookie = await loginAs("platform@jarak.id", "password123");
+
+    const bNearBRes = await postAdminBuilding(
+      jsonRequest("http://localhost/api/admin/buildings", {
+        method: "POST",
+        cookie: platformCookie,
+        body: {
+          name: "Menara Dekat Dua",
+          slug: "menara-dekat-dua",
+          address: "Jl. Sudirman No. 2",
+          latitude: -6.2205,
+          longitude: 106.8205,
+          radiusMeters: 200,
+        },
+      }),
+    );
+    expect(bNearBRes.status).toBe(201);
+    const nearBuildingB = (await bNearBRes.json()).building as { id: string };
+
+    const regMulti = await postRegisterSeller(
+      jsonRequest("http://localhost/api/auth/register-seller", {
+        method: "POST",
+        body: {
+          name: "Seller Multi",
+          email: "seller-multi@jarak.id",
+          password: "password123",
+        },
+      }),
+    );
+    const multiCookie = extractCookieHeader(regMulti);
+
+    // Rejects including a far Building outside Seller GPS radius -> 403
+    const farAttemptRes = await postSellerStore(
+      jsonRequest("http://localhost/api/seller/store", {
+        method: "POST",
+        cookie: multiCookie,
+        body: {
+          buildingIds: [nearBuilding.id, farBuilding.id],
+          latitude: -6.22,
+          longitude: 106.82,
+          name: "Warung Multi",
+          whatsappNumber: "081244445555",
+          deliveryFee: 1500,
+        },
+      }),
+    );
+    expect(farAttemptRes.status).toBe(403);
+
+    // Accepts 2 nearby Buildings within radius -> 201
+    const multiStoreRes = await postSellerStore(
+      jsonRequest("http://localhost/api/seller/store", {
+        method: "POST",
+        cookie: multiCookie,
+        body: {
+          buildingIds: [nearBuilding.id, nearBuildingB.id],
+          latitude: -6.22,
+          longitude: 106.82,
+          name: "Warung Multi",
+          whatsappNumber: "081244445555",
+          deliveryFee: 1500,
+        },
+      }),
+    );
+    expect(multiStoreRes.status).toBe(201);
+    const multiStore = (await multiStoreRes.json()).store as { id: string };
+
+    await patchAdminStore(
+      jsonRequest(`http://localhost/api/admin/stores/${multiStore.id}`, {
+        method: "PATCH",
+        cookie: platformCookie,
+        body: { isActive: true },
+      }),
+      { params: Promise.resolve({ id: multiStore.id }) },
+    );
+
+    const b1Res = await getPublicBuilding(
+      new Request("http://localhost/api/public/buildings/menara-dekat"),
+      { params: Promise.resolve({ slug: "menara-dekat" }) },
+    );
+    expect(b1Res.status).toBe(200);
+    const b1Body = (await b1Res.json()) as { stores: Array<{ id: string }> };
+    expect(b1Body.stores.some((s) => s.id === multiStore.id)).toBe(true);
+
+    const b2Res = await getPublicBuilding(
+      new Request("http://localhost/api/public/buildings/menara-dekat-dua"),
+      { params: Promise.resolve({ slug: "menara-dekat-dua" }) },
+    );
+    expect(b2Res.status).toBe(200);
+    const b2Body = (await b2Res.json()) as { stores: Array<{ id: string }> };
+    expect(b2Body.stores.some((s) => s.id === multiStore.id)).toBe(true);
   });
 });

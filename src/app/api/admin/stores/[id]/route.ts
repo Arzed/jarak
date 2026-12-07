@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { buildings, stores } from "@/db/schema";
+import { buildings, storeBuildings, stores } from "@/db/schema";
 import { requirePlatformOrSuperAdmin } from "@/lib/auth/guards";
 import { invalidateStorePublicCache } from "@/lib/cache/public-cache";
 import { parseJsonBody, parseUuidParam } from "@/lib/http";
@@ -40,21 +40,28 @@ export async function PATCH(
     );
   }
 
-  if (body.data.buildingId !== undefined) {
-    const [targetBuilding] = await auth.db
-      .select({ id: buildings.id })
-      .from(buildings)
-      .where(
-        and(
-          eq(buildings.id, body.data.buildingId),
-          eq(buildings.isActive, true),
-        ),
-      )
-      .limit(1);
+  const existingBuildingIds = new Set(existing.buildings.map((b) => b.id));
 
-    if (!targetBuilding) {
+  if (body.data.buildingIds !== undefined) {
+    const targetBuildings = await auth.db
+      .select({ id: buildings.id, isActive: buildings.isActive })
+      .from(buildings)
+      .where(inArray(buildings.id, body.data.buildingIds));
+
+    if (targetBuildings.length !== body.data.buildingIds.length) {
       return NextResponse.json(
-        { error: "Gedung tujuan tidak ditemukan atau sedang nonaktif" },
+        { error: "Salah satu gedung tujuan tidak ditemukan" },
+        { status: 400 },
+      );
+    }
+
+    const newlyAddedInactive = targetBuildings.some(
+      (building) =>
+        !building.isActive && !existingBuildingIds.has(building.id),
+    );
+    if (newlyAddedInactive) {
+      return NextResponse.json(
+        { error: "Gedung tujuan yang baru ditambahkan sedang nonaktif" },
         { status: 400 },
       );
     }
@@ -66,25 +73,27 @@ export async function PATCH(
   if (body.data.isActive !== undefined) {
     updateFields.isActive = body.data.isActive;
   }
-  if (body.data.buildingId !== undefined) {
-    updateFields.buildingId = body.data.buildingId;
-  }
 
-  await auth.db.update(stores).set(updateFields).where(eq(stores.id, id));
+  await auth.db.transaction(async (tx) => {
+    await tx.update(stores).set(updateFields).where(eq(stores.id, id));
 
+    if (body.data.buildingIds !== undefined) {
+      await tx.delete(storeBuildings).where(eq(storeBuildings.storeId, id));
+      await tx.insert(storeBuildings).values(
+        body.data.buildingIds.map((buildingId) => ({
+          storeId: id,
+          buildingId,
+        })),
+      );
+    }
+  });
+
+  const oldIds = existing.buildings.map((b) => b.id);
+  const newIds = body.data.buildingIds ?? oldIds;
   invalidateStorePublicCache({
     storeId: id,
-    buildingId: existing.buildingId,
+    buildingIds: Array.from(new Set([...oldIds, ...newIds])),
   });
-  if (
-    body.data.buildingId !== undefined &&
-    body.data.buildingId !== existing.buildingId
-  ) {
-    invalidateStorePublicCache({
-      storeId: id,
-      buildingId: body.data.buildingId,
-    });
-  }
 
   const store = await getStoreWithDetailsById(auth.db, id);
   return NextResponse.json({ store });

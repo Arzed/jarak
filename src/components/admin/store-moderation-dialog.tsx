@@ -25,14 +25,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 
@@ -42,10 +35,17 @@ export interface AdminBuildingOption {
   isActive: boolean;
 }
 
+export interface AdminStoreBuildingSummary {
+  id: string;
+  name: string;
+  slug: string;
+  address: string;
+  isActive: boolean;
+}
+
 export interface AdminStoreItem {
   id: string;
   sellerId: string;
-  buildingId: string;
   name: string;
   description: string | null;
   whatsappNumber: string;
@@ -55,13 +55,7 @@ export interface AdminStoreItem {
   isOpen: boolean;
   createdAt: string;
   updatedAt: string;
-  building: {
-    id: string;
-    name: string;
-    slug: string;
-    address: string;
-    isActive: boolean;
-  };
+  buildings: AdminStoreBuildingSummary[];
   seller: {
     id: string;
     name: string;
@@ -110,6 +104,11 @@ function StoreModerationDialogBody({
 }) {
   const [serverError, setServerError] = useState<string | null>(null);
 
+  const assignedIds = new Set(store.buildings.map((b) => b.id));
+  const selectableBuildings = buildings.filter(
+    (building) => building.isActive || assignedIds.has(building.id),
+  );
+
   const {
     control,
     handleSubmit,
@@ -117,7 +116,7 @@ function StoreModerationDialogBody({
   } = useForm<AdminStoreModerationFormValues>({
     resolver: zodResolver(adminStoreModerationFormSchema),
     defaultValues: {
-      buildingId: store.buildingId,
+      buildingIds: store.buildings.map((b) => b.id),
       isActive: store.isActive,
     },
   });
@@ -167,40 +166,56 @@ function StoreModerationDialogBody({
           )}
 
           <FieldGroup>
-            <Field data-invalid={Boolean(errors.buildingId) || undefined}>
-              <FieldLabel htmlFor="mod-building">Gedung</FieldLabel>
+            <Field data-invalid={Boolean(errors.buildingIds) || undefined}>
+              <FieldLabel>Gedung Layanan</FieldLabel>
               <Controller
-                name="buildingId"
+                name="buildingIds"
                 control={control}
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger
-                      id="mod-building"
-                      className="min-h-10 w-full"
-                      aria-invalid={Boolean(errors.buildingId)}
-                    >
-                      <SelectValue placeholder="Pilih gedung" />
-                    </SelectTrigger>
-                    <SelectContent position="popper">
-                      <SelectGroup>
-                        {buildings
-                          .filter(
-                            (building) =>
-                              building.isActive ||
-                              building.id === store.buildingId,
-                          )
-                          .map((building) => (
-                            <SelectItem key={building.id} value={building.id}>
-                              {building.name}
-                              {building.isActive ? "" : " (Nonaktif)"}
-                            </SelectItem>
-                          ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
+                  <div
+                    role="group"
+                    aria-label="Gedung Layanan"
+                    className="flex max-h-56 flex-col gap-2 overflow-y-auto rounded-lg border p-2"
+                  >
+                    {selectableBuildings.map((building) => {
+                      const checked = field.value.includes(building.id);
+                      const checkboxId = `mod-building-${building.id}`;
+                      return (
+                        <label
+                          key={building.id}
+                          htmlFor={checkboxId}
+                          className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted/50"
+                        >
+                          <Checkbox
+                            id={checkboxId}
+                            checked={checked}
+                            onCheckedChange={(nextChecked) => {
+                              if (nextChecked === true) {
+                                field.onChange(
+                                  Array.from(
+                                    new Set([...field.value, building.id]),
+                                  ),
+                                );
+                              } else {
+                                field.onChange(
+                                  field.value.filter(
+                                    (id) => id !== building.id,
+                                  ),
+                                );
+                              }
+                            }}
+                          />
+                          <span className="text-foreground">
+                            {building.name}
+                            {building.isActive ? "" : " (Nonaktif)"}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 )}
               />
-              <FieldError errors={[errors.buildingId]} />
+              <FieldError errors={[errors.buildingIds]} />
             </Field>
 
             <Field orientation="horizontal">

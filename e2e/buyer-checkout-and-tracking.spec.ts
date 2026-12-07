@@ -41,7 +41,9 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     });
     const storeARes = await apiA.post("/api/seller/store", {
       data: {
-        buildingId,
+        buildingIds: [buildingId],
+        latitude: -6.22,
+        longitude: 106.82,
         name: "Kopi T6 A",
         whatsappNumber: "081266661111",
         deliveryFee: 2000,
@@ -70,7 +72,9 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     });
     const storeBRes = await apiB.post("/api/seller/store", {
       data: {
-        buildingId,
+        buildingIds: [buildingId],
+        latitude: -6.22,
+        longitude: 106.82,
         name: "Warung T6 B",
         whatsappNumber: "081266662222",
         deliveryFee: 1000,
@@ -115,7 +119,9 @@ test.describe("Single-Store Cart, Floating Cart, LocalStorage Profile, & 1-Click
     });
     const storeCRes = await apiC.post("/api/seller/store", {
       data: {
-        buildingId: building2Id,
+        buildingIds: [building2Id],
+        latitude: -6.22,
+        longitude: 106.82,
         name: "Bakso T6 C",
         whatsappNumber: "081266663333",
         deliveryFee: 0,

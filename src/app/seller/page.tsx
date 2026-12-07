@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { buildings } from "@/db/schema";
 import { getServerSessionUser } from "@/lib/auth/session";
-import { findSellerStoreWithBuilding } from "@/lib/stores/queries";
+import { findSellerStoreWithBuildings } from "@/lib/stores/queries";
 import { AccessDenied } from "@/components/access-denied";
 import { AppShell } from "@/components/app-shell";
 import {
@@ -24,7 +24,7 @@ export default async function SellerDashboardPage() {
   }
 
   const db = await getDb();
-  const existing = await findSellerStoreWithBuilding(db, user.id);
+  const existing = await findSellerStoreWithBuildings(db, user.id);
 
   if (!existing) {
     const activeBuildings = await db
@@ -33,6 +33,9 @@ export default async function SellerDashboardPage() {
         name: buildings.name,
         slug: buildings.slug,
         address: buildings.address,
+        latitude: buildings.latitude,
+        longitude: buildings.longitude,
+        radiusMeters: buildings.radiusMeters,
       })
       .from(buildings)
       .where(eq(buildings.isActive, true))

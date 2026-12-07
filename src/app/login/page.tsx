@@ -23,7 +23,7 @@ export default async function LoginPage() {
           <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <MapPinIcon className="size-5" />
           </span>
-          <span>jarak.id</span>
+          <span>menucepat</span>
         </Link>
 
         <LoginForm />

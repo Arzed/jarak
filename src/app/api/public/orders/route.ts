@@ -6,6 +6,7 @@ import {
   orderItems,
   orders,
   products,
+  storeBuildings,
   stores,
 } from "@/db/schema";
 import { isUniqueViolation } from "@/lib/auth/guards";
@@ -57,12 +58,18 @@ export async function POST(request: Request) {
   }
 
   const [store] = await db
-    .select()
+    .select({
+      id: stores.id,
+      name: stores.name,
+      deliveryFee: stores.deliveryFee,
+      isOpen: stores.isOpen,
+    })
     .from(stores)
+    .innerJoin(storeBuildings, eq(storeBuildings.storeId, stores.id))
     .where(
       and(
         eq(stores.id, input.storeId),
-        eq(stores.buildingId, building.id),
+        eq(storeBuildings.buildingId, building.id),
         eq(stores.isActive, true),
       ),
     )
@@ -150,7 +157,6 @@ export async function POST(request: Request) {
             buyerLatitude: input.latitude,
             buyerLongitude: input.longitude,
             distanceMeters: geofence.distanceMeters,
-            status: "PENDING",
             subtotal,
             deliveryFee,
             total,
@@ -176,7 +182,15 @@ export async function POST(request: Request) {
     }
   }
 
-  invalidateBestsellerPublicCache({ buildingId: building.id });
+  const storeBuildingRows = await db
+    .select({ buildingId: storeBuildings.buildingId })
+    .from(storeBuildings)
+    .where(eq(storeBuildings.storeId, store.id));
+  const affectedBuildingIds = storeBuildingRows.map((row) => row.buildingId);
+  invalidateBestsellerPublicCache({
+    buildingIds:
+      affectedBuildingIds.length > 0 ? affectedBuildingIds : [building.id],
+  });
 
   const origin = new URL(request.url).origin;
   const created = await getPublicCreatedOrderById(db, createdOrderId, origin);

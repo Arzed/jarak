@@ -8,7 +8,8 @@ export function buildBuildingPublicUrl(
     /\/+$/,
     "",
   );
-  const baseUrl = configuredOrigin || requestOrigin || "https://jarak.id";
+  const baseUrl =
+    configuredOrigin || requestOrigin || "https://jarak-five.vercel.app";
   return `${baseUrl}/b/${slug}`;
 }
 

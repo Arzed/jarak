@@ -1,12 +1,7 @@
-import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { orders } from "@/db/schema";
 import { requireSellerStore } from "@/lib/auth/guards";
-import { invalidateBestsellerPublicCache } from "@/lib/cache/public-cache";
-import { parseJsonBody, parseUuidParam } from "@/lib/http";
+import { parseUuidParam } from "@/lib/http";
 import { getSellerStoreOrderById } from "@/lib/orders/queries";
-import { validateSellerOrderUpdate } from "@/lib/orders/state-machine";
-import { sellerUpdateOrderSchema } from "@/lib/validators/orders";
 
 export async function GET(
   request: Request,
@@ -32,79 +27,4 @@ export async function GET(
   }
 
   return NextResponse.json({ order });
-}
-
-export async function PATCH(
-  request: Request,
-  context: { params: Promise<{ id: string }> },
-) {
-  const auth = await requireSellerStore(request);
-  if (!auth.ok) return auth.response;
-
-  const { id: rawId } = await context.params;
-  const parsedId = parseUuidParam(rawId, "ID pesanan tidak valid");
-  if (!parsedId.ok) return parsedId.response;
-
-  const body = await parseJsonBody(
-    request,
-    sellerUpdateOrderSchema,
-    "Permintaan pembaruan pesanan tidak valid",
-  );
-  if (!body.ok) return body.response;
-
-  const [current] = await auth.db
-    .select({
-      id: orders.id,
-      status: orders.status,
-    })
-    .from(orders)
-    .where(and(eq(orders.id, parsedId.id), eq(orders.storeId, auth.store.id)))
-    .limit(1);
-
-  if (!current) {
-    return NextResponse.json(
-      { error: "Pesanan tidak ditemukan" },
-      { status: 404 },
-    );
-  }
-
-  const validation = validateSellerOrderUpdate(current, body.data);
-  if (!validation.ok) {
-    return NextResponse.json({ error: validation.error }, { status: 409 });
-  }
-
-  const updateFields: Partial<typeof orders.$inferInsert> = {
-    status: validation.nextStatus,
-    updatedAt: new Date(),
-  };
-
-  const whereConditions = [
-    eq(orders.id, current.id),
-    eq(orders.storeId, auth.store.id),
-    eq(orders.status, current.status),
-  ];
-
-  const [updated] = await auth.db
-    .update(orders)
-    .set(updateFields)
-    .where(and(...whereConditions))
-    .returning({ id: orders.id });
-
-  if (!updated) {
-    return NextResponse.json(
-      { error: "Status pesanan sudah berubah, silakan muat ulang daftar pesanan" },
-      { status: 409 },
-    );
-  }
-
-  if (validation.nextStatus !== current.status) {
-    invalidateBestsellerPublicCache({ buildingId: auth.store.buildingId });
-  }
-
-  const refreshed = await getSellerStoreOrderById(
-    auth.db,
-    auth.store.id,
-    updated.id,
-  );
-  return NextResponse.json({ order: refreshed });
 }

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getDb, type AppDb } from "@/db";
 import {
   products,
+  storeBuildings,
   stores,
   type ProductRow,
   type SafeUser,
@@ -69,7 +70,13 @@ export function requireSeller(request: Request): Promise<RoleGuardContext> {
 }
 
 export type SellerStoreGuardContext =
-  | { ok: true; user: SafeUser; store: StoreRow; db: AppDb }
+  | {
+      ok: true;
+      user: SafeUser;
+      store: StoreRow;
+      buildingIds: string[];
+      db: AppDb;
+    }
   | { ok: false; response: NextResponse };
 
 export async function requireSellerStore(
@@ -94,7 +101,18 @@ export async function requireSellerStore(
     };
   }
 
-  return { ok: true, user: auth.user, store, db: auth.db };
+  const buildingRows = await auth.db
+    .select({ buildingId: storeBuildings.buildingId })
+    .from(storeBuildings)
+    .where(eq(storeBuildings.storeId, store.id));
+
+  return {
+    ok: true,
+    user: auth.user,
+    store,
+    buildingIds: buildingRows.map((row) => row.buildingId),
+    db: auth.db,
+  };
 }
 
 export type SellerStoreProductGuardContext =
@@ -102,6 +120,7 @@ export type SellerStoreProductGuardContext =
       ok: true;
       user: SafeUser;
       store: StoreRow;
+      buildingIds: string[];
       product: ProductRow;
       db: AppDb;
     }
@@ -142,6 +161,7 @@ export async function requireSellerStoreProduct(
     ok: true,
     user: auth.user,
     store: auth.store,
+    buildingIds: auth.buildingIds,
     product,
     db: auth.db,
   };
